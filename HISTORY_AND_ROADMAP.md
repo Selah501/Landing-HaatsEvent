@@ -74,12 +74,22 @@
   - [작업 요약본 보기 (Work Logs)](file:///c:/dev/전단지이벤트/.agents/work_logs/20260915_이벤트_도입문구_동적노출_및_워크플로우세팅.md)
 
 
+## [2026-12-01] 문자발송 1:1 개별 발송 UI · 전단지/예약 동시링크 · 이벤트 Before/After 슬라이더 배포
+### 주요 변경 사항
+1. **`admin.html` 4번 탭 개별 발송 UI & 1순위 간결 문구 배포**: 스마트폰 삼성 메시지 원클릭(`📱 문자열기`), PC 1인 번호복사(`📋 번호`), `isValidSmsMobile` 오타 번호 차단, 전단지 이미지 2종(`flyer_lhstar_202611.jpg`, `flyer_moaelga_202611.jpg`) + 예약 링크 동시 포함 배포.
+2. **1순위 2개 현장 5대 상품 `Before/After` 슬라이더 탑재**: `product.html`(사각씽크볼 8502, 테라, 제로크) 및 `ba_slider_inject.js` + `tioram-mini.html`에 `💳 카드 무이자 할부 안내` 앞 슬라이더 배치, 허리케인은 `2. 실제 시공 사례`를 `2. 시공 전 · 후 리얼 비교` 슬라이더로 교체 후 배포(`200 OK`).
+3. **작업 이력 & 다음 펜딩**:
+   - Git Commit Message: `feat(landing): add 1:1 sms launcher and inject before-after sliders into v1 event pages`
+   - [상세 요약 워크스루](.agents/work_logs/20261201_문자발송_개별발송UI_및_슬라이더연동.md)
+   - `[Pending]` 검수기 3종(`a2_hero_selector.html` / `detail_draft_selector.html` / `detail_review_studio.html`) 통합·타 프로젝트 재활용 업그레이드, 단일 원본(A)+사용처 조립(B) 기반 2·3순위 맞춤 상세 제작, `haatz.shop` SSL 발급 확인.
+
 ## [2026-11-30] 7개 주력 제품 3단 레고 상세페이지 구축 · 슬라이더/줌 모달 탑재 · 배포
 ### 주요 변경 사항
 1. **정품 컷 확보 및 배지 제거**: `허리케인 스노우` 고화질 정품 컷(`snow_hero_clean.jpg`) 확보, `테라` 파란 배지 2곳 제거 및 제품 확대(`terra_hero_clean.jpg`), `티오람 미니` 자체 호스팅(`tioram_mini_hero.jpg`).
 2. **텍스트(`A-1`, `B-1`, `B-2`) 다듬기 & DB 업데이트**: 7개 주력 제품(`허리케인(일반)`, `허리케인 스노우`, `허리케인 무도어`, `테라`, `사각씽크볼 8502`, `티오람미니`, `힘펠 제로크MD-N`)의 3단 레고 HTML(`v2_20261130_lego`)을 Supabase `products.detail_pages[0]`에 적재 (제작전용 동·호수/조절기 숨김 규칙 적용).
-3. **상세페이지(`product.html`) 슬라이더 및 확대 모달 탑재**: Before/After 드래그 슬라이더(`initBaSliders`) 및 제품 이미지 확대/축소 모달(`initHeroZoom`) 구현 후 Firebase Hosting 배포.
-4. **작업 이력**:
+3. **상세페이지(`product.html`) 슬라이더 및 확대 모달 탑재**: Before/After 드래그 슬라이더(`initBaSliders`) 및 제품 이미지 확대/축소 모달(`initHeroZoom`), 복수 묶음 링크(`?ids=`) 구현 후 Firebase Hosting 배포.
+4. **`admin.html` 4번 탭 문자발송 자동화 & `haatz.shop` DNS 연결**: `새 문자발송 캠페인(PC)`에 1~3순위 전략 분류(총 81명 중복 0건)·복수 묶음 링크·초안 문구 자동 채움 탑재·배포, 가비아 `haatz.shop` 루트 도메인 A/TXT DNS 연결 완료.
+5. **작업 이력**:
    - Git Commit Message: `feat(landing): deploy 3-tier lego detail pages with before-after slider and zoom modal`
    - [상세 요약 워크스루](.agents/work_logs/20261130_상세페이지_정품컷_텍스트_슬라이더_배포.md)
 

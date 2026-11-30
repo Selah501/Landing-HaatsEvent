@@ -442,7 +442,7 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
             <div class="form-group">
                 <label>1. 타겟 범위 선택 (전체 / 지역 / 개별 현장)</label>
-                <select id="sms-target-event" class="form-control" style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
+                <select id="sms-target-event" class="form-control" onchange="onSmsTargetChange()" style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
                     <!-- JS 렌더링 -->
                 </select>
                 <div style="font-size: 11px; color: #6b7280; margin-top: 4px;">전체, 지역([내포] 등), 또는 개별 현장을 선택하세요.</div>
@@ -2336,16 +2336,38 @@ window.parseHouseholdCount = function(val) {
     return parseInt(digits, 10) || 0;
 };
 
+window.SMS_BUNDLE_LINKS = {
+    'BUNDLE:POPULAR5': 'https://www.haatz.shop/product.html?ids=3b7b8c08-8991-81d4-9788-fc8014b4b42e,3b7b8c08-8991-8139-8f1f-c70092ac231b,3b2b8c08-8991-81dd-99f7-f4046d96de2a,3b2b8c08-8991-81d8-8edc-faf02acddde4,6dcd84ca-9d35-4e25-840d-96d82ee80371',
+    'BUNDLE:CROSS4': 'https://www.haatz.shop/product.html?ids=3b2b8c08-8991-81dd-99f7-f4046d96de2a,3b7b8c08-8991-81d4-9788-fc8014b4b42e,3b7b8c08-8991-8139-8f1f-c70092ac231b,3b2b8c08-8991-81d8-8edc-faf02acddde4'
+};
+
 window.getSmsCampaignLink = function(camp) {
     const baseUrl = 'https://www.haatz.shop';
     const linkTarget = camp.linkTarget || camp.targetEventId || 'HOME';
-    if (linkTarget === 'HOME' || linkTarget === 'ALL_EVENTS' || String(linkTarget).startsWith('REGION:')) {
+    if (window.SMS_BUNDLE_LINKS[linkTarget]) {
+        return window.SMS_BUNDLE_LINKS[linkTarget];
+    }
+    if (linkTarget === 'SEG:T1_LH') return `${baseUrl}?e=ev_lhstar_sink8502_202611`;
+    if (linkTarget === 'SEG:T1_MOA') return `${baseUrl}?e=ev_moaelga_sink8502_202611`;
+    if (linkTarget === 'HOME' || linkTarget === 'ALL_EVENTS' || String(linkTarget).startsWith('REGION:') || String(linkTarget).startsWith('SEG:')) {
         return baseUrl;
     }
     if (linkTarget === 'CATALOG') {
         return `${baseUrl}/catalog.html`;
     }
     return `${baseUrl}?e=${linkTarget}`;
+};
+
+window.getSmsFlyerLink = function(camp) {
+    const baseUrl = 'https://www.haatz.shop';
+    const linkTarget = (camp && (camp.linkTarget || camp.targetEventId)) || '';
+    if (linkTarget === 'SEG:T1_LH' || linkTarget === 'ev_lhstar_sink8502_202611') {
+        return `${baseUrl}/images/flyer_lhstar_202611.jpg`;
+    }
+    if (linkTarget === 'SEG:T1_MOA' || linkTarget === 'ev_moaelga_sink8502_202611') {
+        return `${baseUrl}/images/flyer_moaelga_202611.jpg`;
+    }
+    return '';
 };
 
 window.renderSmsCampaignList = function() {
@@ -2441,12 +2463,27 @@ window.populateSmsTargetAndLinkSelects = function() {
     const regionMap = window.extractRegionsFromEvents();
     const regions = Object.keys(regionMap);
 
-    // 1. 타겟 범위 드롭다운 (전체 / 지역 / 개별 현장)
+    // 1. 타겟 범위 드롭다운 (전략 분류 / 전체 / 지역 / 개별 현장)
     eventSelect.innerHTML = '';
     const defaultOpt = document.createElement('option');
     defaultOpt.value = '';
     defaultOpt.textContent = '-- 타겟 범위를 선택하세요 --';
     eventSelect.appendChild(defaultOpt);
+
+    const segGroup = document.createElement('optgroup');
+    segGroup.label = '🎯 전략 분류 (중복 0건 자동 · 문구 자동채움)';
+    [
+        ['SEG:T1_LH', '1순위-A: [내포] LH스타힐스 겨울감성 (행사중)'],
+        ['SEG:T1_MOA', '1순위-B: [내포] 모아엘가 겨울감성 (행사중)'],
+        ['SEG:T2_LEADS', '2순위: 미시공 문의/관심 리드 (1순위 제외)'],
+        ['SEG:T3_EXISTING', '3순위: 기존 시공고객 우대 (1순위 제외)']
+    ].forEach(([val, label]) => {
+        const o = document.createElement('option');
+        o.value = val;
+        o.textContent = label;
+        segGroup.appendChild(o);
+    });
+    eventSelect.appendChild(segGroup);
 
     const allOpt = document.createElement('option');
     allOpt.value = 'ALL_EVENTS';
@@ -2488,6 +2525,19 @@ window.populateSmsTargetAndLinkSelects = function() {
     catOpt.value = 'CATALOG';
     catOpt.textContent = '🛍️ 상시 상품 안내 페이지 (catalog.html)';
     linkSelect.appendChild(catOpt);
+
+    const bundleGroup = document.createElement('optgroup');
+    bundleGroup.label = '📦 복수 상세페이지 묶음 링크 (?ids=)';
+    [
+        ['BUNDLE:POPULAR5', '📦 인기 5종 비교 (스텐·스노우후드·씽크볼·티오람·제로크)'],
+        ['BUNDLE:CROSS4', '🎁 기존고객 교차 4종 비교 (사각씽크볼·스텐/스노우후드·티오람)']
+    ].forEach(([val, label]) => {
+        const o = document.createElement('option');
+        o.value = val;
+        o.textContent = label;
+        bundleGroup.appendChild(o);
+    });
+    linkSelect.appendChild(bundleGroup);
 
     if (window.currentData && window.currentData.length > 0) {
         const linkEvGroup = document.createElement('optgroup');
@@ -2672,6 +2722,11 @@ window.normalizeSmsPhone = function(phone) {
     return String(phone || '').replace(/[^0-9]/g, '');
 };
 
+window.isValidSmsMobile = function(phone) {
+    const p = window.normalizeSmsPhone(phone);
+    return /^01[016789]\d{7,8}$/.test(p);
+};
+
 window.getSmsReservationProducts = function(res) {
     if (!res) return '';
     if (res.cart && res.cart.length > 0) {
@@ -2702,10 +2757,65 @@ window.inferSmsRegion = function(text) {
     return '기타';
 };
 
+window.SMS_SEG_PRESETS = {
+    'SEG:T1_LH': {
+        linkTarget: 'ev_lhstar_sink8502_202611',
+        audience: '전체 고객',
+        purpose: 'LH스타힐스 겨울감성 이벤트 마감(~12/4 금) 간결 안내 및 전단지/예약 링크 발송',
+        intro: '[하츠] 안녕하세요? 하츠에서 📍겨울감성 이벤트📍 안내드립니다.\n사각씽크볼/주방후드/욕실 환풍기 혜택 이벤트입니다.\n금요일(~12/4) 종료되오니 미리 확인해 보세요.\n\n전단지 보기 또는 직접 이벤트 페이지에서 상세정보 및 예약까지 하실 수 있어요.',
+        linkTitle: '▶ 이벤트 상세 및 예약',
+        outro: `📞 문의: 010-2886-5086\n${SMS_OPT_OUT_LINE}`
+    },
+    'SEG:T1_MOA': {
+        linkTarget: 'ev_moaelga_sink8502_202611',
+        audience: '전체 고객',
+        purpose: '모아엘가 겨울감성 이벤트 마감(~12/4 금) 간결 안내 및 전단지/예약 링크 발송',
+        intro: '[하츠] 안녕하세요? 하츠에서 📍겨울감성 이벤트📍 안내드립니다.\n사각씽크볼/주방후드/욕실 환풍기 혜택 이벤트입니다.\n금요일(~12/4) 종료되오니 미리 확인해 보세요.\n\n전단지 보기 또는 직접 이벤트 페이지에서 상세정보 및 예약까지 하실 수 있어요.',
+        linkTitle: '▶ 이벤트 상세 및 예약',
+        outro: `📞 문의: 010-2886-5086\n${SMS_OPT_OUT_LINE}`
+    },
+    'SEG:T2_LEADS': {
+        linkTarget: 'BUNDLE:POPULAR5',
+        audience: '상담고객(미시공)',
+        purpose: '미시공 문의/관심 고객 대상 시공 전후 리얼 비교 상세페이지 재안내',
+        intro: '[하츠 충남대리점 올집]\n안녕하세요, 지난번 주방후드·씽크볼·욕실환풍기 시공 문의 주셨던 하츠 충남대리점(올집)입니다.\n\n고객님께서 설치 후 모습을 미리 비교해 보실 수 있도록\n실제 아파트 시공 전·후(BEFORE/AFTER) 비교 상세페이지를 새롭게 정리했습니다.',
+        linkTitle: '▶ 인기 5종 한눈에 비교하기 (후드·사각씽크볼·티오람·제로크)',
+        outro: `겨울철 환기·냄새 역류 차단·욕실 온풍기 등 시공 일정 여유 있을 때 편하게 둘러보시고 문의 주세요!\n📞 문의: 010-2886-5086\n${SMS_OPT_OUT_LINE}`
+    },
+    'SEG:T3_EXISTING': {
+        linkTarget: 'BUNDLE:CROSS4',
+        audience: '시공완료 고객',
+        purpose: '기존 시공고객 감사 인사 및 1품목 추가 2만원 우대 할인·무상점검·소개 혜택 안내',
+        intro: '[하츠 충남대리점 올집]\n안녕하세요! 하츠 충남대리점(올집)에서 시공 받으셨던 고객님께 안부 인사드립니다.\n\n추워진 날씨에 시공받으신 제품은 불편함 없이 잘 사용하고 계신가요?\n기존 고객님께만 드리는 겨울맞이 감사 우대 혜택을 안내해 드립니다.\n\n🎁 [기존 고객 전용 3대 우대 혜택]\n1. 1품목만 추가 신청하셔도 동시할인가(2만원 즉시 할인) 적용!\n2. 방문 시 기존 시공 제품(배기·자바라·실리콘) 무상 점검 서비스\n3. 같은 아파트 이웃·지인 소개 시 추가 사은품(기름받이 등) 증정',
+        linkTitle: '▶ 인기 교차 품목 시공 전·후 비교 (사각씽크볼 · 스텐/스노우후드 · 티오람)',
+        outro: `편하신 시간에 문자나 전화 주시면 꼼꼼히 상담해 드리겠습니다.\n📞 문의: 010-2886-5086\n${SMS_OPT_OUT_LINE}`
+    }
+};
+
+window.onSmsTargetChange = function() {
+    const targetVal = document.getElementById('sms-target-event').value;
+    const preset = window.SMS_SEG_PRESETS[targetVal];
+    if (!preset) return;
+    const linkSelect = document.getElementById('sms-link-target');
+    if (linkSelect && Array.from(linkSelect.options).some(o => o.value === preset.linkTarget)) {
+        linkSelect.value = preset.linkTarget;
+    }
+    const audEl = document.getElementById('sms-ai-audience');
+    if (audEl) audEl.value = preset.audience;
+    document.getElementById('sms-purpose-summary').value = preset.purpose;
+    document.getElementById('sms-intro-text').value = preset.intro;
+    document.getElementById('sms-link-title').value = preset.linkTitle;
+    document.getElementById('sms-outro-text').value = preset.outro;
+};
+
 window.extractCustomersForSms = function() {
     const targetVal = document.getElementById('sms-target-event').value;
     if (!targetVal) {
-        alert('타겟 범위(전체 / 지역 / 개별 현장)를 먼저 선택해주세요.');
+        alert('타겟 범위(전략 분류 / 전체 / 지역 / 개별 현장)를 먼저 선택해주세요.');
+        return;
+    }
+    if (targetVal.startsWith('SEG:')) {
+        window.extractSegmentCustomersForSms(targetVal);
         return;
     }
 
@@ -2916,6 +3026,150 @@ window.extractCustomersForSms = function() {
     window._tempExtractedCustomers = extracted;
     renderExtractedCustomers();
     alert(`"${isAllMode ? '전체' : trimmedRaw}" 추출 완료: 총 ${extracted.length}명\n(🟠 상담고객: ${consultingCnt}명 / 🔵 시공고객: ${installedCnt}명${optOutSkippedCount > 0 ? ` / 🚫 수신거부 제외: ${optOutSkippedCount}건` : ''})`);
+};
+
+window.extractSegmentCustomersForSms = function(segKey) {
+    const optOutMap = window.smsOptOutMap || {};
+    const TEST_PHONES = new Set(['01028865086', '01087944843']);
+    let optOutSkippedCount = 0;
+
+    const profiles = {};
+    const ensureProfile = (normPhone, rawPhone) => {
+        if (!profiles[normPhone]) {
+            profiles[normPhone] = {
+                id: 'seg_' + normPhone,
+                normPhone,
+                phone: rawPhone,
+                name: '고객',
+                isCustomer: false,
+                apts: [],
+                resProds: [],
+                leadProds: [],
+                leadMemos: [],
+                eventIds: new Set(),
+                source: '',
+                sourceRef: null,
+                detailDate: ''
+            };
+        }
+        return profiles[normPhone];
+    };
+
+    // 1. 시공완료(reservations) 전수 수집
+    for (const [dateStr, resObj] of Object.entries(window.currentReservations || {})) {
+        for (const [id, res] of Object.entries(resObj || {})) {
+            const rawPhone = res.phone || res.contact_info || (res.customerInfo && res.customerInfo.phone) || '';
+            const normPhone = window.normalizeSmsPhone(rawPhone);
+            if (!window.isValidSmsMobile(normPhone) || TEST_PHONES.has(normPhone)) continue;
+            if (optOutMap[normPhone]) { optOutSkippedCount++; continue; }
+
+            const prof = ensureProfile(normPhone, rawPhone);
+            prof.isCustomer = true;
+            const apt = res.address || (res.customerInfo && res.customerInfo.apt) || res.title || '';
+            const nm = res.name || (res.customerInfo && res.customerInfo.name) || apt || '시공고객';
+            const prods = window.getSmsReservationProducts(res);
+            if (apt) prof.apts.push(apt);
+            if (prods) prof.resProds.push(prods);
+            if (res.eventId) prof.eventIds.add(String(res.eventId));
+            if (!prof.detailDate || dateStr >= prof.detailDate) {
+                prof.name = nm;
+                prof.detailDate = dateStr;
+                prof.source = '시공완료';
+                prof.sourceRef = { type: 'reservation', date: dateStr, id };
+            }
+        }
+    }
+
+    // 2. 상담접수(consultations) 수집
+    for (const [dateStr, conObj] of Object.entries(window.currentConsultations || {})) {
+        for (const [id, con] of Object.entries(conObj || {})) {
+            const rawPhone = con.phone || con.contact_info || (con.customerInfo && con.customerInfo.phone) || '';
+            const normPhone = window.normalizeSmsPhone(rawPhone);
+            if (!window.isValidSmsMobile(normPhone) || TEST_PHONES.has(normPhone)) continue;
+            if (optOutMap[normPhone]) { optOutSkippedCount++; continue; }
+
+            const prof = ensureProfile(normPhone, rawPhone);
+            const apt = con.apartment || con.address || (con.customerInfo && con.customerInfo.apt) || '';
+            const prod = con.eventName || (con.ai_summary && con.ai_summary.content) || '';
+            const memo = con.adminMemo || con.memo || '';
+            if (apt) prof.apts.push(apt);
+            if (prod) prof.leadProds.push(prod);
+            if (memo) prof.leadMemos.push(memo);
+            if (con.eventId) prof.eventIds.add(String(con.eventId));
+            if (!prof.isCustomer && (!prof.detailDate || dateStr >= prof.detailDate)) {
+                prof.name = con.name || apt || '상담고객';
+                prof.detailDate = dateStr;
+                prof.source = '상담/보류';
+                prof.sourceRef = { type: 'consultation', date: dateStr, id };
+            }
+        }
+    }
+
+    // 3. AI 통화리드(crm_pending) 수집 (스팸/기타/사적통화 제외)
+    for (const [id, con] of Object.entries(window.currentCrmPending || {})) {
+        const cat = String(con.category || '');
+        const memo = String(con.summary || con.memo || '');
+        if (cat.includes('스팸') || cat.includes('기타') || memo.includes('사적')) continue;
+        const rawPhone = con.contact_info || con.phone || '';
+        const normPhone = window.normalizeSmsPhone(rawPhone);
+        if (!window.isValidSmsMobile(normPhone) || TEST_PHONES.has(normPhone)) continue;
+        if (optOutMap[normPhone]) { optOutSkippedCount++; continue; }
+
+        const prof = ensureProfile(normPhone, rawPhone);
+        const apt = con.site_info || con.address || '';
+        const prod = con.purchase_info || cat || '';
+        const dateStr = con.created_at ? con.created_at.substring(0, 10) : new Date().toISOString().split('T')[0];
+        if (apt) prof.apts.push(apt);
+        if (prod) prof.leadProds.push(prod);
+        if (memo) prof.leadMemos.push(memo);
+        if (!prof.isCustomer && (!prof.detailDate || dateStr >= prof.detailDate)) {
+            prof.name = apt || '상담고객';
+            prof.detailDate = dateStr;
+            prof.source = '상담 리드';
+            prof.sourceRef = { type: 'crm_pending', date: dateStr, id };
+        }
+    }
+
+    const hasLH = (p) => {
+        const txt = [...p.apts, ...p.leadMemos, ...p.leadProds].join(' ');
+        return txt.includes('스타힐스') || txt.includes('LH스타') || p.eventIds.has('ev_lhstar_sink8502_202611');
+    };
+    const hasMOA = (p) => {
+        const txt = [...p.apts, ...p.leadMemos, ...p.leadProds].join(' ');
+        return txt.includes('모아엘가') || p.eventIds.has('ev_moaelga_sink8502_202611');
+    };
+
+    const filtered = Object.values(profiles).filter(p => {
+        const isLH = hasLH(p);
+        const isMOA = hasMOA(p);
+        if (segKey === 'SEG:T1_LH') return isLH;
+        if (segKey === 'SEG:T1_MOA') return !isLH && isMOA;
+        if (segKey === 'SEG:T2_LEADS') return !isLH && !isMOA && !p.isCustomer;
+        if (segKey === 'SEG:T3_EXISTING') return !isLH && !isMOA && p.isCustomer;
+        return false;
+    }).map(p => ({
+        id: p.id,
+        name: p.name,
+        phone: p.phone,
+        normPhone: p.normPhone,
+        region: window.inferSmsRegion([...p.apts, ...p.leadMemos].join(' ')),
+        customerType: p.isCustomer ? 'installed' : 'consulting',
+        source: p.source || (p.isCustomer ? '시공완료' : '상담 리드'),
+        sourceRef: p.sourceRef,
+        detailDate: p.detailDate,
+        detailProducts: (p.isCustomer ? p.resProds : p.leadProds).filter(Boolean).join(', ') || '-',
+        detailMemo: p.leadMemos[0] || p.apts[0] || '',
+        selected: true
+    })).sort((a, b) => {
+        if (a.customerType !== b.customerType) return a.customerType === 'consulting' ? -1 : 1;
+        return (b.detailDate || '').localeCompare(a.detailDate || '');
+    });
+
+    const installedCnt = filtered.filter(c => c.customerType === 'installed').length;
+    const consultingCnt = filtered.filter(c => c.customerType === 'consulting').length;
+    window._tempExtractedCustomers = filtered;
+    renderExtractedCustomers();
+    alert(`전략 분류 추출 완료: 총 ${filtered.length}명 (중복 0건)\n(🟠 상담고객: ${consultingCnt}명 / 🔵 시공고객: ${installedCnt}명${optOutSkippedCount > 0 ? ` / 🚫 수신거부 제외: ${optOutSkippedCount}건` : ''})`);
 };
 
 window.extractTestCustomersForSms = function() {
@@ -3301,7 +3555,11 @@ window.renderSmsDashboardStatsAndHistory = function(camp) {
 
 window.buildSmsBodyText = function(camp) {
     const link = window.getSmsCampaignLink(camp);
+    const flyerUrl = window.getSmsFlyerLink(camp);
     let bodyText = camp.introText ? camp.introText.trim() + '\n\n' : '';
+    if (flyerUrl) {
+        bodyText += `▶ 전단지 보기\n${flyerUrl}\n\n`;
+    }
     const linkTitle = camp.linkTitle || `▼ ${camp.eventTitle || '하츠 충남대리점'} 바로가기`;
     bodyText += `${linkTitle}\n${link}`;
     const outro = window.ensureSmsOptOutOutro(camp.outroText);
@@ -3320,14 +3578,36 @@ window.renderSmsPcGroups = function(camp) {
         return;
     }
 
+    const previewBox = document.createElement('div');
+    previewBox.style.cssText = 'background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:12px; margin-bottom:12px;';
+    previewBox.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+            <strong style="color:#1e40af; font-size:13px;">📩 발송 문자 본문 미리보기 (전단지 + 예약링크 포함)</strong>
+            <button class="btn btn-primary btn-sm" onclick="copySmsGroupBody('${camp.id}')" style="font-weight:bold;">📋 문자 본문 전체 복사</button>
+        </div>
+        <pre style="margin:0; white-space:pre-wrap; font-family:inherit; font-size:12px; color:#1e293b; background:white; padding:10px; border-radius:6px; border:1px solid #dbeafe; max-height:150px; overflow-y:auto;">${window.buildSmsBodyText(camp).replace(/</g, '&lt;')}</pre>
+    `;
+    container.appendChild(previewBox);
+
     camp.groups.forEach((g, idx) => {
         const startNum = idx * 10 + 1;
         const endNum = startNum + g.targets.length - 1;
         const isSent = g.sent;
         
-        const targetListHtml = g.targets.map(t =>
-            `<span style="display:inline-block; margin:2px 6px 2px 0; padding:2px 6px; background:#f3f4f6; border-radius:4px; font-size:12px; color:#374151;">${t.name} (${t.phone})</span>`
-        ).join('');
+        const targetListHtml = g.targets.map((t, tIdx) => {
+            const tSent = !!t.sent;
+            return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:6px 8px; margin-bottom:4px; background:${tSent ? '#f0fdf4' : '#f9fafb'}; border:1px solid ${tSent ? '#86efac' : '#e5e7eb'}; border-radius:6px;">
+                <div style="font-size:13px; color:#111827;">
+                    <strong>${t.name}</strong> <span style="color:#4b5563; font-size:12px;">(${t.phone})</span>
+                </div>
+                <div style="display:flex; gap:4px; flex-shrink:0;">
+                    <button class="btn btn-primary btn-sm" style="padding:4px 8px; font-size:11px; font-weight:bold;" onclick="openSmsMobileApp('${camp.id}', ${idx}, ${tIdx})">📱 문자열기</button>
+                    <button class="btn-secondary btn-sm" style="padding:4px 8px; font-size:11px;" onclick="copySmsSinglePhone('${camp.id}', ${idx}, ${tIdx})">📋 번호</button>
+                    <button class="btn btn-sm" style="padding:4px 8px; font-size:11px; border:none; border-radius:4px; background:${tSent ? '#16a34a' : '#e5e7eb'}; color:${tSent ? 'white' : '#374151'}; font-weight:bold;" onclick="toggleSmsTargetSent('${camp.id}', ${idx}, ${tIdx})">${tSent ? '✅ 완료' : '체크'}</button>
+                </div>
+            </div>`;
+        }).join('');
 
         const div = document.createElement('div');
         div.style.cssText = `background: ${isSent ? '#f9fafb' : 'white'}; border: 1px solid ${isSent ? '#86efac' : '#d1d5db'}; border-radius: 8px; padding: 14px; margin-bottom: 10px;`;
@@ -3338,13 +3618,63 @@ window.renderSmsPcGroups = function(camp) {
             </div>
             <div style="margin-bottom: 10px;">${targetListHtml}</div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                <button class="btn btn-primary btn-sm" style="flex:1; min-width:130px; padding:10px; font-weight:bold;" onclick="copySmsGroupPhones('${camp.id}', ${idx})">📋 번호 복사 (${g.targets.length}명)</button>
-                <button class="btn-secondary btn-sm" style="flex:1; min-width:130px; padding:10px; font-weight:bold;" onclick="copySmsGroupBody('${camp.id}')">📋 문자 본문 복사</button>
-                <button class="btn btn-sm" style="flex:1; min-width:130px; padding:10px; font-weight:bold; border:none; border-radius:6px; background:${isSent ? '#9ca3af' : '#16a34a'}; color:white;" onclick="markSmsGroupSent('${camp.id}', ${idx})">${isSent ? '↩️ 완료 취소' : '✅ 발송완료 체크'}</button>
+                <button class="btn-secondary btn-sm" style="flex:1; min-width:120px; padding:8px; font-size:12px;" onclick="copySmsGroupPhones('${camp.id}', ${idx})">📋 그룹 전체번호 (${g.targets.length}명)</button>
+                <button class="btn-secondary btn-sm" style="flex:1; min-width:120px; padding:8px; font-size:12px;" onclick="copySmsGroupBody('${camp.id}')">📋 문자 본문 복사</button>
+                <button class="btn btn-sm" style="flex:1; min-width:120px; padding:8px; font-size:12px; font-weight:bold; border:none; border-radius:6px; background:${isSent ? '#9ca3af' : '#16a34a'}; color:white;" onclick="markSmsGroupSent('${camp.id}', ${idx})">${isSent ? '↩️ 그룹 완료 취소' : '✅ 그룹 전체 완료'}</button>
             </div>
         `;
         container.appendChild(div);
     });
+};
+
+window.copySmsSinglePhone = async function(campId, groupIdx, targetIdx) {
+    const camp = window.smsCampaignsData.find(c => c.id === campId);
+    const target = camp && camp.groups[groupIdx] && camp.groups[groupIdx].targets[targetIdx];
+    if (!target) return;
+    const phone = window.normalizeSmsPhone(target.phone);
+    try {
+        await navigator.clipboard.writeText(phone);
+        alert(`${target.name} (${phone}) 복사됨!\nPC 휴대폰과 연결 받는사람 칸에 붙여넣기(Ctrl+V) 후 Enter를 누르세요.`);
+    } catch (e) {
+        prompt('아래 번호를 복사(Ctrl+C)하세요:', phone);
+    }
+};
+
+window.openSmsMobileApp = function(campId, groupIdx, targetIdx) {
+    const camp = window.smsCampaignsData.find(c => c.id === campId);
+    const group = camp && camp.groups[groupIdx];
+    const target = group && group.targets[targetIdx];
+    if (!target) return;
+    const phone = window.normalizeSmsPhone(target.phone);
+    if (!window.isValidSmsMobile(phone)) {
+        alert(`잘못된 휴대폰 번호(${target.phone})입니다.`);
+        return;
+    }
+    const bodyText = window.buildSmsBodyText(camp);
+    target.sent = true;
+    group.sent = group.targets.every(t => t.sent);
+    camp.status = camp.groups.every(g => g.sent) ? 'done' : 'ready';
+    window.syncSmsToServer();
+    renderSmsDashboardStatsAndHistory(camp);
+    renderSmsPcGroups(camp);
+    renderSmsCampaignList();
+
+    const sep = /iPad|iPhone|iPod/i.test(navigator.userAgent) ? '&' : '?';
+    window.location.href = `sms:${phone}${sep}body=${encodeURIComponent(bodyText)}`;
+};
+
+window.toggleSmsTargetSent = function(campId, groupIdx, targetIdx) {
+    const camp = window.smsCampaignsData.find(c => c.id === campId);
+    const group = camp && camp.groups[groupIdx];
+    const target = group && group.targets[targetIdx];
+    if (!target) return;
+    target.sent = !target.sent;
+    group.sent = group.targets.every(t => t.sent);
+    camp.status = camp.groups.every(g => g.sent) ? 'done' : 'ready';
+    window.syncSmsToServer();
+    renderSmsDashboardStatsAndHistory(camp);
+    renderSmsPcGroups(camp);
+    renderSmsCampaignList();
 };
 
 window.copySmsGroupPhones = async function(campId, groupIdx) {

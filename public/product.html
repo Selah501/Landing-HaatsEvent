@@ -596,6 +596,42 @@
                         : data.detail_pages[0];
                     if (!targetPage) targetPage = data.detail_pages[0];
                     if (targetPage && targetPage.html) htmlContent = targetPage.html;
+                    if (htmlContent && !htmlContent.includes('ba-wrap')) {
+                        const baSource = data.detail_pages.find(p => p && p.html && p.html.includes('ba-wrap'));
+                        if (baSource) {
+                            const tmp = document.createElement('div');
+                            tmp.innerHTML = baSource.html;
+                            const secC = tmp.querySelector('.dp-sec-c');
+                            if (secC) {
+                                const wrapTmp = document.createElement('div');
+                                wrapTmp.innerHTML = htmlContent;
+                                const headings = Array.from(wrapTmp.querySelectorAll('h2, h3'));
+                                const caseH = headings.find(h => (h.textContent || '').includes('실제 시공 사례'));
+                                if (caseH && caseH.parentElement) {
+                                    const caseCard = caseH.parentElement;
+                                    const secHead = secC.querySelector('.dp-c-main');
+                                    if (secHead) secHead.textContent = '2. 시공 전 · 후 리얼 비교';
+                                    caseCard.className = 'dp-lego-wrap dp-theme-dark';
+                                    caseCard.style.cssText = 'background:#1c1c1e; border:1px solid #333; border-radius:12px; padding:18px; margin-bottom:18px;';
+                                    caseCard.innerHTML = secC.outerHTML;
+                                    htmlContent = wrapTmp.innerHTML;
+                                } else {
+                                    const baBlock = document.createElement('div');
+                                    baBlock.className = 'dp-lego-wrap dp-theme-dark';
+                                    baBlock.style.cssText = 'background:#1c1c1e; border:1px solid #333; border-radius:12px; padding:18px; margin-bottom:18px;';
+                                    baBlock.innerHTML = secC.outerHTML;
+
+                                    const installH = headings.find(h => (h.textContent || '').includes('카드 무이자'));
+                                    if (installH && installH.parentElement && installH.parentElement.parentNode) {
+                                        installH.parentElement.parentNode.insertBefore(baBlock, installH.parentElement);
+                                        htmlContent = wrapTmp.innerHTML;
+                                    } else {
+                                        htmlContent += baBlock.outerHTML;
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
                 if (!htmlContent && data.detail_urls && Array.isArray(data.detail_urls)) {
                     htmlContent = data.detail_urls

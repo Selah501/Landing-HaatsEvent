@@ -106,6 +106,407 @@
         .fab-btn:active {
             transform: scale(0.95);
         }
+
+        /* 3단 레고 상세페이지 표준 스타일 (v2_20261130_lego) */
+        body.page-theme-light {
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        body.page-theme-light header {
+            background-color: rgba(255, 255, 255, 0.94);
+            border-bottom-color: #cbd5e1;
+        }
+        body.page-theme-light .back-btn,
+        body.page-theme-light .header-title {
+            color: #0f172a;
+        }
+        body.page-theme-light #content-container {
+            background-color: #f1f5f9;
+        }
+        body.page-theme-navy {
+            background-color: #0f172a;
+            color: #ffffff;
+        }
+        body.page-theme-navy #content-container {
+            background-color: #0f172a;
+        }
+
+        .dp-lego-wrap {
+            --dp-bg: #0a0a0a;
+            --dp-card: #161618;
+            --dp-card-a: linear-gradient(180deg, #1b1c20 0%, #141416 100%);
+            --dp-border: #2c2c30;
+            --dp-text: #ffffff;
+            --dp-sub: #d4d4d8;
+            --dp-muted: #a1a1aa;
+            --dp-accent: #c9ff00;
+            --dp-accent-text: #0a0a0a;
+            --dp-sum-color: #c9ff00;
+            --dp-title-sz: 22px;
+            --dp-hook-sz: 12px;
+            --dp-body-sz: 13.5px;
+            --dp-hero-h: 180px;
+            padding: 16px 14px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            color: var(--dp-text);
+        }
+        .dp-lego-wrap.dp-theme-light {
+            --dp-bg: #f1f5f9;
+            --dp-card: #ffffff;
+            --dp-card-a: #ffffff;
+            --dp-border: #cbd5e1;
+            --dp-text: #0f172a;
+            --dp-sub: #334155;
+            --dp-muted: #64748b;
+            --dp-sum-color: #2563eb;
+        }
+        .dp-lego-wrap.dp-theme-navy {
+            --dp-bg: #0f172a;
+            --dp-card: #1e293b;
+            --dp-card-a: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+            --dp-border: #334155;
+            --dp-text: #ffffff;
+            --dp-sub: #e2e8f0;
+            --dp-muted: #94a3b8;
+        }
+        .dp-sec {
+            background: var(--dp-card);
+            border: 1px solid var(--dp-border);
+            border-radius: 16px;
+            padding: 18px 16px;
+        }
+        .dp-sec-a {
+            background: var(--dp-card-a);
+            border-color: var(--dp-accent);
+        }
+        .dp-pill {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: rgba(128, 128, 128, 0.2);
+            color: var(--dp-text);
+            margin-bottom: 8px;
+        }
+        .dp-pill-lime {
+            background: var(--dp-accent);
+            color: var(--dp-accent-text);
+        }
+        .dp-title {
+            font-size: var(--dp-title-sz);
+            font-weight: 800;
+            line-height: 1.35;
+            margin: 0 0 8px 0;
+            color: var(--dp-text);
+            word-break: keep-all;
+        }
+        .dp-hook {
+            font-size: var(--dp-hook-sz);
+            line-height: 1.55;
+            color: var(--dp-sub);
+            margin: 0 0 14px 0;
+            word-break: keep-all;
+        }
+        .dp-hero-frame {
+            position: relative;
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 12px;
+            text-align: center;
+            cursor: zoom-in;
+            overflow: hidden;
+            border: 1px solid rgba(0, 0, 0, 0.08);
+        }
+        .dp-hero-img {
+            width: 100%;
+            max-height: var(--dp-hero-h);
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+        .dp-zoom-btn {
+            position: absolute;
+            right: 10px;
+            bottom: 10px;
+            background: rgba(15, 23, 42, 0.85);
+            color: #ffffff;
+            border: 1px solid rgba(255,255,255,0.25);
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .dp-sec-head h2,
+        .dp-c-main {
+            font-size: 17px;
+            font-weight: 800;
+            margin: 0 0 4px 0;
+            color: var(--dp-text);
+        }
+        .dp-c-hook {
+            font-size: 12.5px;
+            color: var(--dp-muted);
+            margin: 0 0 12px 0;
+        }
+        .dp-slide-block {
+            margin-bottom: 16px;
+        }
+        .dp-slide-block:last-child {
+            margin-bottom: 0;
+        }
+        .dp-slide-label {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--dp-sub);
+            margin-bottom: 8px;
+        }
+        .ba-wrap {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            overflow: hidden;
+            border-radius: 12px;
+            border: 1px solid var(--dp-border);
+            user-select: none;
+            -webkit-user-select: none;
+            background: #09090b;
+            touch-action: pan-y;
+            cursor: ew-resize;
+        }
+        .ba-layer {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            background: #09090b;
+        }
+        .ba-wrap img {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            transform-origin: center center;
+        }
+        .ba-handle {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: #ffffff;
+            box-shadow: 0 0 8px rgba(0,0,0,0.75);
+            z-index: 6;
+            pointer-events: none;
+        }
+        .ba-knob {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #2563eb;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 800;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+        }
+        .ba-tag {
+            position: absolute;
+            top: 10px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            color: #ffffff;
+            z-index: 5;
+            pointer-events: none;
+        }
+        .ba-tag-b { left: 10px; background: rgba(245, 158, 11, 0.92); }
+        .ba-tag-a { right: 10px; background: rgba(37, 99, 235, 0.92); }
+        .ba-hint {
+            text-align: center;
+            font-size: 12px;
+            color: var(--dp-muted);
+            margin-top: 8px;
+        }
+        .dp-b1-acc {
+            border: 1px solid var(--dp-border);
+            border-radius: 12px;
+            background: rgba(128, 128, 128, 0.06);
+            overflow: hidden;
+            margin-bottom: 14px;
+        }
+        .dp-b1-sum {
+            list-style: none;
+            padding: 13px 14px;
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--dp-sum-color);
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .dp-b1-sum::after {
+            content: '▾';
+            font-size: 14px;
+            color: var(--dp-muted);
+            transition: transform 0.2s;
+        }
+        .dp-b1-acc:not([open]) .dp-b1-sum::after {
+            transform: rotate(-90deg);
+        }
+        .dp-b1-body {
+            padding: 0 14px 12px;
+        }
+        .dp-spec-tbl {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: var(--dp-body-sz);
+        }
+        .dp-spec-tbl th, .dp-spec-tbl td {
+            border-top: 1px solid var(--dp-border);
+            padding: 9px 6px;
+            text-align: left;
+            vertical-align: top;
+            line-height: 1.45;
+        }
+        .dp-spec-tbl th {
+            width: 28%;
+            color: var(--dp-muted);
+            font-weight: 600;
+        }
+        .dp-spec-tbl td {
+            color: var(--dp-text);
+            font-weight: 600;
+        }
+        .dp-b2-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--dp-text);
+            margin: 0 0 10px 0;
+        }
+        .dp-b2-list {
+            margin: 0;
+            padding-left: 18px;
+            font-size: var(--dp-body-sz);
+            color: var(--dp-sub);
+            line-height: 1.7;
+        }
+        .dp-b2-list li {
+            margin-bottom: 5px;
+        }
+        .dp-ci-footer {
+            background: var(--dp-card);
+            border: 1px solid var(--dp-border);
+            border-radius: 14px;
+            padding: 16px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 12.5px;
+            color: var(--dp-muted);
+        }
+        .dp-ci-footer strong {
+            color: var(--dp-text);
+            font-size: 14px;
+        }
+        .dp-bundle-sep {
+            height: 8px;
+            margin: 4px 14px;
+            border-radius: 999px;
+            background: rgba(128, 128, 128, 0.16);
+        }
+
+        /* 제품 이미지 확대/축소 모달 */
+        .zoom-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(0, 0, 0, 0.92);
+            flex-direction: column;
+        }
+        .zoom-modal.open {
+            display: flex;
+        }
+        .zoom-modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            border-bottom: 1px solid #27272a;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .zoom-close-btn {
+            background: #27272a;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .zoom-stage {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #ffffff;
+            margin: 12px;
+            border-radius: 12px;
+            touch-action: none;
+            cursor: grab;
+        }
+        .zoom-stage img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            transform-origin: center center;
+            transition: transform 0.08s ease-out;
+            pointer-events: none;
+        }
+        .zoom-controls {
+            padding: 10px 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .zoom-controls input[type="range"] {
+            width: 160px;
+        }
+        .zoom-preset-btn {
+            background: #27272a;
+            color: #e4e4e7;
+            border: 1px solid #3f3f46;
+            border-radius: 8px;
+            padding: 6px 11px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .zoom-preset-btn.active {
+            background: var(--color-interactive-lime);
+            color: #000;
+            border-color: var(--color-interactive-lime);
+        }
     </style>
 </head>
 <body>
@@ -123,6 +524,24 @@
 
     <div class="fab-container">
         <button class="fab-btn" id="fab-back-btn" onclick="goBack()">← 이벤트로 돌아가기</button>
+    </div>
+
+    <div class="zoom-modal" id="zoom-modal" aria-hidden="true">
+        <div class="zoom-modal-head">
+            <span id="zoom-modal-title">제품 이미지 크게 보기</span>
+            <button type="button" class="zoom-close-btn" id="zoom-close-btn">✕ 닫기</button>
+        </div>
+        <div class="zoom-stage" id="zoom-stage">
+            <img id="zoom-modal-img" src="" alt="확대 이미지">
+        </div>
+        <div class="zoom-controls">
+            <button type="button" class="zoom-preset-btn active" data-scale="1">1x</button>
+            <button type="button" class="zoom-preset-btn" data-scale="1.5">1.5x</button>
+            <button type="button" class="zoom-preset-btn" data-scale="2">2x</button>
+            <button type="button" class="zoom-preset-btn" data-scale="2.5">2.5x</button>
+            <input type="range" id="zoom-range" min="100" max="300" value="100">
+            <span id="zoom-val-label" style="font-size:12px;color:#c9ff00;font-weight:700;min-width:40px;">100%</span>
+        </div>
     </div>
 
     <script>
@@ -156,59 +575,227 @@
         }
 
         async function loadProductDetails() {
-            if (!productId) {
+            const idsParam = urlParams.get('ids');
+            const targetIds = idsParam
+                ? idsParam.split(',').map(s => s.trim()).filter(Boolean)
+                : (productId ? [productId] : []);
+
+            if (!targetIds.length) {
                 container.innerHTML = '<div style="padding:40px; text-align:center;">잘못된 접근입니다. (상품 ID 누락)</div>';
                 titleEl.innerText = "오류";
                 return;
             }
 
-            const { data, error } = await sb.from('products').select('*').eq('id', productId).single();
-
-            if (error || !data) {
-                container.innerHTML = '<div style="padding:40px; text-align:center;">상품 정보를 찾을 수 없습니다.</div>';
-                titleEl.innerText = "오류";
-                console.error(error);
-                return;
-            }
-
-            // 타이틀 설정
-            titleEl.innerText = data.name || '상세정보';
-
-            let htmlContent = '';
-
             const targetVersionId = urlParams.get('version');
-            
-            // 1순위: detail_pages (AI 생성 HTML) 중 version 파라미터가 일치하는 것, 없으면 첫 번째 항목 렌더링 (활성 스위치 개념 제거)
-            if (data.detail_pages && Array.isArray(data.detail_pages) && data.detail_pages.length > 0) {
-                let targetPage;
-                if (targetVersionId) {
-                    targetPage = data.detail_pages.find(p => p.id === targetVersionId);
+
+            const extractHtml = (data) => {
+                let htmlContent = '';
+                if (data.detail_pages && Array.isArray(data.detail_pages) && data.detail_pages.length > 0) {
+                    let targetPage = targetVersionId
+                        ? data.detail_pages.find(p => p.id === targetVersionId)
+                        : data.detail_pages[0];
+                    if (!targetPage) targetPage = data.detail_pages[0];
+                    if (targetPage && targetPage.html) htmlContent = targetPage.html;
                 }
-                // 파라미터가 없거나 못 찾았으면 기본으로 배열의 첫 번째 버전을 노출
-                if (!targetPage) {
-                    targetPage = data.detail_pages[0];
+                if (!htmlContent && data.detail_urls && Array.isArray(data.detail_urls)) {
+                    htmlContent = data.detail_urls
+                        .filter(url => url && url.trim() !== '')
+                        .map(url => `<img src="${url}" class="fallback-img" alt="상세이미지">`)
+                        .join('');
                 }
-                
-                if (targetPage && targetPage.html) {
-                    htmlContent = targetPage.html;
+                return htmlContent;
+            };
+
+            let finalHtml = '';
+            if (targetIds.length === 1) {
+                const { data, error } = await sb.from('products').select('*').eq('id', targetIds[0]).single();
+                if (error || !data) {
+                    container.innerHTML = '<div style="padding:40px; text-align:center;">상품 정보를 찾을 수 없습니다.</div>';
+                    titleEl.innerText = "오류";
+                    console.error(error);
+                    return;
                 }
+                titleEl.innerText = data.name || '상세정보';
+                finalHtml = extractHtml(data);
+            } else {
+                const { data, error } = await sb.from('products').select('*').in('id', targetIds);
+                if (error || !data || !data.length) {
+                    container.innerHTML = '<div style="padding:40px; text-align:center;">상품 정보를 찾을 수 없습니다.</div>';
+                    titleEl.innerText = "오류";
+                    console.error(error);
+                    return;
+                }
+                const byId = {};
+                data.forEach(row => { byId[row.id] = row; });
+                const ordered = targetIds.map(id => byId[id]).filter(Boolean);
+                titleEl.innerText = `추천 상품 상세 안내 (${ordered.length}종)`;
+                finalHtml = ordered.map(row => extractHtml(row)).filter(Boolean).join('<div class="dp-bundle-sep"></div>');
             }
 
-            // 2순위: detail_pages가 비어있다면, 기존 detail_urls (이미지) 폴백 렌더링
-            if (!htmlContent && data.detail_urls && Array.isArray(data.detail_urls)) {
-                htmlContent = data.detail_urls
-                    .filter(url => url && url.trim() !== '')
-                    .map(url => `<img src="${url}" class="fallback-img" alt="상세이미지">`)
-                    .join('');
+            if (!finalHtml) {
+                finalHtml = '<div style="padding:60px 20px; text-align:center; color:#888;">등록된 상세페이지 정보가 없습니다.</div>';
             }
 
-            // 내용이 비어있을 경우
-            if (!htmlContent) {
-                htmlContent = '<div style="padding:60px 20px; text-align:center; color:#888;">등록된 상세페이지 정보가 없습니다.</div>';
+            container.innerHTML = finalHtml;
+
+            // 테마 적용 (첫 번째 레고 래퍼 기준)
+            const firstThemeEl = container.querySelector('[data-dp-theme]');
+            if (firstThemeEl) {
+                const th = firstThemeEl.getAttribute('data-dp-theme');
+                document.body.classList.remove('page-theme-light', 'page-theme-navy', 'page-theme-dark');
+                document.body.classList.add(`page-theme-${th}`);
             }
 
-            // 렌더링
-            container.innerHTML = htmlContent;
+            // 복수 상품 묶음 시 F(하단 단일 CI 푸터)는 맨 아래 1회만 노출
+            const footers = container.querySelectorAll('.dp-ci-footer');
+            if (footers.length > 1) {
+                footers.forEach((ft, idx) => {
+                    if (idx < footers.length - 1) ft.style.display = 'none';
+                });
+            }
+
+            initBaSliders();
+            initHeroZoom();
+        }
+
+        function initBaSliders() {
+            const wraps = container.querySelectorAll('.ba-wrap');
+            wraps.forEach((wrap) => {
+                const beforeClip = wrap.querySelector('.ba-before');
+                const afterClip = wrap.querySelector('.ba-after');
+                const handle = wrap.querySelector('.ba-handle');
+                if (!beforeClip || !afterClip || !handle) return;
+
+                let dragging = false;
+                const move = (clientX) => {
+                    const r = wrap.getBoundingClientRect();
+                    if (!r.width) return;
+                    let pct = ((clientX - r.left) / r.width) * 100;
+                    pct = Math.max(0, Math.min(100, pct));
+                    beforeClip.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+                    afterClip.style.clipPath = `inset(0 0 0 ${pct}%)`;
+                    handle.style.left = pct + '%';
+                };
+
+                wrap.addEventListener('mousedown', (e) => {
+                    dragging = true;
+                    move(e.clientX);
+                });
+                window.addEventListener('mousemove', (e) => {
+                    if (dragging) move(e.clientX);
+                });
+                window.addEventListener('mouseup', () => {
+                    dragging = false;
+                });
+
+                wrap.addEventListener('touchstart', (e) => {
+                    if (!e.touches || !e.touches.length) return;
+                    dragging = true;
+                    move(e.touches[0].clientX);
+                }, { passive: true });
+                window.addEventListener('touchmove', (e) => {
+                    if (dragging && e.touches && e.touches.length) {
+                        move(e.touches[0].clientX);
+                    }
+                }, { passive: true });
+                window.addEventListener('touchend', () => {
+                    dragging = false;
+                });
+            });
+        }
+
+        function initHeroZoom() {
+            const modal = document.getElementById('zoom-modal');
+            const modalImg = document.getElementById('zoom-modal-img');
+            const modalTitle = document.getElementById('zoom-modal-title');
+            const closeBtn = document.getElementById('zoom-close-btn');
+            const stage = document.getElementById('zoom-stage');
+            const range = document.getElementById('zoom-range');
+            const valLabel = document.getElementById('zoom-val-label');
+            const presetBtns = modal.querySelectorAll('.zoom-preset-btn');
+
+            let scale = 1;
+            let panX = 0;
+            let panY = 0;
+            let panning = false;
+            let startX = 0;
+            let startY = 0;
+
+            const applyZoom = () => {
+                if (scale <= 1) {
+                    panX = 0;
+                    panY = 0;
+                }
+                modalImg.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+                const pct = Math.round(scale * 100);
+                range.value = String(pct);
+                valLabel.textContent = pct + '%';
+                presetBtns.forEach((b) => {
+                    b.classList.toggle('active', Math.abs(Number(b.dataset.scale) - scale) < 0.05);
+                });
+            };
+
+            container.querySelectorAll('[data-zoom-src]').forEach((el) => {
+                el.addEventListener('click', () => {
+                    modalImg.src = el.getAttribute('data-zoom-src') || '';
+                    modalTitle.textContent = el.getAttribute('data-zoom-title') || '제품 이미지 크게 보기';
+                    scale = 1;
+                    panX = 0;
+                    panY = 0;
+                    applyZoom();
+                    modal.classList.add('open');
+                    modal.setAttribute('aria-hidden', 'false');
+                });
+            });
+
+            closeBtn.onclick = () => {
+                modal.classList.remove('open');
+                modal.setAttribute('aria-hidden', 'true');
+            };
+
+            presetBtns.forEach((btn) => {
+                btn.onclick = () => {
+                    scale = Number(btn.dataset.scale) || 1;
+                    applyZoom();
+                };
+            });
+
+            range.oninput = () => {
+                scale = (Number(range.value) || 100) / 100;
+                applyZoom();
+            };
+
+            stage.addEventListener('mousedown', (e) => {
+                if (scale <= 1) return;
+                panning = true;
+                startX = e.clientX - panX;
+                startY = e.clientY - panY;
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (!panning) return;
+                panX = e.clientX - startX;
+                panY = e.clientY - startY;
+                applyZoom();
+            });
+            window.addEventListener('mouseup', () => {
+                panning = false;
+            });
+
+            stage.addEventListener('touchstart', (e) => {
+                if (scale <= 1 || !e.touches.length) return;
+                panning = true;
+                startX = e.touches[0].clientX - panX;
+                startY = e.touches[0].clientY - panY;
+            }, { passive: true });
+            stage.addEventListener('touchmove', (e) => {
+                if (!panning || !e.touches.length) return;
+                panX = e.touches[0].clientX - startX;
+                panY = e.touches[0].clientY - startY;
+                applyZoom();
+            }, { passive: true });
+            stage.addEventListener('touchend', () => {
+                panning = false;
+            });
         }
 
         loadProductDetails();

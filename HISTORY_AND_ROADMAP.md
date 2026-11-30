@@ -74,6 +74,15 @@
   - [작업 요약본 보기 (Work Logs)](file:///c:/dev/전단지이벤트/.agents/work_logs/20260915_이벤트_도입문구_동적노출_및_워크플로우세팅.md)
 
 
+## [2026-11-30] 7개 주력 제품 3단 레고 상세페이지 구축 · 슬라이더/줌 모달 탑재 · 배포
+### 주요 변경 사항
+1. **정품 컷 확보 및 배지 제거**: `허리케인 스노우` 고화질 정품 컷(`snow_hero_clean.jpg`) 확보, `테라` 파란 배지 2곳 제거 및 제품 확대(`terra_hero_clean.jpg`), `티오람 미니` 자체 호스팅(`tioram_mini_hero.jpg`).
+2. **텍스트(`A-1`, `B-1`, `B-2`) 다듬기 & DB 업데이트**: 7개 주력 제품(`허리케인(일반)`, `허리케인 스노우`, `허리케인 무도어`, `테라`, `사각씽크볼 8502`, `티오람미니`, `힘펠 제로크MD-N`)의 3단 레고 HTML(`v2_20261130_lego`)을 Supabase `products.detail_pages[0]`에 적재 (제작전용 동·호수/조절기 숨김 규칙 적용).
+3. **상세페이지(`product.html`) 슬라이더 및 확대 모달 탑재**: Before/After 드래그 슬라이더(`initBaSliders`) 및 제품 이미지 확대/축소 모달(`initHeroZoom`) 구현 후 Firebase Hosting 배포.
+4. **작업 이력**:
+   - Git Commit Message: `feat(landing): deploy 3-tier lego detail pages with before-after slider and zoom modal`
+   - [상세 요약 워크스루](.agents/work_logs/20261130_상세페이지_정품컷_텍스트_슬라이더_배포.md)
+
 ## [2026-11-25] 상담신청 · 설치예약 동선 및 옵션·동시할인 개선
 ### 주요 변경 사항
 1. **상담신청 폼 개선 (`index.html`, `catalog.html`)**: 스크롤 이동, 품목별 선택 옵션·동시신청 할인(추가 상품당 2만원)·예상 합계 실시간 표시, KST 로컬 날짜 저장 및 제출 후 단지명 초기화 버그 수정.

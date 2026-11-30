@@ -1,0 +1,384 @@
+{
+  "updated_at": "2026-11-30T17:48:40+09:00",
+  "default_style": {
+    "theme": "light",
+    "accent": "#c9ff00",
+    "titleSz": 22,
+    "hookSz": 12,
+    "bodySz": 13.5,
+    "heroH": 180,
+    "order": "ABC",
+    "b1Open": false,
+    "footerTitle": "하츠 충남대리점 -  내포 · 아산 담당 ",
+    "footerSub": "[올집] 후드 · 환풍기 · 씽크볼  ·  가스/전기레인지 전문"
+  },
+  "products": {
+    "3b7b8c08-8991-81d4-9788-fc8014b4b82e": {
+      "key": "허리케인(스텐)",
+      "db_id": "3b7b8c08-8991-81d4-9788-fc8014b4b82e",
+      "default_version": "std_v1",
+      "versions": [
+        {
+          "version_id": "std_v1",
+          "label": "기본 상세페이지 (26.11.30 확정)",
+          "badge": "하츠 정품 • 시공",
+          "title": "허리케인 주방후드 (HRH-90S 스텐)",
+          "hook": "강력한 BLDC풍량과 올스테인리스 바디, 아파트 주방후드의 표준",
+          "hero_url": "https://flyer-event-page-2026.web.app/images/hrh-90s.png",
+          "specs": [
+            [
+              "모델명",
+              "HRH-90S (스테인리스)"
+            ],
+            [
+              "가로 규격",
+              "900mm (600/800mm 별도 문의)"
+            ],
+            [
+              "주요 특징",
+              "고풍량 배기 · 3단 풍량 · 스텐/알루미늄 필터 · LED 조명"
+            ],
+            [
+              "시공 범위",
+              "기존 제품 철거 +  자바라/배기 점검 + 교체제품 설치  + 폐기 수거 "
+            ],
+            [
+              "교체 팁",
+              "기존 도어형 후드는 이 모델로 교체가능"
+            ]
+          ],
+          "points": [
+            "변색되고 누렇게 된 구형 후드를 깔끔한 올스테인리스 바디로 교체",
+            "기존 주름관(자바라) 재연결 기준이며, 전동댐퍼 추가 시 윗집 냄새·역류 차단 극대화",
+            "내포·충남 전담 기사 직접 방문 시공 및 설치 후 작동·배기 테스트",
+            "💨 전동댐퍼 추가 시공 시 윗집 냄새·역류 차단(추가옵션)"
+          ],
+          "slides": [
+            {
+              "label": "🔍 제품 비교",
+              "visible": true,
+              "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-10-12%2Fcrm_1791632137299%2F1791798706076_20261012_101039.jpg?alt=media&token=3d19b1d8-c87e-4e69-b9b4-6dfc07ae7293",
+              "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-10-12%2Fcrm_1791632137299%2F1791798712786_20261012_114914.jpg?alt=media&token=4e254dec-59e4-4430-af5d-906c982360b7",
+              "before_style": "object-fit:cover; object-position:93.5% 88.5%; transform:translate(calc(-50% + -14.36%), calc(-50% + -12.71%)) rotate(0.0deg) scale(1.330);",
+              "after_style": "object-fit:cover; object-position:46.5% 0.0%; transform:translate(calc(-50% + 0.42%), calc(-50% + 6.00%)) rotate(0.0deg) scale(1.120);"
+            },
+            {
+              "label": "🏠 인테리어 뷰",
+              "visible": true,
+              "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-10-12%2Fcrm_1791632137299%2F1791798702938_20261012_101028.jpg?alt=media&token=87d7764f-94dc-4b3b-b399-b8bf9d9b0ccd",
+              "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-10-12%2Fcrm_1791632137299%2F1791798713444_20261012_114919.jpg?alt=media&token=f041e802-a9c0-48bc-aca8-3aa4cbb5ac25",
+              "before_style": "object-fit:cover; object-position:50.0% 50.0%; transform:translate(calc(-50% + -0.00%), calc(-50% + -0.00%)) rotate(0.0deg) scale(1.000);",
+              "after_style": "object-fit:cover; object-position:26.0% 50.0%; transform:translate(calc(-50% + -0.00%), calc(-50% + -0.00%)) rotate(0.0deg) scale(1.000);"
+            }
+          ]
+        }
+      ]
+    },
+    "3b7b8c08-8991-8139-8f1f-c70092ac231b": {
+      "key": "허리케인 스노우",
+      "db_id": "3b7b8c08-8991-8139-8f1f-c70092ac231b",
+      "default_version": "std_v1",
+      "versions": [
+        {
+          "version_id": "std_v1",
+          "label": "기본 상세페이지 (26.11.30 확정)",
+          "badge": "하츠 정품 • 시공",
+          "title": "허리케인-스노우 주방후드 (HSH-90WHCI)",
+          "hook": "화이트 주방 가구와 하나로 어우러지는 모던 화이트",
+          "hero_url": "https://flyer-event-page-2026.web.app/images/snow_hero_clean.jpg",
+          "specs": [
+            [
+              "모델명",
+              "HSH-90WHCI (화이트)"
+            ],
+            [
+              "가로 규격",
+              "900mm (W898 × D450 × H350mm)"
+            ],
+            [
+              "주요 특징",
+              "무광 화이트 도장 · 터치 스위치 · 3단 풍량 · LED 램프"
+            ],
+            [
+              "시공 범위",
+              "기존 제품 철거 +  자바라/배기 점검 + 교체제품 설치  + 폐기 수거 "
+            ],
+            [
+              "교체 팁",
+              "기존 도어형 후드는 이 모델로 교체가능"
+            ]
+          ],
+          "points": [
+            "화이트톤 상부장·인테리어 주방에 이질감 없이 완벽 매칭",
+            "히든 터치 스위치와 밝은 LED 조명으로 조리대 시야 및 조작 편의 확보",
+            "필터 세척 알림 및 전동댐퍼(현장 옵션) 호환 지원",
+            "💨 전동댐퍼 추가 시공 시 윗집 냄새·역류 차단(추가옵션)"
+          ],
+          "slides": [
+            {
+              "label": "🔍 제품 비교",
+              "visible": true,
+              "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-18%2Fcrm_1786119067632%2F1788226862981_20260818_094508.jpg?alt=media&token=f4533228-b9b9-4789-8b3c-4ead86542989",
+              "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-18%2Fcrm_1786119067632%2F1788226875677_20260818_114440.jpg?alt=media&token=c02c8ed8-e355-4075-8a5a-491cc7cdae21",
+              "before_style": "object-fit:cover; object-position:42.5% 55.5%; transform:translate(calc(-50% + -0.00%), calc(-50% + -0.00%)) rotate(0.0deg) scale(1.000);",
+              "after_style": "object-fit:cover; object-position:27.5% 0.0%; transform:translate(calc(-50% + 6.08%), calc(-50% + 13.50%)) rotate(0.0deg) scale(1.270);"
+            },
+            {
+              "label": "🏠 인테리어 뷰",
+              "visible": true,
+              "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-18%2Fcrm_1786119067632%2F1788226856705_20260818_094433.jpg?alt=media&token=9858d235-a5ba-42df-9c99-283dcc3e1d8b",
+              "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-18%2Fcrm_1786119067632%2F1788226884666_20260818_114628.jpg?alt=media&token=a3f9641b-f2d4-4096-a376-11ac325667dc",
+              "before_style": "object-fit:cover; object-position:50.0% 61.0%; transform:translate(calc(-50% + -0.00%), calc(-50% + -0.00%)) rotate(0.0deg) scale(1.000);",
+              "after_style": "object-fit:cover; object-position:50.0% 50.0%; transform:translate(calc(-50% + -0.00%), calc(-50% + -0.00%)) rotate(0.0deg) scale(1.000);"
+            }
+          ]
+        }
+      ]
+    },
+    "118e014b-10dd-44e3-81a5-48e26eec3e20": {
+      "key": "허리케인 무도어",
+      "db_id": "118e014b-10dd-44e3-81a5-48e26eec3e20",
+      "default_version": "std_v1",
+      "versions": [
+        {
+          "version_id": "std_v1",
+          "label": "기본 상세페이지 (26.11.30 확정)",
+          "badge": "하츠 정품 • 시공",
+          "title": "허리케인-도어 주방후드 (HDH-90S)",
+          "hook": "앞부분 도어가 열리는 디자인",
+          "hero_url": "https://flyer-event-page-2026.web.app/images/hood-hdh90s.png",
+          "specs": [
+            [
+              "모델명",
+              "허리케인 무도어 (HDH-90S 계열)"
+            ],
+            [
+              "가로 규격",
+              "900mm"
+            ],
+            [
+              "주요 특징",
+              "전면 도어포함, 기존문짝사용 선택후 주문"
+            ],
+            [
+              "시공 범위",
+              "기존 제품 철거 +  자바라/배기 점검 + 교체제품 설치  + 폐기 수거 "
+            ],
+            [
+              "항목",
+              ""
+            ]
+          ],
+          "points": [
+            "⚠️ 안내: 상부장 문짝은 고객님 댁 기존 문짝을 그대로 재사용하는 모델입니다(선택)",
+            "도어 색상을 바꾸지 않고 후드 본체만 신품으로 깔끔하게 업그레이드(선택)",
+            "강력한 흡입력으로 조리 시 기름때·냄새 신속 배출",
+            "💨 전동댐퍼 추가 시공 시 윗집 냄새·역류 차단 (추가옵션)",
+            "기존 후드 철거 + 무료 폐기 수거 + 자바라/배기 점검 + 신품 설치"
+          ],
+          "slides": []
+        }
+      ]
+    },
+    "3b2b8c08-8991-8123-9599-f2b8e6ee4b71": {
+      "key": "테라",
+      "db_id": "3b2b8c08-8991-8123-9599-f2b8e6ee4b71",
+      "default_version": "std_v1",
+      "versions": [
+        {
+          "version_id": "std_v1",
+          "label": "기본 상세페이지 (26.11.30 확정)",
+          "badge": "하츠 정품 • 시공",
+          "title": "테라 주방후드 (DTR-90)",
+          "hook": "세련된 블랙·메탈 포인트와 터치 패널, 프리미엄 침니 후드",
+          "hero_url": "https://flyer-event-page-2026.web.app/images/terra_hero_clean.jpg",
+          "specs": [
+            [
+              "모델명",
+              "DTR-90MSCI(P) / DTR-90"
+            ],
+            [
+              "가로 규격",
+              "900mm"
+            ],
+            [
+              "주요 특징",
+              "침니형. 메탈/블랙 포인트 · 터치 스위치 · 고성능 3단 배기 · LED 조명"
+            ],
+            [
+              "시공 범위",
+              "기존 제품 철거 +  자바라/배기 점검 + 교체제품 설치  + 폐기 수거 "
+            ]
+          ],
+          "points": [
+            "기름때가 잘 닦이는 전면 디자인과 터치 한 번으로 간편한 풍량·조명 제어",
+            "쿡탑 연동 기능은 호환 쿡탑/옵션에 따라 달라질 수 있어 사전 상담으로 확인해 드립니다",
+            "전동댐퍼 추가 시공 시 외부 악취·역류 완벽 차단(추가옵션)"
+          ],
+          "slides": [
+            {
+              "label": "🔍 제품 비교",
+              "visible": true,
+              "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-22%2Fadm_1789958455159%2F1790080794476_20260922_153306.jpg?alt=media&token=5f25eef3-f4f4-4d91-bee5-a057c5d5b80e",
+              "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-22%2Fres_1789882313448%2F1790080158559_20260922_125405.jpg?alt=media&token=9407822e-4f8f-4bcc-8968-6e274eaf7ff2",
+              "before_style": "object-fit:cover; object-position:57.5% 0.0%; transform:translate(calc(-50% + -1.80%), calc(-50% + 12.00%)) rotate(0.0deg) scale(1.240);",
+              "after_style": "object-fit:cover; object-position:22.0% 0.0%; transform:translate(calc(-50% + 6.16%), calc(-50% + 11.00%)) rotate(0.0deg) scale(1.220);"
+            }
+          ]
+        }
+      ]
+    },
+    "3b2b8c08-8991-81dd-99f7-f4046d96de2a": {
+      "key": "사각씽크볼 8502",
+      "db_id": "3b2b8c08-8991-81dd-99f7-f4046d96de2a",
+      "default_version": "std_v1",
+      "versions": [
+        {
+          "version_id": "std_v1",
+          "label": "기본 상세페이지 (26.11.30 확정)",
+          "badge": "하츠 정품 • 시공",
+          "title": "사각씽크볼 8502 풀세트 주방씽크 (HZ-EW8502 외)",
+          "hook": "깊고 넓은 올스텐 사각 볼과 3WAY 수전, 설거지가 편해지는 주방 업그레이드",
+          "hero_url": "https://flyer-event-page-2026.web.app/images/sink-main.png",
+          "specs": [
+            [
+              "모델명",
+              "사각씽크볼 8502 + 폰테 210 수전 세트"
+            ],
+            [
+              "제품 구성",
+              "사각 씽크볼8502 + 3WAY 폭포수전 + 배수구·트랩 + 세제통·와이어바스켓"
+            ],
+            [
+              "주요 특징",
+              "올스테인리스 사각 볼 · 저소음 방진패드 · 물튐 최소화"
+            ],
+            [
+              "시공 범위",
+              "씽크볼 철거/교체 + 배수구·트랩 철거/교체 + 실리콘 마감 +누수 테스트"
+            ]
+          ],
+          "points": [
+            "큰 냄비·프라이팬도 걸림 없이 세척 가능한 넓고 깊은 사각 구조",
+            "배수구·수전·트랩. 연결호스관까지 한 번에 교체하는 올인원 풀세트 시공",
+            "인조대리석 상판 규격 현장 확인 후 맞춤 정밀 시공 (설치 후 누수 테스트)",
+            "방진패드 적용된 정숙한 주방 실현"
+          ],
+          "slides": [
+            {
+              "label": "🔍 제품 비교",
+              "visible": true,
+              "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-29%2Fres_1790383757034%2F1790771259092_20260929_175735.jpg?alt=media&token=cffbb80c-cfde-4c70-888c-481ef46a0d3a",
+              "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-23%2Fres_1790070661543%2F1790170082179_20260923_193243.jpg?alt=media&token=533c889b-0afb-4ebc-a17f-bf3dbf877447",
+              "before_style": "object-fit:cover; object-position:74.5% 50.0%; transform:translate(calc(-50% + -2.45%), calc(-50% + 0.00%)) rotate(0.0deg) scale(1.100);",
+              "after_style": "object-fit:cover; object-position:17.5% 63.0%; transform:translate(calc(-50% + 7.48%), calc(-50% + -2.99%)) rotate(0.0deg) scale(1.230);"
+            }
+          ]
+        }
+      ]
+    },
+    "3b2b8c08-8991-81d8-8edc-faf02acddde4": {
+      "key": "티오람미니",
+      "db_id": "3b2b8c08-8991-81d8-8edc-faf02acddde4",
+      "default_version": "std_v1",
+      "versions": [
+        {
+          "version_id": "std_v1",
+          "label": "기본 상세페이지 (26.11.30 확정)",
+          "badge": "하츠 정품 • 시공",
+          "title": "티오람 미니 욕실환풍기(복합기 HMF-J300)",
+          "hook": "환기 + 온풍 + 제습 + 바디드라이를 하나로! 사계절 쾌적한 욕실",
+          "hero_url": "https://flyer-event-page-2026.web.app/images/tioram_mini_hero.jpg",
+          "specs": [
+            [
+              "모델명",
+              "HMF-J300-01 (티오람 미니)"
+            ],
+            [
+              "핵심 기능",
+              "환기 · 온풍(난방) · 제습 · 바디드라이 · 무선 리모컨"
+            ],
+            [
+              "추천 현장",
+              "습기냄세 , 아기 목욕 , 반려견 케어에 최적의 선택"
+            ],
+            [
+              "시공 범위",
+              "기존 환풍기 철거 + 천장 타공 확장 + 교체제품 설치  + 폐기 수거 "
+            ],
+            [
+              "교체 팁",
+              "담배냄세 고생  끝 !!  이중 댐퍼차단으로 악취·담배연기 외부 유입 강력차단"
+            ]
+          ],
+          "points": [
+            "샤워 전 미리 켜두면 겨울철에도 춥지 않고 훈훈한 욕실 환경",
+            "곰팡이·결로를 잡는 강력한 제습 및 공기 순환 기능",
+            "기존 일반 환풍기 자리에 천장 타공·마감 깔끔하게 맞춤 시공",
+            "흡기 연동 세대 :  흡기 분리"
+          ],
+          "slides": [
+            {
+              "label": "🔍 제품 비교",
+              "visible": true,
+              "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-15%2Fcrm_1786117155048%2F1788452407058_20260815_092218.jpg?alt=media&token=0f9e129b-7a86-452a-8b0a-5c95618364da",
+              "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-18%2Fcrm_1786119067632%2F1788226900955_20260818_131409.jpg?alt=media&token=04b522e6-cdad-4169-af15-8ad45548a0b3",
+              "before_style": "object-fit:cover; object-position:33.0% 0.0%; transform:translate(calc(-50% + 5.61%), calc(-50% + 16.50%)) rotate(0.0deg) scale(1.330);",
+              "after_style": "object-fit:cover; object-position:0.0% 49.0%; transform:translate(calc(-50% + 2.50%), calc(-50% + 0.05%)) rotate(0.0deg) scale(1.050);"
+            }
+          ]
+        }
+      ]
+    },
+    "6dcd84ca-9d35-4e25-840d-96d82ee80371": {
+      "key": "힘펠 제로크MD-N",
+      "db_id": "6dcd84ca-9d35-4e25-840d-96d82ee80371",
+      "default_version": "std_v1",
+      "versions": [
+        {
+          "version_id": "std_v1",
+          "label": "기본 상세페이지 (26.11.30 확정)",
+          "badge": "힘펠 정품 • 시공",
+          "title": "제로크 MD-N 욕실환풍기(힘펠 HV3-80-X_MD-N)",
+          "hook": "전동 댐퍼로 윗집 담배·음식 냄새 완벽 차단, 조용하고 강력",
+          "hero_url": "https://flyer-event-page-2026.web.app/images/vent-large-HV3-80-X_MD-N.png",
+          "specs": [
+            [
+              "모델명",
+              "HV3-80-X_MD-N (대형 / 흡기 옵션)"
+            ],
+            [
+              "주요 특징",
+              "전동 이중 역류방지 댐퍼 · 저소음 BLDC 모터 · 정풍량 제어"
+            ],
+            [
+              "시공 범위",
+              "기존 환풍기 철거 + 천장 타공 확장(추가옵션) + 교체제품 설치  + 폐기 수거 "
+            ],
+            [
+              "교체 팁",
+              "담배냄세? 현재 전동댐퍼가 없거나 고장 때문입니다 !"
+            ]
+          ],
+          "points": [
+            "기존 전동댐퍼가 없거나 고장으로 담배냄세 고민고객이 많습니다.",
+            "전동 댐퍼작동으로 담배냄세 해결",
+            "밤에도 거슬리지 않는 정숙한 저소음 운전과 강한 배기 성능",
+            "욕실 배관 상태 점검 후 테이핑·기밀 마감까지 꼼꼼하게 시공",
+            "흡기 연동 세대 :  제로크 MD-N 흡기 모델 적용(추가옵션)"
+          ],
+          "slides": [
+            {
+              "label": "🔍 제품 비교",
+              "visible": true,
+              "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-18%2Fcrm_1789636487259%2F1790003636100_20260918_154438.jpg?alt=media&token=467c2ec4-e61c-48b9-bd89-e32ddd8e3032",
+              "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-18%2Fcrm_1789636487259%2F1790003646814_20260918_173109.jpg?alt=media&token=cf69d9bf-16c8-41cb-9b47-bb58d8831945",
+              "before_style": "object-fit:cover; object-position:63.0% 32.0%; transform:translate(calc(-50% + -5.07%), calc(-50% + 7.02%)) rotate(0.0deg) scale(1.390);",
+              "after_style": "object-fit:cover; object-position:0.0% 72.5%; transform:translate(calc(-50% + 18.00%), calc(-50% + -8.10%)) rotate(0.0deg) scale(1.360);"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

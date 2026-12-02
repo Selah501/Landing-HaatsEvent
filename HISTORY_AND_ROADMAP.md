@@ -74,6 +74,21 @@
   - [작업 요약본 보기 (Work Logs)](file:///c:/dev/전단지이벤트/.agents/work_logs/20260915_이벤트_도입문구_동적노출_및_워크플로우세팅.md)
 
 
+## [2026-12-02] DB 신뢰성 강화 · 통화 AI Syncthing-Fork 전환 · 3분 지연 진단 복구
+### 주요 변경 사항
+1. **DB 정정 및 전 주기 신뢰성 가드 적용**:
+   - `2026-07-10 10:00` (`110-505 LH스타힐스 [내포]`) 연락처 정정(`010-5429-2784`), 테스트 데이터(`010-0000-0000`, `010-0000-0001`) 삭제 및 문자 캠페인(`sms_1796118610041`) 정리.
+   - `reservation_v2.html`, `admin_v2.html`, `admin.html`에 번호 형식·공백·번호↔동호수 교차 충돌 검증, `👤 폰 주소록 저장` 이름 표준화(`[동-호수] [아파트명(최대6자)][지역]`, 중복 단어 제거), `📱 폰 연락처 교차검증`(`.vcf` 업로드), `🛡️ DB 무결성 점검` UI 추가.
+   - `admin.html` 4번 탭 `SEG:T1_LH` 코드 대신 발송 목적 요약 제목 표시.
+2. **통화 AI `Syncthing-Fork` P2P 무제한 동기화 전환 & `3분 지연 진단` 복구**:
+   - `DriveSync` 무료판 10MB 제한으로 인한 대용량 통화 누락을 `Syncthing v2.1.7` + `Syncthing-Fork`(`C:\dev\Call_Records_Sync`, `261202` 이후 컷오프)로 교체해 해결.
+   - `crm_shared.py` / `processCallRecording.js` 현장명 추출 1순위를 `[지역] 아파트명 동-호수`로 통일 및 매 파싱 자동 교차검증(방법 B) 적용.
+   - `admin.html` 2번 탭(`2. 통화와 상담관리`, `📱 통화 요약`) 정리 및 `🔄 3분 지연 진단` 버튼의 구버전 Firebase SDK / `Swal` 미로드 버그 수정 후 라이브 배포 완료.
+3. **작업 이력**:
+   - Git Commit Message: `feat(crm,landing): enforce DB integrity guards, switch to Syncthing-Fork, and fix call diagnosis`
+   - [상세 요약 워크스루](.agents/work_logs/20261202_DB정정_Syncthing전환_통화요약정비.md)
+
+
 ## [2026-12-01] 문자발송 1:1 개별 발송 UI · 전단지/예약 동시링크 · 이벤트 Before/After 슬라이더 배포
 ### 주요 변경 사항
 1. **`admin.html` 4번 탭 개별 발송 UI & 1순위 간결 문구 배포**: 스마트폰 삼성 메시지 원클릭(`📱 문자열기`), PC 1인 번호복사(`📋 번호`), `isValidSmsMobile` 오타 번호 차단, 전단지 이미지 2종(`flyer_lhstar_202611.jpg`, `flyer_moaelga_202611.jpg`) + 예약 링크 동시 포함 배포.

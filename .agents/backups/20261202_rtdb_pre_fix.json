@@ -1,0 +1,822 @@
+{
+  "backed_up_at": "2026-12-02T19:38:22.133279",
+  "reservations_2026-07-10": {
+    "10:00": {
+      "customerInfo": {
+        "apt": "110-505 LH스타힐스 [내포]",
+        "hoursNeeded": 1,
+        "items": [
+          "미니1"
+        ],
+        "notes": "남성고객 연락처",
+        "parentTime": "10:00",
+        "phone": "010-9109-8114",
+        "slotsNeeded": 1
+      },
+      "report": {
+        "margin": 105000,
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894066147_20260710_101246.jpg?alt=media&token=bcebd43b-d423-4ad6-bbc1-1e3c9158d96b",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894067442_20260710_101255.jpg?alt=media&token=2156ae84-43f8-4eeb-9e57-6eaf19d1f3c8",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894068191_20260710_101301.jpg?alt=media&token=55cf341f-5cdc-4340-9c61-76ff5965c545",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894068935_20260710_101305.jpg?alt=media&token=0f25d871-eff8-4d0a-a35c-3771b3757d4f",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894069708_20260710_101309.jpg?alt=media&token=15ac885b-2b17-4f1f-8927-2aa85d9a58d6",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894070499_20260710_101450.jpg?alt=media&token=05fe53d7-c4b2-481d-8224-20af709efee8",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894071163_20260710_101500.jpg?alt=media&token=006b25c0-e614-42da-a8b7-43a59a4cec28",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894071906_20260710_101757.jpg?alt=media&token=a3e84a2b-11d4-4fd9-8aa4-ad8ce433775c",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894072653_20260710_103153.jpg?alt=media&token=2bbbcdd6-219f-4899-8681-dc07cbefc970",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894073499_20260710_103156.jpg?alt=media&token=d8ac33d5-173c-49a3-9f4d-f0fc560e250a",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894074289_20260710_103207.jpg?alt=media&token=eecf1c02-9a07-49f9-bff3-d8e367d8d6c5",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894075090_20260710_103212.jpg?alt=media&token=fb66a6f6-d5ae-436a-b797-e48a0e64c319",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894075853_20260710_103229.jpg?alt=media&token=9976361e-3d1d-425f-971f-60c3aa8629bc",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894076679_20260710_103237.jpg?alt=media&token=d1df55c1-0056-46ed-92cf-ff7e53989170",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894077390_20260710_103301.jpg?alt=media&token=dcc015d0-9e96-4e72-968e-0c8254f4c6a0",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894078070_20260710_105415.jpg?alt=media&token=9f19d6fa-da95-4f1b-a1e4-c6e8bd0b9c95",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894078714_20260710_110400.jpg?alt=media&token=8e2489a3-e88e-4363-94d0-d09dcf55d834",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894079457_20260710_114609.jpg?alt=media&token=cb9d0212-a74a-4aee-a03e-33fc8814f915",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894080076_20260710_114614.jpg?alt=media&token=44088ce8-98b5-428e-931e-0c412ad8b309",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894080749_20260710_114635.jpg?alt=media&token=b29ee50a-4d92-4736-a3ea-cdd54f240482",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892119260%2F1788894081438_20260710_114645.mp4?alt=media&token=4bfd57b7-27f7-411e-b3fa-2a2197990593"
+        ],
+        "notes": "",
+        "payAmount": "195000",
+        "payMethod": "계좌이체(우리은행)",
+        "timestamp": 1788894082405,
+        "totalCost": 110000,
+        "totalSell": 215000,
+        "usedProducts": [
+          {
+            "cost": 110000,
+            "name": "복합기 티오람 미니",
+            "qty": 1,
+            "sell": 215000
+          }
+        ]
+      },
+      "reservationId": "adm_1788892119260",
+      "status": "completed",
+      "timestamp": 1788892222676,
+      "type": "admin_phone"
+    },
+    "15:00": {
+      "customerInfo": {
+        "apt": "101-1803 LH스타힐스 [내포]",
+        "hoursNeeded": 1,
+        "items": [
+          "미니2대"
+        ],
+        "notes": "",
+        "parentTime": "15:00",
+        "phone": "010-2523-0496",
+        "slotsNeeded": 1
+      },
+      "report": {
+        "margin": 210000,
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894395147_20260710_151021.mp4?alt=media&token=0c04ff1d-eff2-45ba-8e07-583fd8d85e53",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894397240_20260710_151116.jpg?alt=media&token=92fe746b-80d0-4720-bef8-c5452549af07",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894398103_20260710_151126.jpg?alt=media&token=dce93b22-ff62-4b46-8565-be5708b21f71",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894398897_20260710_151130.jpg?alt=media&token=5e499ba1-6402-475d-8da6-5c2d64a789db",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894399698_20260710_151136.jpg?alt=media&token=6985b5f8-0b49-44c0-aee5-d56b40988a6d",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894400585_20260710_151141.jpg?alt=media&token=2c66b8e4-c972-4867-a422-c6784510cc55",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894401342_20260710_151311.mp4?alt=media&token=c01d4992-91d8-4ff0-963a-7bec570d9a1c",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894402557_20260710_151333.jpg?alt=media&token=0ba3569e-cf0f-4fb8-9fed-1606d5788db3",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894403312_20260710_151339.jpg?alt=media&token=8db93682-5594-4982-8df7-2e48af6991b0",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894404069_20260710_153210.jpg?alt=media&token=0a5531a6-afe5-4e17-af41-1193e73a8620",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894404830_20260710_153312.jpg?alt=media&token=b7e261d7-3174-4d68-9b50-c1eea3688beb",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894405558_20260710_153324.jpg?alt=media&token=537a82e4-9b48-463b-929e-e15e8ffebf85",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894406285_20260710_153358.mp4?alt=media&token=8a6e506f-3fb6-4977-9f7f-8664c3eea4ba",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894407584_20260710_154603.mp4?alt=media&token=0e1a3e14-4e47-4e67-9179-f8cc494f0a65",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894408510_20260710_154616.jpg?alt=media&token=b68baec1-a13e-42a8-840f-08777e02f3e5",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894409251_20260710_163444.mp4?alt=media&token=837a86e7-71ff-4534-8917-e36288e842da",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894410805_20260710_163523.mp4?alt=media&token=69cf2016-f0b0-476e-8a44-d3ff1db9a5da",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894412374_20260710_163608.jpg?alt=media&token=50460842-1902-48b9-be0c-ff25253134c4",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894413190_20260710_163615.jpg?alt=media&token=90b63bbc-1e50-4a4b-be5b-e6f4873e424e",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894413958_20260710_164031.jpg?alt=media&token=dbea2be8-c7b2-48b4-a71e-aedc4cbe818a",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894414705_20260710_164333.jpg?alt=media&token=19afdc35-5669-405b-8ee1-bbe37bc4dbda",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894415412_20260710_164342.mp4?alt=media&token=4a9701df-982f-46d4-9bdf-812d591b7b17",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894419949_20260710_165334.mp4?alt=media&token=c8fc5da9-8fab-46f4-9557-00aa03ee6017",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894421188_20260710_165414.jpg?alt=media&token=6f11073e-c855-435d-bde6-f70693c55fee",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894421885_20260710_171013.mp4?alt=media&token=7da1f723-b5fc-40e1-99c5-ba332c3b3d4a",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894423528_20260710_171058.jpg?alt=media&token=feef7f13-acfe-4872-8060-525f3f397340",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894424186_20260710_171101.jpg?alt=media&token=efb3baa0-d07d-4832-8fd3-3cd7e08e3605",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894424853_20260710_171110.jpg?alt=media&token=670e0ca6-e6af-4708-a9ad-a68c3693dedb",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894425615_20260710_171113.jpg?alt=media&token=80acbdb3-0a69-4a0f-9c4a-577118c9a8de",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894426280_20260710_171115.jpg?alt=media&token=daeef14a-0b05-4143-9cf2-605ebd649139",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894426959_20260710_184605.mp4?alt=media&token=06974189-e001-4beb-918a-0f26e6de6aad",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894428851_20260710_185733.jpg?alt=media&token=714b0789-6797-4a16-9113-5d50a833b2bf",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894429553_20260710_185736.jpg?alt=media&token=cb0d1702-d6ca-4905-91c8-34471fc7f68c",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894430261_20260710_185746.mp4?alt=media&token=56d05fed-17b5-4487-8b47-9eee8bc1bed4",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894432231_20260710_185924.jpg?alt=media&token=0cc320b8-a1b9-4293-abf1-ae94c2eb0c33",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892232893%2F1788894432849_20260710_185935.jpg?alt=media&token=ac4e8058-81ea-4753-a34b-e59bf7208453"
+        ],
+        "notes": "",
+        "payAmount": "390000",
+        "payMethod": "계좌이체(우리은행)",
+        "timestamp": 1788894433518,
+        "totalCost": 220000,
+        "totalSell": 430000,
+        "usedProducts": [
+          {
+            "cost": 110000,
+            "name": "복합기 티오람 미니",
+            "qty": 2,
+            "sell": 215000
+          }
+        ]
+      },
+      "reservationId": "adm_1788892232893",
+      "status": "completed",
+      "timestamp": 1788892264949,
+      "type": "admin_phone"
+    },
+    "18:00": {
+      "customerInfo": {
+        "apt": "115-404 LH스타힐스 [내포]",
+        "hoursNeeded": 1,
+        "items": [
+          "엠디엔1대"
+        ],
+        "notes": "참외, 노년 독거? 남성고객",
+        "parentTime": "18:00",
+        "phone": "010-4132-3135",
+        "slotsNeeded": 1
+      },
+      "report": {
+        "margin": -64000,
+        "mediaUrls": [
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892275797%2F1788894599226_20260710_200728.jpg?alt=media&token=3ae57bb2-8cc6-4bc7-95a3-fe4f4d28f41a",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892275797%2F1788894600042_20260710_200739.mp4?alt=media&token=72260609-b7e9-47bd-84d7-24d8d0859af7",
+          "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-07-10%2Fadm_1788892275797%2F1788894601537_20260710_201721.jpg?alt=media&token=5115cf92-363d-4229-ac00-5bb4b7b354f2"
+        ],
+        "notes": "",
+        "payAmount": "140000",
+        "payMethod": "현금",
+        "timestamp": 1788894602220,
+        "totalCost": 64000,
+        "totalSell": 0,
+        "usedProducts": [
+          {
+            "cost": 64000,
+            "name": "힘펠 대형 제로크 MD-N",
+            "qty": 1,
+            "sell": 0
+          }
+        ]
+      },
+      "reservationId": "adm_1788892275797",
+      "status": "completed",
+      "timestamp": 1788892302540,
+      "type": "admin_phone"
+    }
+  },
+  "reservations_2026-11-28": {
+    "11:00": {
+      "customerInfo": {
+        "apt": "123-203 LH스타힐스 겨울감성 [내포]",
+        "hoursNeeded": 2,
+        "items": [
+          "사각씽크볼 세트",
+          "허리케인 HRH-90S"
+        ],
+        "notes": "",
+        "parentTime": "11:00",
+        "phone": "010-0000-0000",
+        "slotsNeeded": 2,
+        "totalDuration": 120
+      },
+      "reservationId": "res_1795609030192",
+      "status": "pending",
+      "timestamp": 1795609030192,
+      "type": "customer"
+    },
+    "12:00": {
+      "customerInfo": {
+        "apt": "123-203 LH스타힐스 겨울감성 [내포]",
+        "hoursNeeded": 2,
+        "items": [
+          "사각씽크볼 세트",
+          "허리케인 HRH-90S"
+        ],
+        "notes": "",
+        "parentTime": "11:00",
+        "phone": "010-0000-0000",
+        "slotsNeeded": 2,
+        "totalDuration": 120
+      },
+      "reservationId": "res_1795609030192",
+      "status": "pending",
+      "timestamp": 1795609030192,
+      "type": "customer"
+    }
+  },
+  "consultations_2026-11-25": {
+    "-P7HdQsGbeN21HWsJeg1": {
+      "apartment": "101-2205 LH스타힐스",
+      "consultTime": "",
+      "eventName": "[내포] LH스타힐스 겨울감성 이벤트 ❄️ - [하츠 정품 사각씽크볼(HZ-EW8502SF) 풀세트 + 허리케인 주방후드 (HRH-90S) · 35만원 (동시할인 33만원 / 기름받이 증정) (동시할인 -20,000원)]",
+      "phone": "010-0000-0001",
+      "sourceType": "web",
+      "status": "consultation_pending",
+      "timestamp": 1795609181551
+    }
+  },
+  "sms_campaigns_sms_1796118610041": {
+    "createdAt": 1796118610041,
+    "eventTitle": "SEG:T1_LH",
+    "extractedCustomers": [
+      {
+        "customerType": "consulting",
+        "detailDate": "2026-11-26",
+        "detailMemo": "전단지를 보고 하츠 사각 싱크볼과 주방 후드 교체 비용을 문의한 통화입니다. 12월 초 이사 퇴거 후 임대를 놓기 전 시공을 희망하며, 패키지 할인 안내를 받았습니다. 추후 이사 일정이 확정되는 대로 다시 연락해 구체적인 시공 일정을 잡기로 했습니다.",
+        "detailProducts": "허리케인 주방후드, 사각씽크볼 세트",
+        "id": "seg_01036002247",
+        "name": "109동 202호 LH스타힐스 [내포]",
+        "normPhone": "01036002247",
+        "phone": "010-3600-2247",
+        "region": "내포",
+        "selected": true,
+        "source": "상담 리드",
+        "sourceRef": {
+          "date": "2026-11-26",
+          "id": "-P7MozSPUF7MpVu2NwA7",
+          "type": "crm_pending"
+        }
+      },
+      {
+        "customerType": "consulting",
+        "detailDate": "2026-11-25",
+        "detailMemo": "101-2205 LH스타힐스",
+        "detailProducts": "[내포] LH스타힐스 겨울감성 이벤트 ❄️ - [하츠 정품 사각씽크볼(HZ-EW8502SF) 풀세트 + 허리케인 주방후드 (HRH-90S) · 35만원 (동시할인 33만원 / 기름받이 증정) (동시할인 -20,000원)]",
+        "id": "seg_01000000001",
+        "name": "101-2205 LH스타힐스",
+        "normPhone": "01000000001",
+        "phone": "010-0000-0001",
+        "region": "기타",
+        "selected": false,
+        "source": "상담/보류",
+        "sourceRef": {
+          "date": "2026-11-25",
+          "id": "-P7HdQsGbeN21HWsJeg1",
+          "type": "consultation"
+        }
+      },
+      {
+        "customerType": "consulting",
+        "detailDate": "2026-11-25",
+        "detailMemo": "전단지를 보고 안방 및 거실 욕실 환풍기 교체 비용을 문의한 단순 문의 통화입니다.\nLH 아파트 기준 대형 환풍기 개당 설치비 포함 14만 5천 원이며, 안방 장 연동 부속 추가 시 1만 원 추가됨을 안내했습니다.\n고객은 113동 거주 중이며 추후 검토 후 다시 연락주기로 했습니다.",
+        "detailProducts": "힘펠 대형 제로크",
+        "id": "seg_01050208707",
+        "name": "113동 기타(추정: LH스타힐스 [내포])",
+        "normPhone": "01050208707",
+        "phone": "010-5020-8707",
+        "region": "내포",
+        "selected": true,
+        "source": "상담 리드",
+        "sourceRef": {
+          "date": "2026-11-25",
+          "id": "-P7GZWaahhIqQP-RdV_P",
+          "type": "crm_pending"
+        }
+      },
+      {
+        "customerType": "consulting",
+        "detailDate": "2026-09-22",
+        "detailMemo": "전단지를 보고 처음 문의한 고객으로, 욕실 환풍기 교체 비용 및 제품에 대해 문의하였습니다. 정확한 설치 일정은 추후 결정하여 다시 연락 주기로 하였습니다.",
+        "detailProducts": "[하츠 기타빌트인] 힘펠 대형 제로크",
+        "id": "seg_01077143694",
+        "name": "내포 LH스타힐스 핫써머",
+        "normPhone": "01077143694",
+        "phone": "010-7714-3694",
+        "region": "내포",
+        "selected": true,
+        "source": "상담/보류",
+        "sourceRef": {
+          "date": "2026-09-22",
+          "id": "lead_1790083094481",
+          "type": "consultation"
+        }
+      },
+      {
+        "customerType": "consulting",
+        "detailDate": "2026-09-17",
+        "detailMemo": "안방 욕실의 하수구 및 담배 냄새 역류 문제로 환풍기 교체를 문의하는 통화입니다. 대표님은 환풍기 역류 방지 댐퍼 고장 가능성을 설명하고, 옷장 천장 환기구 연결 여부에 따라 설치 비용이 14만 원 또는 15만 원임을 안내했습니다. 고객은 고민해보고 다시 연락 주겠다고 하였습니다.",
+        "detailProducts": "[하츠 기타빌트인] 기타(추정: 환풍기)",
+        "id": "seg_01047257245",
+        "name": "내포 LH스타힐스 핫썸머",
+        "normPhone": "01047257245",
+        "phone": "010-4725-7245",
+        "region": "내포",
+        "selected": true,
+        "source": "상담/보류",
+        "sourceRef": {
+          "date": "2026-09-17",
+          "id": "lead_1789636625699",
+          "type": "consultation"
+        }
+      },
+      {
+        "customerType": "consulting",
+        "detailDate": "2026-08-21",
+        "detailMemo": "[요약]\n고객이 스타힐스 110동 804호라고 주소를 확인해주며, 오늘이나 내일 방문이 가능하니 출발 전 연락을 달라고 요청하는 통화입니다. 대표님은 출발 전에 이 번호로 연락하고 방문하겠다고 답했습니다.\n\n[답변]\n방문하기 전 해당 연락처로 미리 연락하고 방문하기로 함",
+        "detailProducts": "[AI] 요약 참조 (구매품 미정), [AI] 요약 참조 (구매품 미정)",
+        "id": "seg_01092565826",
+        "name": "[내포] 극동 스타클래스 센트럴 110-804",
+        "normPhone": "01092565826",
+        "phone": "010-9256-5826",
+        "region": "내포",
+        "selected": true,
+        "source": "상담/보류",
+        "sourceRef": {
+          "date": "2026-08-21",
+          "id": "lead_1787320170987",
+          "type": "consultation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-11-28",
+        "detailMemo": "123-203 LH스타힐스 겨울감성 [내포]",
+        "detailProducts": "-",
+        "id": "seg_01000000000",
+        "name": "123-203 LH스타힐스 겨울감성 [내포]",
+        "normPhone": "01000000000",
+        "phone": "010-0000-0000",
+        "region": "내포",
+        "selected": false,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-11-28",
+          "id": "12:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-11-19",
+        "detailMemo": "LH 114-702 스타힐스(내포)",
+        "detailProducts": "복합기 티오람 미니",
+        "id": "seg_01064264423",
+        "name": "LH 114-702 스타힐스(내포)",
+        "normPhone": "01064264423",
+        "phone": "010-64264423",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-11-19",
+          "id": "10:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-10-12",
+        "detailMemo": "121동 1002호 LH스타힐스 [내포]",
+        "detailProducts": "허리케인 HRH-90S, 스마트댐퍼, 허리케인 HRH-90S, 스마트댐퍼, 허리케인 HRH-90S, 스마트댐퍼",
+        "id": "seg_01071877981",
+        "name": "접수 고객",
+        "normPhone": "01071877981",
+        "phone": "010-7187-7981",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-10-12",
+          "id": "12:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-10-03",
+        "detailMemo": "109동 1303호 LH스타힐스 추석세일 [내포]",
+        "detailProducts": "허리케인 HRH-90S, 기름받이, 스마트댐퍼, 허리케인 HRH-90S, 기름받이, 스마트댐퍼",
+        "id": "seg_01088137921",
+        "name": "109-1303 LH 기름받이 배송",
+        "normPhone": "01088137921",
+        "phone": "010-8813-7921",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-10-03",
+          "id": "12:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-10-03",
+        "detailMemo": "115동 1503호  추석세일 LH스타힐스",
+        "detailProducts": "허리케인 HRH-90S, 기름받이, 허리케인 HRH-90S, 기름받이",
+        "id": "seg_01047316291",
+        "name": "접수 고객",
+        "normPhone": "01047316291",
+        "phone": "010-4731-6291",
+        "region": "기타",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-10-03",
+          "id": "11:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-09-29",
+        "detailMemo": "108동 605호 LH스타힐스 추석 [내포]",
+        "detailProducts": "허리케인 HRH-90S, 기름받이, 허리케인 HRH-90S, 기름받이",
+        "id": "seg_01074801965",
+        "name": "접수 고객",
+        "normPhone": "01074801965",
+        "phone": "010-7480-1965",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-09-29",
+          "id": "13:30",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-09-29",
+        "detailMemo": "102동603호 LH스타힐스 추석세일 [내포]",
+        "detailProducts": "허리케인 HRH-90S, 기름받이, 폰테 사각싱크볼 (엠보리폼850) HZ-EW8502SF / HZ-EW8503SF, 폰테 배수구, 씽크볼 수전 폰테 210, 허리케인 HRH-90S, 기름받이, 폰테 사각싱크볼 (엠보리폼850) HZ-EW8502SF / HZ-EW8503SF, 폰테 배수구, 씽크볼 수전 폰테 210, 허리케인 HRH-90S, 기름받이, 폰테 사각싱크볼 (엠보리폼850) HZ-EW8502SF / HZ-EW8503SF, 폰테 배수구, 씽크볼 수전 폰테 210",
+        "id": "seg_01050312884",
+        "name": "102동603호 LH스타힐스 추석세일 [내포]",
+        "normPhone": "01050312884",
+        "phone": "010-50312884",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-09-29",
+          "id": "17:30",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-09-23",
+        "detailMemo": "104동 1803호 LH스타힐스 추석세일 [내포]",
+        "detailProducts": "허리케인 HRH-90S, 폰테 사각싱크볼 (엠보리폼850) HZ-EW8502SF / HZ-EW8503SF, 폰테 배수구, 씽크볼 수전 폰테 210, 허리케인 HRH-90S, 폰테 사각싱크볼 (엠보리폼850) HZ-EW8502SF / HZ-EW8503SF, 폰테 배수구, 씽크볼 수전 폰테 210, 허리케인 HRH-90S, 폰테 사각싱크볼 (엠보리폼850) HZ-EW8502SF / HZ-EW8503SF, 폰테 배수구, 씽크볼 수전 폰테 210, 허리케인 HRH-90S, 폰테 사각싱크볼 (엠보리폼850) HZ-EW8502SF / HZ-EW8503SF, 폰테 배수구, 씽크볼 수전 폰테 210, 허리케인 HRH-90S, 폰테 사각싱크볼 (엠보리폼850) HZ-EW8502SF / HZ-EW8503SF, 폰테 배수구, 씽크볼 수전 폰테 210, 허리케인 HRH-90S, 폰테 사각싱크볼 (엠보리폼850) HZ-EW8502SF / HZ-EW8503SF, 폰테 배수구, 씽크볼 수전 폰테 210",
+        "id": "seg_01050014623",
+        "name": "104동 1803호 LH스타힐스 추석세일 [내포]",
+        "normPhone": "01050014623",
+        "phone": "01050014623",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-09-23",
+          "id": "18:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-08-21",
+        "detailMemo": "117-603 LH스타힐스 [내포]",
+        "detailProducts": "복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기",
+        "id": "seg_01071277231",
+        "name": "접수 고객",
+        "normPhone": "01071277231",
+        "phone": "010-7127-7231",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-08-21",
+          "id": "12:30",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-08-05",
+        "detailMemo": "119-1101 LH스타힐스 [내포]",
+        "detailProducts": "복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기",
+        "id": "seg_01037660828",
+        "name": "119-1101 LH 스타힐스(내포)",
+        "normPhone": "01037660828",
+        "phone": "010-3766-0828",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-08-05",
+          "id": "12:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-07-28",
+        "detailMemo": "116-1301 LH스타힐스 [내포]",
+        "detailProducts": "복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N 흡기",
+        "id": "seg_01041514096",
+        "name": "116-1301 LH스타힐스 [내포]",
+        "normPhone": "01041514096",
+        "phone": "010-4151-4096",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-07-28",
+          "id": "11:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-07-17",
+        "detailMemo": "105-1104 LH스타힐스 [내포]",
+        "detailProducts": "복합기 티오람 미니, 힘펠 대형 제로크 MD-N, 복합기 티오람 미니, 힘펠 대형 제로크 MD-N",
+        "id": "seg_01037572655",
+        "name": "105-1104 LH스타힐스 [내포]",
+        "normPhone": "01037572655",
+        "phone": "010-3757-2655",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-07-17",
+          "id": "10:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-07-16",
+        "detailMemo": "103-1404 LH스타힐스 [내포]",
+        "detailProducts": "복합기 티오람 미니",
+        "id": "seg_01040538312",
+        "name": "103-1404 LH스타힐스 [내포]",
+        "normPhone": "01040538312",
+        "phone": "010-4053-8312",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-07-16",
+          "id": "10:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-07-13",
+        "detailMemo": "121-1302 LH스타힐스 [내포]",
+        "detailProducts": "힘펠 대형 제로크 MD-N",
+        "id": "seg_01029515468",
+        "name": "121-1302 LH스타힐스 [내포]",
+        "normPhone": "01029515468",
+        "phone": "010-2951-5468",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-07-13",
+          "id": "13:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-07-10",
+        "detailMemo": "110-505 LH스타힐스 [내포]",
+        "detailProducts": "복합기 티오람 미니",
+        "id": "seg_01091098114",
+        "name": "110-505 LH스타힐스 [내포]",
+        "normPhone": "01091098114",
+        "phone": "010-9109-8114",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-07-10",
+          "id": "10:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-07-10",
+        "detailMemo": "101-1803 LH스타힐스 [내포]",
+        "detailProducts": "복합기 티오람 미니",
+        "id": "seg_01025230496",
+        "name": "101-1803 LH스타힐스 [내포]",
+        "normPhone": "01025230496",
+        "phone": "010-2523-0496",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-07-10",
+          "id": "15:00",
+          "type": "reservation"
+        }
+      },
+      {
+        "customerType": "installed",
+        "detailDate": "2026-07-10",
+        "detailMemo": "115-404 LH스타힐스 [내포]",
+        "detailProducts": "힘펠 대형 제로크 MD-N",
+        "id": "seg_01041323135",
+        "name": "115-404 LH스타힐스 [내포]",
+        "normPhone": "01041323135",
+        "phone": "010-4132-3135",
+        "region": "내포",
+        "selected": true,
+        "source": "시공완료",
+        "sourceRef": {
+          "date": "2026-07-10",
+          "id": "18:00",
+          "type": "reservation"
+        }
+      }
+    ],
+    "groups": [
+      {
+        "id": "g_0",
+        "sent": false,
+        "targets": [
+          {
+            "customerType": "consulting",
+            "name": "109동 202호 LH스타힐스 [내포]",
+            "phone": "010-3600-2247",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "consulting",
+            "name": "113동 기타(추정: LH스타힐스 [내포])",
+            "phone": "010-5020-8707",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "consulting",
+            "name": "내포 LH스타힐스 핫써머",
+            "phone": "010-7714-3694",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "consulting",
+            "name": "내포 LH스타힐스 핫썸머",
+            "phone": "010-4725-7245",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "consulting",
+            "name": "[내포] 극동 스타클래스 센트럴 110-804",
+            "phone": "010-9256-5826",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "LH 114-702 스타힐스(내포)",
+            "phone": "010-64264423",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "접수 고객",
+            "phone": "010-7187-7981",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "109-1303 LH 기름받이 배송",
+            "phone": "010-8813-7921",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "접수 고객",
+            "phone": "010-4731-6291",
+            "region": "기타",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "접수 고객",
+            "phone": "010-7480-1965",
+            "region": "내포",
+            "sent": true
+          }
+        ]
+      },
+      {
+        "id": "g_10",
+        "sent": false,
+        "targets": [
+          {
+            "customerType": "installed",
+            "name": "102동603호 LH스타힐스 추석세일 [내포]",
+            "phone": "010-50312884",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "104동 1803호 LH스타힐스 추석세일 [내포]",
+            "phone": "01050014623",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "접수 고객",
+            "phone": "010-7127-7231",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "119-1101 LH 스타힐스(내포)",
+            "phone": "010-3766-0828",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "116-1301 LH스타힐스 [내포]",
+            "phone": "010-4151-4096",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "105-1104 LH스타힐스 [내포]",
+            "phone": "010-3757-2655",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "103-1404 LH스타힐스 [내포]",
+            "phone": "010-4053-8312",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "121-1302 LH스타힐스 [내포]",
+            "phone": "010-2951-5468",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "110-505 LH스타힐스 [내포]",
+            "phone": "010-9109-8114",
+            "region": "내포",
+            "sent": true
+          },
+          {
+            "customerType": "installed",
+            "name": "101-1803 LH스타힐스 [내포]",
+            "phone": "010-2523-0496",
+            "region": "내포",
+            "sent": true
+          }
+        ]
+      },
+      {
+        "id": "g_20",
+        "sent": false,
+        "targets": [
+          {
+            "customerType": "installed",
+            "name": "115-404 LH스타힐스 [내포]",
+            "phone": "010-4132-3135",
+            "region": "내포",
+            "sent": true
+          }
+        ]
+      }
+    ],
+    "id": "sms_1796118610041",
+    "introText": "[하츠] 안녕하세요? 하츠에서 📍겨울감성 이벤트📍 안내드립니다.\n사각씽크볼/주방후드/욕실 환풍기 혜택 이벤트입니다.\n금요일(~12/4) 종료되오니 미리 확인해 보세요.\n\n전단지 보기 또는 직접 이벤트 페이지에서 상세정보 및 예약까지 하실 수 있어요.",
+    "linkTarget": "ev_lhstar_sink8502_202611",
+    "linkTitle": "▶ 이벤트 상세 및 예약",
+    "outroText": "🚫 본 이벤트 알림을 원하지 않으시면 간단히 \"수신거부\" 문자를 보내주세요.",
+    "purposeSummary": "LH스타힐스 겨울감성 이벤트 마감(~12/4 금) 간결 안내 및 전단지/예약 링크 발송",
+    "status": "ready",
+    "targetCount": 21,
+    "targetEventId": "SEG:T1_LH",
+    "targetRegion": "기타",
+    "title": "[문자발송] SEG:T1_LH"
+  }
+}

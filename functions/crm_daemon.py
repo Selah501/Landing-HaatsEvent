@@ -22,7 +22,7 @@ elif sys.stdout.encoding != 'utf-8':
     sys.stdout.reconfigure(encoding='utf-8')
 
 # 공통 모듈 임포트
-from crm_shared import WATCH_DIR, process_audio_file, logger, update_daemon_status, ping_supabase_keepalive, run_db_integrity_audit
+from crm_shared import WATCH_DIR, WATCH_DIRS, SYNC_WATCH_DIR, load_processed_sync_files, mark_sync_file_processed, process_audio_file, logger, update_daemon_status, ping_supabase_keepalive, run_db_integrity_audit
 
 PID_FILE = os.path.join(os.path.dirname(__file__), "crm_daemon.pid")
 HEARTBEAT_FILE = os.path.join(os.path.dirname(__file__), "crm_daemon_heartbeat.txt")
@@ -98,9 +98,9 @@ def write_heartbeat():
 # ─────────────────────────────────────────────────────────
 
 def run_local_diagnosis():
-    """WATCH_DIR를 스캔하여 진단 결과를 딕셔너리로 반환"""
+    """WATCH_DIRS(Syncthing + 구글 드라이브)를 스캔하여 진단 결과를 딕셔너리로 반환"""
     AUDIO_EXTS = {'.m4a', '.mp3', '.wav', '.amr'}
-    responded_at = int(time.time() * 1000)  # JavaScript ms 타임스탬프
+    responded_at = int(time.time() * 1000)
     result = {
         'respondedAt': responded_at,
         'status': 'UNKNOWN',
@@ -109,51 +109,50 @@ def run_local_diagnosis():
         'lastFileDate': None
     }
     try:
-        all_files = os.listdir(WATCH_DIR)
+        pending_paths = []
+        done_mtimes = []
+        today_str = time.strftime('%y%m%d')
+        today_processed = 0
 
-        # 미처리 오디오 파일 (확장자가 오디오이고 .done이 붙지 않은 것)
-        pending = [
-            f for f in all_files
-            if os.path.splitext(f)[1].lower() in AUDIO_EXTS
-            and not f.endswith('.done')
-            and not f.startswith('temp_upload_')
-        ]
-        done_files = [f for f in all_files if f.endswith('.done')]
+        for wd in WATCH_DIRS:
+            is_sync_dir = os.path.normcase(os.path.abspath(wd)) == os.path.normcase(os.path.abspath(SYNC_WATCH_DIR))
+            for f in os.listdir(wd):
+                fp = os.path.join(wd, f)
+                if not os.path.isfile(fp):
+                    continue
+                if f.startswith('temp_upload_') or f.startswith('.syncthing.') or f.endswith('.tmp'):
+                    continue
+                if f.endswith('.done'):
+                    done_mtimes.append(os.path.getmtime(fp))
+                    if today_str in f:
+                        today_processed += 1
+                    continue
+                if os.path.splitext(f)[1].lower() in AUDIO_EXTS:
+                    if _is_already_processed_anywhere(f):
+                        done_mtimes.append(os.path.getmtime(fp))
+                        if today_str in f:
+                            today_processed += 1
+                    elif not is_sync_dir or (re.search(r'_(\d{6})_', f) and re.search(r'_(\d{6})_', f).group(1) >= '261202'):
+                        pending_paths.append(fp)
 
-        result['pendingCount'] = len(pending)
+        result['pendingCount'] = len(pending_paths)
+        if done_mtimes:
+            result['lastFileDate'] = time.strftime('%Y-%m-%d %H:%M', time.localtime(max(done_mtimes)))
 
-        # 가장 최근 .done 파일의 수정 시각 추출
-        if done_files:
-            latest = max(
-                done_files,
-                key=lambda f: os.path.getmtime(os.path.join(WATCH_DIR, f))
-            )
-            mtime = os.path.getmtime(os.path.join(WATCH_DIR, latest))
-            result['lastFileDate'] = time.strftime('%Y-%m-%d %H:%M', time.localtime(mtime))
-
-        if len(pending) == 0 and len(done_files) == 0:
-            result['status'] = 'NO_FILE'
-            result['message'] = 'PC 구글 드라이브 폴더에 파일이 전혀 없습니다. 폰 동기화 확인 필요.'
-        elif len(pending) > 0:
+        if pending_paths:
             result['status'] = 'PROCESSING'
-            result['message'] = f'미처리 파일 {len(pending)}건 발견. 즉시 요약 시작합니다.'
-            # 실제 처리 트리거 (별도 스레드로 실행하여 리스너 블로킹 방지)
-            for filename in pending:
-                filepath = os.path.join(WATCH_DIR, filename)
+            result['message'] = f'미처리 파일 {len(pending_paths)}건 발견. 즉시 요약 시작합니다.'
+            for fp in pending_paths:
                 try:
-                    process_audio_file(filepath)
+                    process_audio_file(fp)
                 except Exception as e:
-                    logger.error(f"[진단 트리거] 처리 실패: {filename} - {e}")
+                    logger.error(f"[진단 트리거] 처리 실패: {fp} - {e}")
+        elif today_processed > 0:
+            result['status'] = 'DONE'
+            result['message'] = f'오늘 처리된 통화 {today_processed}건 확인됨. Syncthing 및 통화 AI 정상 작동 중입니다.'
         else:
-            # 오늘자 파일이 있는지 확인
-            today_str = time.strftime('26%m%d')  # 예: 260828
-            today_done = [f for f in done_files if today_str in f]
-            if today_done:
-                result['status'] = 'DONE'
-                result['message'] = f'오늘 처리된 파일 {len(today_done)}건 확인됨. 정상입니다.'
-            else:
-                result['status'] = 'NO_FILE'
-                result['message'] = f'오늘자 파일 없음. 폰 구글 드라이브 동기화 확인 필요.'
+            result['status'] = 'NO_FILE'
+            result['message'] = 'PC 수신 폴더(Syncthing)에 오늘자 통화 녹음 파일이 아직 없습니다.'
 
     except Exception as e:
         result['status'] = 'ERROR'
@@ -190,66 +189,99 @@ def diagnose_polling_thread():
         time.sleep(5)
 
 
+def _is_already_processed_anywhere(filename):
+    if filename in load_processed_sync_files():
+        return True
+    if WATCH_DIR and os.path.exists(os.path.join(WATCH_DIR, filename + ".done")):
+        return True
+    return False
+
+
 class AudioHandler(FileSystemEventHandler):
-    def on_created(self, event):
-        if event.is_directory:
-            return
-        
-        filepath = event.src_path
+    def _handle_path(self, filepath):
+        filename = os.path.basename(filepath)
         ext = os.path.splitext(filepath)[1].lower()
-        if os.path.basename(filepath).startswith("temp_upload_"):
+        if filename.startswith("temp_upload_") or filename.startswith(".syncthing.") or filename.endswith(".tmp"):
             return
-            
         if ext in ['.m4a', '.mp3', '.wav', '.amr']:
+            if _is_already_processed_anywhere(filename):
+                mark_sync_file_processed(filename)
+                return
+            is_sync_dir = os.path.normcase(os.path.abspath(filepath)).startswith(os.path.normcase(os.path.abspath(SYNC_WATCH_DIR)))
+            if is_sync_dir:
+                m_dt = re.search(r'_(\d{6})_', filename)
+                if not m_dt or m_dt.group(1) < "261202":
+                    mark_sync_file_processed(filename)
+                    return
             process_audio_file(filepath)
+
+    def on_created(self, event):
+        if not event.is_directory:
+            self._handle_path(event.src_path)
+
+    def on_moved(self, event):
+        if not event.is_directory:
+            self._handle_path(event.dest_path)
 
 def scan_directory(first_run=False):
     if first_run:
-        logger.info("기존 파일 스캔 중 (파일명 기준 2026년 8월 1일 이후 파일만 처리)...")
+        logger.info("기존 파일 스캔 중 (파일명 기준 2026년 8월 1일 이후 미처리 파일만 처리)...")
     
     current_time = time.time()
     
-    for filename in os.listdir(WATCH_DIR):
-        filepath = os.path.join(WATCH_DIR, filename)
-        
-        # 고아 temp 파일 삭제 로직 추가 (1시간 이상 된 임시 파일)
-        if filename.startswith("temp_upload_"):
-            try:
-                if os.path.isfile(filepath):
-                    mtime = os.path.getmtime(filepath)
-                    if current_time - mtime > 3600: # 1시간 초과
-                        os.remove(filepath)
-                        logger.info(f"오래된 임시 파일 삭제됨: {filename}")
-            except Exception as e:
-                pass
-            continue
+    for watch_dir in WATCH_DIRS:
+        is_sync_dir = os.path.normcase(os.path.abspath(watch_dir)) == os.path.normcase(os.path.abspath(SYNC_WATCH_DIR))
+        for filename in os.listdir(watch_dir):
+            filepath = os.path.join(watch_dir, filename)
             
-        ext = os.path.splitext(filepath)[1].lower()
-        if os.path.isfile(filepath) and ext in ['.m4a', '.mp3', '.wav', '.amr'] and not filename.endswith('.done'):
-            
-            # 파일명에서 260804 형식의 날짜 추출 (기본 통화녹음 앱 포맷: 통화녹음 01012345678_260804_143022.m4a)
-            match = re.search(r'_(\d{6})_', filename)
-            is_recent = False
-            
-            if match:
-                file_date = match.group(1)
-                # 2026년 8월 1일(260801) 이후 파일만 처리
-                if file_date >= "260801":
-                    is_recent = True
-            else:
-                # 날짜 패턴이 없는 파일은 혹시 모르니 그냥 처리
-                is_recent = True
-                
-            if is_recent:
-                process_audio_file(filepath)
-            else:
-                done_path = filepath + ".done"
+            # 고아 temp 파일 삭제 로직 추가 (1시간 이상 된 임시 파일)
+            if filename.startswith("temp_upload_"):
                 try:
-                    os.rename(filepath, done_path)
-                    if first_run:
-                        logger.info(f"[스킵] 파일명 기준 오래된 파일: {filename}")
+                    if os.path.isfile(filepath):
+                        mtime = os.path.getmtime(filepath)
+                        if current_time - mtime > 3600: # 1시간 초과
+                            os.remove(filepath)
+                            logger.info(f"오래된 임시 파일 삭제됨: {filename}")
                 except Exception:
                     pass
+                continue
+
+            if filename.startswith(".syncthing.") or filename.endswith(".tmp"):
+                continue
+                
+            ext = os.path.splitext(filepath)[1].lower()
+            if os.path.isfile(filepath) and ext in ['.m4a', '.mp3', '.wav', '.amr'] and not filename.endswith('.done'):
+                if _is_already_processed_anywhere(filename):
+                    if is_sync_dir:
+                        mark_sync_file_processed(filename)
+                    continue
+                
+                # 파일명에서 260804 형식의 날짜 추출 (기본 통화녹음 앱 포맷: 통화녹음 01012345678_260804_143022.m4a)
+                match = re.search(r'_(\d{6})_', filename)
+                is_recent = False
+                
+                if match:
+                    file_date = match.group(1)
+                    # Syncthing 폴더는 2026년 12월 2일(261202) 이후 신규 파일만 처리, 기존 폴더는 260801 이후
+                    cutoff = "261202" if is_sync_dir else "260801"
+                    if file_date >= cutoff:
+                        is_recent = True
+                else:
+                    # 날짜 패턴이 없는 파일은 Syncthing 폴더에서는 스킵
+                    is_recent = not is_sync_dir
+                    
+                if is_recent:
+                    process_audio_file(filepath)
+                elif not is_sync_dir:
+                    done_path = filepath + ".done"
+                    try:
+                        os.rename(filepath, done_path)
+                        if first_run:
+                            logger.info(f"[스킵] 파일명 기준 오래된 파일: {filename}")
+                    except Exception:
+                        pass
+                else:
+                    mark_sync_file_processed(filename)
 
     if first_run:
         logger.info("\n새로운 통화 녹음 파일을 기다리고 있습니다... 누락 방지를 위해 매 5분마다 주기적으로 재검사합니다.\n")
@@ -263,7 +295,7 @@ def main():
     write_heartbeat()
     
     logger.info("AI CRM system started!")
-    logger.info(f"감시 폴더: {WATCH_DIR}")
+    logger.info(f"감시 폴더: {', '.join(WATCH_DIRS)}")
     
     scan_directory(first_run=True)
     
@@ -273,7 +305,8 @@ def main():
     
     event_handler = AudioHandler()
     observer = Observer()
-    observer.schedule(event_handler, WATCH_DIR, recursive=False)
+    for wd in WATCH_DIRS:
+        observer.schedule(event_handler, wd, recursive=False)
     observer.start()
     
     try:

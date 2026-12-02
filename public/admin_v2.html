@@ -2414,13 +2414,28 @@
             if (unitMatch) {
                 unit = `${Number(unitMatch[1])}-${Number(unitMatch[2])}`;
             }
-            // 아파트명 추출 (지역/동호수/불필요 태그 제거 후 최대 6글자)
-            let aptClean = s
+            // 아파트명 추출 (지역/동호수/태그 제거 + 중복 단어 제거 후 최대 6글자)
+            const rawWords = s
                 .replace(/\[[^\]]*\]/g, ' ')
                 .replace(/\d{2,4}\s*(?:동|-)\s*\d{2,4}\s*호?/g, ' ')
                 .replace(/(추석세일|겨울감성|핫써머|핫썸머|기름받이|배송|문의|시공)/g, ' ')
-                .replace(/\s+/g, ' ')
-                .trim();
+                .split(/\s+/)
+                .map(w => w.trim())
+                .filter(Boolean);
+
+            const uniqueWords = [];
+            for (const w of rawWords) {
+                const dup = uniqueWords.some(u => u === w || u.includes(w) || w.includes(u));
+                if (!dup) {
+                    uniqueWords.push(w);
+                } else {
+                    // 더 긴 단어(예: 모아 -> 모아엘가)가 들어오면 교체
+                    const idx = uniqueWords.findIndex(u => w.includes(u) && w.length > u.length);
+                    if (idx !== -1) uniqueWords[idx] = w;
+                }
+            }
+
+            let aptClean = uniqueWords.join('').trim();
             if (aptClean.length > 6) {
                 aptClean = aptClean.slice(0, 6);
             }

@@ -14,6 +14,9 @@ load_dotenv(dotenv_path=env_path)
 
 API_KEY = os.getenv("GEMINI_API_KEY")
 WATCH_DIR = os.getenv("AUDIO_WATCH_DIR")
+SYNC_WATCH_DIR = r"C:\dev\Call_Records_Sync"
+SYNC_PROCESSED_FILE = os.path.join(os.path.dirname(__file__), "processed_sync_files.json")
+WATCH_DIRS = [d for d in [WATCH_DIR, SYNC_WATCH_DIR] if d and os.path.exists(d)]
 SUPABASE_URL = "https://belchthacupzpgxevecx.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_KEY")
 FIREBASE_DB_URL = "https://flyer-event-page-2026-default-rtdb.firebaseio.com/crm_pending.json"
@@ -335,6 +338,26 @@ def run_db_integrity_audit():
         return None
 
 
+def load_processed_sync_files():
+    try:
+        if os.path.exists(SYNC_PROCESSED_FILE):
+            with open(SYNC_PROCESSED_FILE, "r", encoding="utf-8") as f:
+                return set(json.load(f))
+    except Exception:
+        pass
+    return set()
+
+
+def mark_sync_file_processed(filename):
+    items = load_processed_sync_files()
+    items.add(filename)
+    try:
+        with open(SYNC_PROCESSED_FILE, "w", encoding="utf-8") as f:
+            json.dump(sorted(items), f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        logger.warning(f"processed_sync_files 기록 실패: {e}")
+
+
 def process_audio_file(filepath):
     logger.info(f"\n[AI 분석 시작] 새 녹음 파일 발견: {filepath}")
     try:
@@ -441,8 +464,14 @@ def process_audio_file(filepath):
         
         if res.status_code == 200:
             logger.info("성공적으로 Firebase 결재 대기판에 등록되었습니다!")
-            done_path = filepath + ".done"
-            os.rename(filepath, done_path)
+            norm_fp = os.path.normcase(os.path.abspath(filepath))
+            norm_sync = os.path.normcase(os.path.abspath(SYNC_WATCH_DIR))
+            if norm_fp.startswith(norm_sync):
+                # Syncthing 수신 전용 폴더는 원본 파일명을 유지하고 기록으로만 중복 방지
+                mark_sync_file_processed(os.path.basename(filepath))
+            else:
+                done_path = filepath + ".done"
+                os.rename(filepath, done_path)
             # 연속 호출로 인한 API 속도 제한(Rate Limit) 방지를 위해 4초 대기
             time.sleep(4)
         else:

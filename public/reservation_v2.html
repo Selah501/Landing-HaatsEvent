@@ -1244,6 +1244,41 @@
             }
         };
 
+        window.validateReservationContact = function(newApt, newPhone, selectedType, excludeResId) {
+            if (selectedType === 'admin_task') return true;
+            const digits = String(newPhone || '').replace(/\D/g, '');
+            if (!digits) {
+                if (!confirm("⚠️ 고객 연락처가 비어 있습니다!\n연락처 없이 저장하면 추후 문자발송·고객조회가 어렵습니다. 그래도 저장하시겠습니까?")) return false;
+                return true;
+            }
+            if (!/^01[016789]\d{7,8}$/.test(digits) || /^0100000/.test(digits) || digits === '01020082993') {
+                if (!confirm(`⚠️ 연락처(${newPhone})가 올바른 휴대폰 번호가 아닌 것 같습니다.\n그래도 저장하시겠습니까?`)) return false;
+            }
+            const unitM = String(newApt || '').match(/(\d{2,4})\s*(?:동|-)\s*(\d{2,4})\s*호?/);
+            const newUnit = unitM ? `${Number(unitM[1])}-${Number(unitM[2])}` : '';
+            const allDays = window.reservationsDB || {};
+            for (const [dStr, dayObj] of Object.entries(allDays)) {
+                if (!dayObj || typeof dayObj !== 'object') continue;
+                for (const r of Object.values(dayObj)) {
+                    if (!r || !r.customerInfo || r.status === 'blocked' || r.status === 'cancelled') continue;
+                    if (excludeResId && r.reservationId === excludeResId) continue;
+                    const dbPhone = String(r.customerInfo.phone || '').replace(/\D/g, '');
+                    const dbApt = String(r.customerInfo.apt || '');
+                    const dbUnitM = dbApt.match(/(\d{2,4})\s*(?:동|-)\s*(\d{2,4})\s*호?/);
+                    const dbUnit = dbUnitM ? `${Number(dbUnitM[1])}-${Number(dbUnitM[2])}` : '';
+                    if (dbPhone && dbPhone === digits && newUnit && dbUnit && newUnit !== dbUnit) {
+                        if (!confirm(`🚨 [번호-주소 충돌 경고]\n입력하신 번호(${newPhone})는 이미 다른 동호수(${dbApt}, ${dStr})로 등록되어 있습니다!\n잘못 입력하신 건 아닌지 확인 후 계속하려면 확인을 누르세요.`)) return false;
+                        return true;
+                    }
+                    if (newUnit && dbUnit && newUnit === dbUnit && dbPhone && dbPhone !== digits) {
+                        if (!confirm(`🚨 [동호수-번호 충돌 경고]\n동일 동호수(${dbApt}, ${dStr})에 이미 다른 번호(${r.customerInfo.phone})가 등록되어 있습니다!\n계속 저장하시겠습니까?`)) return false;
+                        return true;
+                    }
+                }
+            }
+            return true;
+        };
+
         window.saveAdjustedSlots = function() {
             const dateStr = window.currentAdjDate;
             const rId = document.getElementById('adj-res-id').value || ('adm_' + Date.now());
@@ -1265,6 +1300,7 @@
             if (!newApt && !newNotes && selectedType !== 'admin_task') {
                 if(!confirm("동/호수나 메모가 비어있습니다. 그래도 저장하시겠습니까?")) return;
             }
+            if (!window.validateReservationContact(newApt, newPhone, selectedType, rId)) return;
 
             const oldSlots = Object.keys(dayReservations).filter(k => dayReservations[k].reservationId === rId);
             
@@ -1345,6 +1381,7 @@
             const newItemsStr = getVal('adj-customer-items').trim();
             const newNotes = getVal('adj-customer-notes').trim();
             const newItems = newItemsStr.split(',').map(s => s.trim()).filter(Boolean);
+            if (!window.validateReservationContact(newApt, newPhone, selectedType, rId)) return;
             
             const updatedCustomerInfo = {
                 ...(window.currentAdjData.customerInfo || {}),

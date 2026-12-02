@@ -90,7 +90,7 @@ c. 예약 후 최종 확인: 일정이 확정된 고객에게 다시 걸어 확�
 {
   "category": "단순문의|상담(일정미정)|예약확정|스팸/기타",
   "summary": "어떤 유형의 통화인지, 주요 내용은 무엇인지 3~4줄 요약",
-  "site_info": "지역, 아파트명, 동호수, 현관 비밀번호 등",
+  "site_info": "[지역] 아파트명 동-호수 (반드시 지역, 아파트명, 동호수를 맨 앞에 두고, 현관 비밀번호 등 부가정보는 뒤에 기재)",
   "contact_info": "전화번호 (숫자와 하이픈만, 예: 010-1234-5678). 반드시 오디오에서 최대한 추출하세요. 파일명에도 없고 오디오에서도 전혀 들리지 않으면 null",
   "booking_info": "희망 일시, 일정 변경 사항",
   "purchase_info": "제품명, 수량, 설치 위치(안방/거실 등)",
@@ -147,6 +147,194 @@ def extract_caller_name_from_filename(filename):
     return None
 
 
+def _norm_phone(p):
+    return re.sub(r"\D", "", str(p or ""))
+
+
+def _extract_unit_key(text):
+    """텍스트에서 동-호수 패턴(예: 110-505, 110동 505호)을 정규화(110-505)해 추출"""
+    s = str(text or "")
+    m = re.search(r"(\d{2,4})\s*(?:동|-)\s*(\d{2,4})\s*호?", s)
+    if m:
+        return f"{int(m.group(1))}-{int(m.group(2))}"
+    return ""
+
+
+def _extract_apt_keyword(text):
+    s = str(text or "")
+    for kw in ["스타힐스", "LH", "효성", "해링턴", "모아엘가", "극동", "스타클래스", "이지더원", "경남", "아너스빌", "반도유보라", "중흥", "우미린", "호반", "대방", "푸르지오"]:
+        if kw.lower() in s.lower():
+            return kw
+    return ""
+
+
+def verify_call_against_db(data, pre_name=None, pre_phone=None):
+    """방법 B: 통화 녹음 파싱 시 매번 기존 RTDB(시공/상담)와 교차 대조해 충돌 경고 반환"""
+    warnings = []
+    try:
+        rtdb_base = "https://flyer-event-page-2026-default-rtdb.firebaseio.com"
+        res_all = requests.get(f"{rtdb_base}/reservations.json", timeout=10).json() or {}
+        con_all = requests.get(f"{rtdb_base}/consultations.json", timeout=10).json() or {}
+
+        contact_str = str(data.get("contact_info") or "")
+        phones_found = set(re.findall(r"01[016789]\d{7,8}", _norm_phone(contact_str)))
+        if pre_phone:
+            phones_found.add(_norm_phone(pre_phone))
+
+        site_info = str(data.get("site_info") or "")
+        site_unit = _extract_unit_key(site_info)
+        site_apt = _extract_apt_keyword(site_info)
+
+        # 1) 파일명 발신자명(폰 저장명) vs AI 추출 site_info 불일치 검사
+        if pre_name:
+            name_unit = _extract_unit_key(pre_name)
+            name_apt = _extract_apt_keyword(pre_name)
+            if name_unit and site_unit and name_unit != site_unit:
+                warnings.append(f"폰 저장명({pre_name}) 동호수[{name_unit}] ≠ 통화내용[{site_unit}]")
+            if name_apt and site_apt and name_apt != site_apt and not (
+                {name_apt, site_apt} <= {"효성", "해링턴"} or {name_apt, site_apt} <= {"LH", "스타힐스"} or {name_apt, site_apt} <= {"경남", "아너스빌"}
+            ):
+                warnings.append(f"폰 저장명({pre_name}) 단지[{name_apt}] ≠ 통화내용[{site_apt}]")
+
+        # 2) 기존 DB와 번호/주소 교차 충돌 검사
+        records = []
+        if isinstance(res_all, dict):
+            for d, day_obj in res_all.items():
+                if not isinstance(day_obj, dict):
+                    continue
+                for t, r in day_obj.items():
+                    if not isinstance(r, dict) or r.get("status") in ("blocked", "cancelled"):
+                        continue
+                    ci = r.get("customerInfo") or {}
+                    p = _norm_phone(ci.get("phone") or r.get("phone") or "")
+                    a = str(ci.get("apt") or r.get("address") or "")
+                    if a:
+                        records.append(("시공", d, p, a))
+        if isinstance(con_all, dict):
+            for d, day_obj in con_all.items():
+                if not isinstance(day_obj, dict):
+                    continue
+                for k, c in day_obj.items():
+                    if not isinstance(c, dict):
+                        continue
+                    p = _norm_phone(c.get("phone") or c.get("contact_info") or "")
+                    a = str(c.get("apartment") or c.get("address") or "")
+                    if a:
+                        records.append(("상담", d, p, a))
+
+        for src, d, db_p, db_a in records:
+            db_unit = _extract_unit_key(db_a)
+            db_apt = _extract_apt_keyword(db_a)
+            if db_p and db_p in phones_found:
+                if site_unit and db_unit and site_unit != db_unit:
+                    warnings.append(f"동일번호({db_p}) 기존 {src}({d}) 동호수[{db_unit}]와 충돌")
+            if site_unit and db_unit and site_unit == db_unit:
+                same_apt = (not site_apt or not db_apt or site_apt == db_apt)
+                if same_apt and db_p and phones_found and db_p not in phones_found:
+                    warnings.append(f"동일동호수({db_unit}) 기존 {src}({d}) 번호[{db_p}]와 다름")
+    except Exception as e:
+        logger.warning(f"[교차검증 스킵] {e}")
+    return list(dict.fromkeys(warnings))
+
+
+def run_db_integrity_audit():
+    """전체 DB(시공/상담/통화AI) 주기적 무결성 점검 결과를 RTDB에 저장"""
+    try:
+        rtdb_base = "https://flyer-event-page-2026-default-rtdb.firebaseio.com"
+        res_all = requests.get(f"{rtdb_base}/reservations.json", timeout=15).json() or {}
+        con_all = requests.get(f"{rtdb_base}/consultations.json", timeout=15).json() or {}
+        crm_all = requests.get(f"{rtdb_base}/crm_pending.json", timeout=15).json() or {}
+
+        missing_phones = []
+        invalid_phones = []
+        phone_map = {}
+        unit_map = {}
+        seen_rids = set()
+
+        if isinstance(res_all, dict):
+            for d, day_obj in res_all.items():
+                if not isinstance(day_obj, dict):
+                    continue
+                for t, r in day_obj.items():
+                    if not isinstance(r, dict) or r.get("status") in ("blocked", "cancelled", None, ""):
+                        continue
+                    rid = r.get("reservationId") or f"{d}_{t}"
+                    if rid in seen_rids:
+                        continue
+                    seen_rids.add(rid)
+                    ci = r.get("customerInfo") or {}
+                    apt = str(ci.get("apt") or r.get("address") or "")
+                    raw_p = str(ci.get("phone") or r.get("phone") or "")
+                    np = _norm_phone(raw_p)
+                    if not np:
+                        if apt and apt not in ("관리자 등록 일정", "관리자", "전단기획"):
+                            missing_phones.append({"source": "시공", "date": d, "apt": apt, "id": rid})
+                    elif not re.match(r"^01[016789]\d{7,8}$", np) or np.startswith("0100000") or np == "01020082993":
+                        invalid_phones.append({"source": "시공", "date": d, "apt": apt, "phone": raw_p, "id": rid})
+                    else:
+                        u = _extract_unit_key(apt)
+                        a = _extract_apt_keyword(apt)
+                        if u:
+                            phone_map.setdefault(np, set()).add((a, u, apt))
+                            unit_map.setdefault((a, u), set()).add(np)
+
+        if isinstance(con_all, dict):
+            for d, day_obj in con_all.items():
+                if not isinstance(day_obj, dict):
+                    continue
+                for k, c in day_obj.items():
+                    if not isinstance(c, dict):
+                        continue
+                    apt = str(c.get("apartment") or c.get("address") or "")
+                    raw_p = str(c.get("phone") or "")
+                    np = _norm_phone(raw_p)
+                    if np and re.match(r"^01[016789]\d{7,8}$", np) and not np.startswith("0100000"):
+                        u = _extract_unit_key(apt)
+                        a = _extract_apt_keyword(apt)
+                        if u:
+                            phone_map.setdefault(np, set()).add((a, u, apt))
+                            unit_map.setdefault((a, u), set()).add(np)
+
+        crm_warnings = []
+        if isinstance(crm_all, dict):
+            for k, c in crm_all.items():
+                if not isinstance(c, dict):
+                    continue
+                if c.get("integrity_warning"):
+                    crm_warnings.append({"id": k, "site": c.get("site_info", ""), "phone": c.get("contact_info", ""), "warning": c.get("integrity_warning")})
+
+        phone_conflicts = [
+            {"phone": p, "apts": [x[2] for x in vals]}
+            for p, vals in phone_map.items()
+            if len({(x[0], x[1]) for x in vals}) > 1
+        ]
+        unit_conflicts = [
+            {"unit": f"{a} {u}".strip(), "phones": list(ps)}
+            for (a, u), ps in unit_map.items()
+            if len(ps) > 1
+        ]
+
+        report = {
+            "checked_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "missing_phone_count": len(missing_phones),
+            "invalid_phone_count": len(invalid_phones),
+            "phone_conflict_count": len(phone_conflicts),
+            "unit_conflict_count": len(unit_conflicts),
+            "crm_warning_count": len(crm_warnings),
+            "missing_phones": missing_phones[:20],
+            "invalid_phones": invalid_phones[:20],
+            "phone_conflicts": phone_conflicts[:20],
+            "unit_conflicts": unit_conflicts[:20],
+            "crm_warnings": crm_warnings[:20],
+        }
+        requests.put(f"{rtdb_base}/system/db_integrity_report.json", json=report, timeout=10)
+        logger.info(f"[DB 무결성 자동점검] 누락:{len(missing_phones)} / 비정상:{len(invalid_phones)} / 번호충돌:{len(phone_conflicts)} / 동호수충돌:{len(unit_conflicts)}")
+        return report
+    except Exception as e:
+        logger.warning(f"[DB 무결성 자동점검 실패] {e}")
+        return None
+
+
 def process_audio_file(filepath):
     logger.info(f"\n[AI 분석 시작] 새 녹음 파일 발견: {filepath}")
     try:
@@ -169,8 +357,8 @@ def process_audio_file(filepath):
         dynamic_prompt = PROMPT + f"\n\n[필수 지침]\n"
         dynamic_prompt += f"1. 현장명(site_info)은 다음 목록 중 가장 일치하는 이름 하나만 선택하세요: {', '.join(event_names) if event_names else '목록 없음'}\n"
         dynamic_prompt += f"   - 일치하는 것이 확실치 않으면 '기타(추정)'이라고 적고 뒤에 추정한 이름을 괄호로 적으세요. (예: 기타(추정: 무슨아파트))\n"
-        dynamic_prompt += f"   - 동호수가 언급되었다면 현장명과 결합하되, 반드시 '[동/호수] [아파트명] [[지역명]]' 순서로 기재하세요. (목록의 이름이 '[내포] 효성'이라면 '102동 2003호 효성 [내포]' 형식으로 변경)\n"
-        dynamic_prompt += f"   - 현장을 전혀 알 수 없는 경우 '미확인현장 [미확인]' 으로 기재하세요.\n"
+        dynamic_prompt += f"   - [최우선 순위] 반드시 '[지역] 아파트명 동-호수' 순서로 맨 앞에 기재하세요. (예: '[내포] 효성해링턴플레이스 101-1505', '[내포] LH스타힐스 110-505')\n"
+        dynamic_prompt += f"   - 현장을 전혀 알 수 없는 경우 '[미확인] 미확인현장' 으로 기재하세요.\n"
         dynamic_prompt += f"2. 구매품(purchase_info)은 다음 목록 중 가장 일치하는 이름들만 콤마로 나열하세요: {', '.join(product_names) if product_names else '목록 없음'}\n"
         dynamic_prompt += f"   - 일치하는 것이 확실치 않으면 '기타(추정)'이라고 적고 추정한 이름을 괄호로 적으세요.\n"
         # ★ 파일명에서 추출한 전화번호를 AI에게 힌트로 제공
@@ -241,6 +429,12 @@ def process_audio_file(filepath):
                 data['total_delay_sec'] = delay_sec
             except Exception as e:
                 logger.error(f"시간 측정 중 오류: {e}")
+
+        # ★ 방법 B: 파일명·통화내용 ↔ 기존 DB(시공/상담) 자동 교차검증
+        warnings = verify_call_against_db(data, pre_name=pre_name, pre_phone=pre_phone)
+        if warnings:
+            data['integrity_warning'] = " | ".join(warnings)
+            logger.warning(f"[교차검증 경고] {data['integrity_warning']}")
 
         logger.info("3. 분석 완료! Firebase로 전송합니다.")
         res = requests.post(FIREBASE_DB_URL, json=data)

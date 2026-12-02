@@ -243,6 +243,8 @@
                 <p style="margin: 4px 0 0 0; color: #6b7280; font-size: 13px;">전체·지역·현장별 고객을 추출하고 AI로 문구를 작성해 PC에서 10명 단위로 복사 발송합니다. (모바일 발송 홀딩)</p>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button class="btn-secondary" onclick="openPhoneVcfAuditModal()" style="font-weight: bold; background:#eef2ff; color:#3730a3; border:1px solid #c7d2fe;">📱 폰 연락처 교차검증</button>
+                <button class="btn-secondary" onclick="openDbIntegrityModal()" style="font-weight: bold; background:#fef2f2; color:#991b1b; border:1px solid #fecaca;">🛡️ DB 무결성 점검</button>
                 <button class="btn-secondary" onclick="openSmsOptOutModal()" style="font-weight: bold;">🚫 수신거부 관리 (<span id="sms-optout-count-badge">0</span>)</button>
                 <button class="btn btn-primary" onclick="openSmsCampaignModal(-1)" style="font-weight: bold;">+ 신규 문자발송 캠페인</button>
             </div>
@@ -1593,6 +1595,45 @@
         document.body.removeChild(a);
     };
 
+    window.checkDbCollisionForAdmin = function(aptText, phoneText) {
+        const digits = String(phoneText || '').replace(/\D/g, '');
+        if (!digits) {
+            return confirm("⚠️ 고객 연락처가 비어 있습니다!\n연락처 없이 저장하면 추후 문자발송·조회가 어렵습니다. 계속하시겠습니까?");
+        }
+        if (!/^01[016789]\d{7,8}$/.test(digits) || /^0100000/.test(digits) || digits === '01020082993') {
+            if (!confirm(`⚠️ 연락처(${phoneText}) 형식이 비정상적입니다. 계속하시겠습니까?`)) return false;
+        }
+        const unitM = String(aptText || '').match(/(\d{2,4})\s*(?:동|-)\s*(\d{2,4})\s*호?/);
+        const newUnit = unitM ? `${Number(unitM[1])}-${Number(unitM[2])}` : '';
+
+        const checkList = [];
+        for (const [dStr, dayObj] of Object.entries(window.currentReservations || {})) {
+            for (const r of Object.values(dayObj || {})) {
+                if (!r || r.status === 'blocked' || r.status === 'cancelled') continue;
+                const ci = r.customerInfo || {};
+                checkList.push({ src: '시공', d: dStr, apt: ci.apt || r.address || '', phone: ci.phone || ci.contact || r.phone || '' });
+            }
+        }
+        for (const [dStr, dayObj] of Object.entries(window.currentConsultations || {})) {
+            for (const c of Object.values(dayObj || {})) {
+                if (!c) continue;
+                checkList.push({ src: '상담', d: dStr, apt: c.apartment || c.address || '', phone: c.phone || c.contact_info || '' });
+            }
+        }
+        for (const rec of checkList) {
+            const dbDigits = String(rec.phone || '').replace(/\D/g, '');
+            const dbUnitM = String(rec.apt || '').match(/(\d{2,4})\s*(?:동|-)\s*(\d{2,4})\s*호?/);
+            const dbUnit = dbUnitM ? `${Number(dbUnitM[1])}-${Number(dbUnitM[2])}` : '';
+            if (dbDigits && dbDigits === digits && newUnit && dbUnit && newUnit !== dbUnit) {
+                return confirm(`🚨 [번호-주소 충돌 경고]\n입력하신 번호(${phoneText})는 이미 기존 ${rec.src}(${rec.d})의 [${rec.apt}]로 등록되어 있습니다!\n잘못 매칭된 건 아닌지 확인 후 계속하려면 확인을 누르세요.`);
+            }
+            if (newUnit && dbUnit && newUnit === dbUnit && dbDigits && dbDigits !== digits) {
+                return confirm(`🚨 [동호수-번호 충돌 경고]\n동일 동호수([${rec.apt}], ${rec.d})에 이미 다른 번호(${rec.phone})가 등록되어 있습니다!\n계속 저장하시겠습니까?`);
+            }
+        }
+        return true;
+    };
+
     window.saveUnifiedReservation = function() {
         const oldPath = document.getElementById('uni-res-path').value;
         const dateStr = document.getElementById('uni-res-date').value;
@@ -1607,6 +1648,7 @@
             alert('날짜와 시간을 입력해주세요.');
             return;
         }
+        if (!window.checkDbCollisionForAdmin(customer, phone)) return;
         
         const rId = "crm_" + Date.now();
         const newPath = `reservations/${dateStr}/${timeStr}`;
@@ -1777,6 +1819,7 @@
         const isAppend = document.getElementById('consult-is-append').value === 'true';
         const existingDate = document.getElementById('consult-existing-date').value;
         const existingId = document.getElementById('consult-existing-id').value;
+        if (!window.checkDbCollisionForAdmin(customer, phone)) return;
 
         if (isAppend && existingDate && existingId) {
             window.firebaseGet(window.firebaseRef(window.firebaseDb, `consultations/${existingDate}/${existingId}`)).then(snap => {
@@ -1829,8 +1872,8 @@
         window.firebaseGet(window.firebaseRef(window.firebaseDb, `crm_pending/${key}`)).then(snap => {
             const item = snap.val();
             if (!item) return;
-            
             let extractedPhone = item.contact_info || '';
+            if (!window.checkDbCollisionForAdmin(item.site_info || '', extractedPhone)) return;
             if ((!extractedPhone || extractedPhone === '없음' || extractedPhone.trim() === '') && item.filename) {
                 const phoneMatch = item.filename.match(/(010\d{8})/);
                 if (phoneMatch) {
@@ -2035,6 +2078,7 @@
                     <div style="font-weight:bold; color:#111; margin-bottom:12px; font-size:14px; line-height:1.4;">
                         "${item.summary || '요약 없음'}"
                     </div>
+                    ${item.integrity_warning ? `<div style="background:#fef2f2; border:1px solid #ef4444; color:#b91c1c; padding:8px 10px; border-radius:6px; font-size:12px; font-weight:bold; margin-bottom:10px;">🚨 [자동 교차검증 경고] ${item.integrity_warning}</div>` : ''}
                     
                     <div style="background:#f9fafb; padding:10px; border-radius:8px; margin-bottom:16px; flex:1;">
                         ${fieldHtml}
@@ -2370,6 +2414,28 @@ window.getSmsFlyerLink = function(camp) {
     return '';
 };
 
+window.formatSmsCampaignDisplayTitle = function(camp) {
+    if (!camp) return '제목 없음';
+    const raw = String(camp.title || '').trim();
+    const segLabels = {
+        'SEG:T1_LH': '[내포] LH스타힐스 집중 발송',
+        'SEG:T1_MOA': '[내포] 모아엘가 집중 발송',
+        'SEG:T2_LEADS': '미시공 상담·문의 고객 발송',
+        'SEG:T3_EXISTING': '기존 시공 고객 안내 발송'
+    };
+    const purpose = String(camp.purposeSummary || '').trim();
+    const targetKey = String(camp.targetEventId || '').trim();
+    if (purpose) {
+        const prefix = segLabels[targetKey] ? `[${segLabels[targetKey]}] ` : '';
+        return `${prefix}${purpose}`;
+    }
+    if (segLabels[targetKey]) return segLabels[targetKey];
+    for (const [k, label] of Object.entries(segLabels)) {
+        if (raw.includes(k)) return label;
+    }
+    return raw || '제목 없음';
+};
+
 window.renderSmsCampaignList = function() {
     const tbody = document.getElementById('sms-campaign-tbody');
     if (!tbody) return;
@@ -2446,7 +2512,7 @@ window.renderSmsCampaignList = function() {
         const tr = document.createElement('tr');
         tr.innerHTML = `
             <td style="text-align: center;">${statusHtml}</td>
-            <td><strong>${camp.title || '제목 없음'}</strong></td>
+            <td><strong>${window.formatSmsCampaignDisplayTitle(camp)}</strong>${camp.purposeSummary && camp.title && !String(camp.title).includes('SEG:') ? `<div style="font-size:11px; color:#6b7280; margin-top:2px;">${camp.title}</div>` : ''}</td>
             <td style="text-align: center;">${camp.targetCount || 0}명<br><span style="font-size:11px;color:#888;">(그룹: ${sentGroups}/${totalGroups})</span></td>
             <td style="text-align: center; color: #666; font-size: 13px;">${new Date(camp.createdAt).toLocaleString()}</td>
             <td style="text-align: center;">${manageHtml}</td>
@@ -3530,7 +3596,7 @@ window.renderSmsDashboardStatsAndHistory = function(camp) {
         const dateLabel = c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '-';
         return `<tr>
             <td style="padding:4px 6px; border-bottom:1px solid #e5e7eb;">${dateLabel}</td>
-            <td style="padding:4px 6px; border-bottom:1px solid #e5e7eb;">${c.title || '-'}</td>
+            <td style="padding:4px 6px; border-bottom:1px solid #e5e7eb;">${window.formatSmsCampaignDisplayTitle(c)}</td>
             <td style="padding:4px 6px; border-bottom:1px solid #e5e7eb; text-align:center;">${c.targetRegion || '-'}</td>
             <td style="padding:4px 6px; border-bottom:1px solid #e5e7eb; text-align:right;">${cSent}/${c.targetCount || 0}명</td>
             <td style="padding:4px 6px; border-bottom:1px solid #e5e7eb; text-align:center;">${statusBadge}</td>
@@ -3777,6 +3843,244 @@ window.removeSmsOptOutNumber = function(normPhone) {
     window.syncSmsOptOutToServer();
     window.renderSmsOptOutList();
     renderSmsCampaignList();
+};
+
+// ==================== 방법 A: 폰 연락처(.vcf) 교차검증 & 전체 DB 무결성 점검 ====================
+window.openPhoneVcfAuditModal = function() {
+    let modal = document.getElementById('phone-vcf-audit-modal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'phone-vcf-audit-modal';
+        modal.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; justify-content:center; align-items:center; padding:16px;';
+        modal.innerHTML = `
+            <div style="background:#fff; width:100%; max-width:760px; max-height:88vh; overflow-y:auto; border-radius:12px; padding:20px; box-shadow:0 12px 30px rgba(0,0,0,0.25);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3 style="margin:0; color:#1e1b4b;">📱 폰 연락처 ↔ DB 교차검증 (누락·오저장 찾기)</h3>
+                    <button onclick="document.getElementById('phone-vcf-audit-modal').style.display='none'" style="border:none; background:#e5e7eb; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:bold;">닫기</button>
+                </div>
+                <div style="background:#eef2ff; border:1px solid #c7d2fe; border-radius:8px; padding:12px; margin-bottom:14px; font-size:13px; line-height:1.65; color:#1e1b4b;">
+                    <strong>📌 삼성 폰 연락처 내보내기 4단계 (계정이 섞여 있어도 한 번에 다 나옵니다)</strong><br>
+                    ① 폰에서 <strong>연락처 앱</strong> 열기 → ② 왼쪽 위 <strong>≡ 메뉴</strong> → <strong>연락처 관리</strong> → <strong>연락처 내보내기</strong><br>
+                    ③ <strong>내장 메모리</strong> 선택 (삼성/구글/기기 연락처가 <code>연락처.vcf</code> 1개 파일로 저장됨)<br>
+                    ④ 아래 버튼으로 방금 저장한 <code>.vcf</code> 파일을 선택하면 자동 비교됩니다.
+                </div>
+                <div style="display:flex; gap:10px; align-items:center; margin-bottom:14px; flex-wrap:wrap;">
+                    <input type="file" id="phone-vcf-file-input" accept=".vcf,text/vcard" style="flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+                    <button class="btn btn-primary" onclick="runPhoneVcfComparison()" style="font-weight:bold;">🔍 교차검증 시작</button>
+                </div>
+                <div id="phone-vcf-audit-result" style="font-size:13px; color:#334155;">파일을 선택하고 [교차검증 시작]을 눌러주세요.</div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+    modal.style.display = 'flex';
+};
+
+window.parseVcfContacts = function(vcfText) {
+    const cards = String(vcfText || '').split(/BEGIN:VCARD/i).slice(1);
+    const contacts = [];
+    for (const raw of cards) {
+        const fnMatch = raw.match(/FN(?:;[^:]*)?:([^\r\n]+)/i);
+        const telMatches = [...raw.matchAll(/TEL(?:;[^:]*)?:([^\r\n]+)/gi)];
+        const name = fnMatch ? fnMatch[1].trim() : '';
+        for (const tm of telMatches) {
+            const digits = tm[1].replace(/\D/g, '');
+            if (/^01[016789]\d{7,8}$/.test(digits)) {
+                contacts.push({ name, phone: digits });
+            }
+        }
+    }
+    return contacts;
+};
+
+window.runPhoneVcfComparison = function() {
+    const fileInput = document.getElementById('phone-vcf-file-input');
+    const resultEl = document.getElementById('phone-vcf-audit-result');
+    const file = fileInput && fileInput.files && fileInput.files[0];
+    if (!file) { alert('먼저 폰에서 내보낸 .vcf 파일을 선택해주세요.'); return; }
+
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const vcfContacts = window.parseVcfContacts(e.target.result);
+        const vcfByPhone = {};
+        const vcfByUnit = {};
+        const extractUnit = (s) => {
+            const m = String(s || '').match(/(\d{2,4})\s*(?:동|-)\s*(\d{2,4})\s*호?/);
+            return m ? `${Number(m[1])}-${Number(m[2])}` : '';
+        };
+        vcfContacts.forEach(c => {
+            vcfByPhone[c.phone] = c;
+            const u = extractUnit(c.name);
+            if (u) {
+                vcfByUnit[u] = vcfByUnit[u] || [];
+                vcfByUnit[u].push(c);
+            }
+        });
+
+        const conflicts = [];
+        const fillable = [];
+        for (const [dStr, dayObj] of Object.entries(window.currentReservations || {})) {
+            for (const [timeKey, r] of Object.entries(dayObj || {})) {
+                if (!r || r.status === 'blocked' || r.status === 'cancelled') continue;
+                const ci = r.customerInfo || {};
+                const apt = ci.apt || r.address || '';
+                const dbUnit = extractUnit(apt);
+                const dbDigits = String(ci.phone || ci.contact || r.phone || '').replace(/\D/g, '');
+                if (!dbUnit) continue;
+
+                if (!dbDigits && vcfByUnit[dbUnit] && vcfByUnit[dbUnit].length > 0) {
+                    const cand = vcfByUnit[dbUnit][0];
+                    const fmt = cand.phone.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+                    fillable.push({ date: dStr, time: timeKey, apt, phone: fmt, vcfName: cand.name });
+                } else if (dbDigits && vcfByPhone[dbDigits]) {
+                    const vcfName = vcfByPhone[dbDigits].name;
+                    const vcfUnit = extractUnit(vcfName);
+                    if (vcfUnit && vcfUnit !== dbUnit) {
+                        conflicts.push({ date: dStr, time: timeKey, dbApt: apt, dbPhone: dbDigits, vcfName });
+                    }
+                }
+            }
+        }
+
+        let html = `<div style="margin-bottom:10px;">폰 연락처 <strong>${vcfContacts.length}건</strong> 분석 완료 · 충돌 <strong style="color:#dc2626;">${conflicts.length}건</strong> · 빈 번호 채우기 후보 <strong style="color:#2563eb;">${fillable.length}건</strong></div>`;
+        if (conflicts.length > 0) {
+            html += `<div style="background:#fef2f2; border:1px solid #fecaca; border-radius:8px; padding:10px; margin-bottom:10px;"><strong>🚨 폰과 DB 주소가 다른 건 (${conflicts.length}건)</strong><ul style="margin:6px 0 0 18px;">`;
+            conflicts.forEach(c => {
+                html += `<li><strong>${c.date} ${c.time}</strong> | DB: ${c.dbApt} (${c.dbPhone}) ↔ 폰: <strong>${c.vcfName}</strong></li>`;
+            });
+            html += `</ul></div>`;
+        }
+        if (fillable.length > 0) {
+            html += `<div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; padding:10px;"><strong>💡 DB에 번호가 비어있는데 폰에서 찾은 건 (${fillable.length}건)</strong><ul style="margin:6px 0 0 18px;">`;
+            fillable.forEach((f, idx) => {
+                html += `<li style="margin-bottom:4px;"><strong>${f.date} ${f.time}</strong> | ${f.apt} ← 폰: <strong>${f.vcfName} (${f.phone})</strong> <button class="btn btn-primary btn-sm" style="padding:2px 8px; font-size:11px; margin-left:6px;" onclick="applyVcfPhoneToReservation('${f.date}','${f.time}','${f.phone}', this)">적용</button></li>`;
+            });
+            html += `</ul></div>`;
+        }
+        if (conflicts.length === 0 && fillable.length === 0) {
+            html += `<div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; padding:12px; color:#166534;">✅ 폰 연락처와 DB 간 불일치 또는 채울 누락건이 없습니다.</div>`;
+        }
+        resultEl.innerHTML = html;
+    };
+    reader.readAsText(file, 'utf-8');
+};
+
+window.applyVcfPhoneToReservation = function(dateStr, timeKey, formattedPhone, btnEl) {
+    if (!confirm(`${dateStr} ${timeKey} 시공기록의 연락처를 ${formattedPhone}로 저장할까요?`)) return;
+    window.firebaseUpdate(window.firebaseRef(window.firebaseDb, `reservations/${dateStr}/${timeKey}/customerInfo`), { phone: formattedPhone })
+        .then(() => {
+            if (btnEl) { btnEl.textContent = '✅ 반영됨'; btnEl.disabled = true; }
+        });
+};
+
+window.openDbIntegrityModal = async function() {
+    let modal = document.getElementById('db-integrity-modal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'db-integrity-modal';
+        modal.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:9999; justify-content:center; align-items:center; padding:16px;';
+        modal.innerHTML = `
+            <div style="background:#fff; width:100%; max-width:760px; max-height:88vh; overflow-y:auto; border-radius:12px; padding:20px; box-shadow:0 12px 30px rgba(0,0,0,0.25);">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                    <h3 style="margin:0; color:#991b1b;">🛡️ 전체 DB 무결성 점검 (시공·상담·통화AI 포함)</h3>
+                    <button onclick="document.getElementById('db-integrity-modal').style.display='none'" style="border:none; background:#e5e7eb; padding:6px 12px; border-radius:6px; cursor:pointer; font-weight:bold;">닫기</button>
+                </div>
+                <div id="db-integrity-body" style="font-size:13px; color:#334155;">점검 중...</div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+    }
+    modal.style.display = 'flex';
+    const bodyEl = document.getElementById('db-integrity-body');
+
+    const extractUnit = (s) => {
+        const m = String(s || '').match(/(\d{2,4})\s*(?:동|-)\s*(\d{2,4})\s*호?/);
+        return m ? `${Number(m[1])}-${Number(m[2])}` : '';
+    };
+    const extractAptKw = (s) => {
+        for (const kw of ['스타힐스', 'LH', '효성', '해링턴', '모아엘가', '극동', '이지더원', '경남', '반도유보라']) {
+            if (String(s || '').includes(kw)) return kw;
+        }
+        return '';
+    };
+
+    const missing = [];
+    const invalid = [];
+    const phoneMap = {};
+    const unitMap = {};
+    const seen = new Set();
+
+    for (const [d, dayObj] of Object.entries(window.currentReservations || {})) {
+        for (const [t, r] of Object.entries(dayObj || {})) {
+            if (!r || r.status === 'blocked' || r.status === 'cancelled') continue;
+            const rid = r.reservationId || `${d}_${t}`;
+            if (seen.has(rid)) continue;
+            seen.add(rid);
+            const ci = r.customerInfo || {};
+            const apt = ci.apt || r.address || '';
+            const rawP = ci.phone || ci.contact || r.phone || '';
+            const np = String(rawP).replace(/\D/g, '');
+            if (!np) {
+                if (apt && !['관리자 등록 일정', '관리자', '전단기획'].includes(apt)) missing.push(`${d} ${t} · ${apt}`);
+            } else if (!/^01[016789]\d{7,8}$/.test(np) || /^0100000/.test(np) || np === '01020082993') {
+                invalid.push(`${d} ${t} · ${apt} (${rawP})`);
+            } else {
+                const u = extractUnit(apt);
+                const a = extractAptKw(apt);
+                if (u) {
+                    phoneMap[np] = phoneMap[np] || new Set();
+                    phoneMap[np].add(`${a}|${u}|${apt}`);
+                    unitMap[`${a}|${u}`] = unitMap[`${a}|${u}`] || new Set();
+                    unitMap[`${a}|${u}`].add(np);
+                }
+            }
+        }
+    }
+    for (const [d, dayObj] of Object.entries(window.currentConsultations || {})) {
+        for (const c of Object.values(dayObj || {})) {
+            if (!c) continue;
+            const apt = c.apartment || c.address || '';
+            const np = String(c.phone || '').replace(/\D/g, '');
+            if (np && /^01[016789]\d{7,8}$/.test(np) && !/^0100000/.test(np)) {
+                const u = extractUnit(apt);
+                const a = extractAptKw(apt);
+                if (u) {
+                    phoneMap[np] = phoneMap[np] || new Set();
+                    phoneMap[np].add(`${a}|${u}|${apt}`);
+                    unitMap[`${a}|${u}`] = unitMap[`${a}|${u}`] || new Set();
+                    unitMap[`${a}|${u}`].add(np);
+                }
+            }
+        }
+    }
+    const crmWarnings = Object.values(window.currentCrmPending || {}).filter(c => c && c.integrity_warning);
+    const phoneConflicts = Object.entries(phoneMap).filter(([, s]) => new Set([...s].map(x => x.split('|').slice(0,2).join('|'))).size > 1);
+    const unitConflicts = Object.entries(unitMap).filter(([, s]) => s.size > 1);
+
+    let daemonAuditHtml = '';
+    try {
+        const snap = await window.firebaseGet(window.firebaseRef(window.firebaseDb, 'system/db_integrity_report'));
+        const rep = snap.val();
+        if (rep && rep.checked_at) {
+            daemonAuditHtml = `<div style="font-size:12px; color:#64748b; margin-bottom:10px;">🕒 최근 PC 데몬 자동 점검: <strong>${rep.checked_at}</strong></div>`;
+        }
+    } catch (e) {}
+
+    bodyEl.innerHTML = `
+        ${daemonAuditHtml}
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px,1fr)); gap:8px; margin-bottom:12px;">
+            <div style="background:#fef2f2; padding:10px; border-radius:6px;"><strong>번호-주소 충돌:</strong> ${phoneConflicts.length}건</div>
+            <div style="background:#fff7ed; padding:10px; border-radius:6px;"><strong>동호수-번호 충돌:</strong> ${unitConflicts.length}건</div>
+            <div style="background:#eff6ff; padding:10px; border-radius:6px;"><strong>연락처 누락(시공):</strong> ${missing.length}건</div>
+            <div style="background:#fefce8; padding:10px; border-radius:6px;"><strong>비정상 번호:</strong> ${invalid.length}건</div>
+            <div style="background:#fdf2f8; padding:10px; border-radius:6px;"><strong>통화AI 경고:</strong> ${crmWarnings.length}건</div>
+        </div>
+        ${phoneConflicts.length ? `<p><strong>🚨 번호-주소 충돌:</strong><br>${phoneConflicts.map(([p, s]) => `• ${p}: ${[...s].map(x=>x.split('|')[2]).join(' vs ')}`).join('<br>')}</p>` : ''}
+        ${unitConflicts.length ? `<p><strong>⚠️ 동호수-번호 충돌:</strong><br>${unitConflicts.map(([u, s]) => `• ${u.replace('|',' ')}: ${[...s].join(', ')}`).join('<br>')}</p>` : ''}
+        ${crmWarnings.length ? `<p><strong>📞 통화AI 경고:</strong><br>${crmWarnings.map(c => `• ${c.site_info} (${c.contact_info}): ${c.integrity_warning}`).join('<br>')}</p>` : ''}
+        ${invalid.length ? `<p><strong>⚠️ 비정상 번호:</strong><br>${invalid.map(x => `• ${x}`).join('<br>')}</p>` : ''}
+        ${missing.length ? `<p><strong>📭 연락처 누락 시공건 (${missing.length}건):</strong><br>${missing.slice(0, 15).map(x => `• ${x}`).join('<br>')}</p>` : ''}
+    `;
 };
 
 </script>

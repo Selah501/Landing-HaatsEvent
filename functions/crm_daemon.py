@@ -22,7 +22,7 @@ elif sys.stdout.encoding != 'utf-8':
     sys.stdout.reconfigure(encoding='utf-8')
 
 # 공통 모듈 임포트
-from crm_shared import WATCH_DIR, process_audio_file, logger, update_daemon_status, ping_supabase_keepalive
+from crm_shared import WATCH_DIR, process_audio_file, logger, update_daemon_status, ping_supabase_keepalive, run_db_integrity_audit
 
 PID_FILE = os.path.join(os.path.dirname(__file__), "crm_daemon.pid")
 HEARTBEAT_FILE = os.path.join(os.path.dirname(__file__), "crm_daemon_heartbeat.txt")
@@ -87,6 +87,7 @@ def write_heartbeat():
         if not hasattr(write_heartbeat, "last_rtdb_time") or current_time - write_heartbeat.last_rtdb_time >= 28800:
             update_daemon_status("OK", "데몬 정상 작동 중")
             ping_supabase_keepalive()
+            run_db_integrity_audit()
             write_heartbeat.last_rtdb_time = current_time
     except Exception as e:
         logger.error(f"하트비트 기록 실패: {e}")

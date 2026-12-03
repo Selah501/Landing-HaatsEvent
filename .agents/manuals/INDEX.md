@@ -25,4 +25,7 @@
 7. [📱 문자발송(이벤트) 캠페인 업무흐름 설명서](file:///c:/dev/전단지이벤트/.agents/manuals/SMS_CAMPAIGN_GUIDE.md)
    - *PC에서 고객DB를 추출하여 스마트폰 문자 앱으로 단체 발송(10건 단위)하는 방법 가이드*
 
+8. [✅ 전업용 시공 체크리스트 페이지 매뉴얼](file:///c:/dev/전단지이벤트/.agents/manuals/FIELD_CHECKLIST_GUIDE.md)
+   - *구형 태블릿/모바일 기반 현장 체크리스트, 인앱 촬영, 계좌안내, 스냅샷 및 작업보고서 자동 연동 가이드*
+
 - WORKFLOW_GUIDE.md: CRM 및 팔로업 보드 업무 흐름과 버튼별 역할 설명서

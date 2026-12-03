@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>전업용 시공 체크리스트 - 하츠 충남대리점</title>
+    <link rel="stylesheet" href="./style.css">
+    <script src="./auth.js"></script>
+    <style>
+        :root {
+            --bg-main: #f1f5f9;
+            --bg-card: #ffffff;
+            --border-color: #e2e8f0;
+            --text-main: #0f172a;
+            --text-sub: #64748b;
+            --lime: #0f766e;
+            --accent: #0d9488;
+            --blue: #2563eb;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 0 0 24px 0;
+        }
+        body:not(.mode-simple) {
+            padding-bottom: 100px;
+        }
+
+        /* 스크롤 고정(Sticky) 헤더 */
+        .sticky-head {
+            position: sticky;
+            top: 0;
+            z-index: 800;
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(8px);
+            border-bottom: 2px solid var(--accent);
+            padding: 10px 14px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+        }
+        .sticky-inner {
+            max-width: 900px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .sticky-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #0f172a;
+            flex: 1;
+            min-width: 160px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .sticky-controls { display: flex; gap: 6px; align-items: center; }
+        .mode-toggle-btn {
+            min-height: 40px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #0d9488;
+            background: #f0fdfa;
+            color: #0f766e;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .sync-pill {
+            min-height: 40px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: none;
+            background: #f59e0b;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .sync-pill.synced { background: #e2e8f0; color: #475569; }
+        body.mode-simple .sync-pill { display: none; }
+
+        .container { max-width: 900px; margin: 0 auto; padding: 10px 12px; }
+
+        /* 심플모드에서 감추는 영역들 */
+        body.mode-simple .top-panel,
+        body.mode-simple .phase-header,
+        body.mode-simple .add-item-bar,
+        body.mode-simple .closing-card,
+        body.mode-simple .bottom-bar,
+        body.mode-simple #unified-header {
+            display: none !important;
+        }
+        body.mode-simple .phase-block {
+            border-radius: 0;
+            border: none;
+            border-bottom: 4px solid #cbd5e1;
+            margin-bottom: 0;
+            box-shadow: none;
+        }
+        body.mode-simple .phase-block:first-child {
+            border-top-left-radius: 12px;
+            border-top-right-radius: 12px;
+        }
+        body.mode-simple .phase-block:last-child {
+            border-bottom: none;
+            border-bottom-left-radius: 12px;
+            border-bottom-right-radius: 12px;
+        }
+
+        /* 현장 선택 & 로컬 저장 상태 카드 (상세모드 전용) */
+        .top-panel {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 12px;
+        }
+        .selector-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+        .selector-row input[type="date"],
+        .selector-row select {
+            background: #f8fafc;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 15px;
+            min-height: 46px;
+        }
+        .selector-row select { flex: 1; min-width: 220px; }
+
+        .title-input {
+            width: 100%;
+            background: #f8fafc;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 9px 12px;
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+        .local-status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 12px;
+            color: #475569;
+            background: #f1f5f9;
+            padding: 8px 10px;
+            border-radius: 8px;
+        }
+
+        /* 체크리스트 카드 */
+        .phase-block {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+        }
+        .phase-header {
+            background: #f8fafc;
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .phase-title { font-size: 15px; font-weight: 800; color: #1e40af; }
+        .phase-count { font-size: 13px; color: #0f766e; font-weight: 700; }
+
+        .check-item {
+            padding: 11px 12px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #ffffff;
+            transition: background 0.15s;
+        }
+        .check-item:last-child { border-bottom: none; }
+        .check-item.is-done { background: #f0fdfa; }
+        .check-item.is-na { opacity: 0.48; }
+
+        .item-row { display: flex; align-items: center; gap: 10px; }
+        .check-btn {
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            border: 2px solid #94a3b8;
+            background: #ffffff;
+            color: #ffffff;
+            font-size: 22px;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .check-item.is-done .check-btn {
+            background: var(--accent);
+            border-color: var(--accent);
+        }
+        .item-body { flex: 1; min-width: 0; cursor: pointer; }
+        .item-title {
+            font-size: 17px;
+            font-weight: 700;
+            line-height: 1.38;
+            color: #0f172a;
+        }
+        .check-item.is-done .item-title { color: #0f766e; }
+
+        body.mode-simple .item-hint { display: none; }
+        body.mode-simple .item-actions { display: none; }
+        body.mode-simple .check-item.tools-open .item-actions { display: flex; }
+        body.mode-simple .check-item.tools-open .item-hint { display: block; }
+
+        .item-hint { font-size: 13px; color: var(--text-sub); margin-top: 3px; }
+        .item-inline-badges { display: inline-flex; gap: 5px; margin-left: 6px; vertical-align: middle; }
+        .mini-badge {
+            font-size: 11px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: #f1f5f9;
+            color: #0f766e;
+            border: 1px solid #cbd5e1;
+        }
+
+        .more-btn {
+            flex-shrink: 0;
+            min-width: 44px;
+            height: 44px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #475569;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .more-btn.has-data {
+            border-color: #0d9488;
+            background: #ccfbf1;
+            color: #0f766e;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            padding-left: 54px;
+        }
+        .act-btn {
+            min-height: 42px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .act-btn.photo { border-color: #2563eb; color: #1d4ed8; background: #eff6ff; }
+        .act-btn.video { border-color: #db2777; color: #be185d; background: #fdf2f8; }
+        .act-btn.memo { border-color: #d97706; color: #b45309; background: #fffbeb; }
+
+        .memo-box { margin-top: 8px; padding-left: 54px; display: none; }
+        .memo-box.open { display: block; }
+        .memo-input-row { display: flex; gap: 6px; align-items: stretch; }
+        .memo-box textarea {
+            flex: 1;
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #f59e0b;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 14px;
+        }
+        .voice-memo-btn {
+            flex-shrink: 0;
+            min-width: 66px;
+            border-radius: 8px;
+            border: 1px solid #dc2626;
+            background: #fef2f2;
+            color: #dc2626;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            padding: 0 10px;
+        }
+        .voice-memo-btn.listening {
+            background: #dc2626;
+            color: #ffffff;
+        }
+
+        .media-strip { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 2px 54px; }
+        .media-thumb {
+            position: relative;
+            width: 72px;
+            height: 72px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #cbd5e1;
+            background: #000;
+        }
+        .media-thumb img, .media-thumb video { width: 100%; height: 100%; object-fit: cover; }
+        .media-del {
+            position: absolute; top: 2px; right: 2px; width: 22px; height: 22px;
+            border-radius: 50%; background: rgba(239, 68, 68, 0.92); color: #fff; border: none; font-weight: bold; cursor: pointer;
+        }
+        .media-tag {
+            position: absolute; bottom: 2px; left: 2px; font-size: 10px;
+            background: rgba(0,0,0,0.75); color: #fff; padding: 1px 4px; border-radius: 4px;
+        }
+
+        .add-item-bar {
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 8px;
+        }
+        .add-item-bar input {
+            flex: 1;
+            background: #ffffff;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 14px;
+        }
+
+        /* 결제 & 완료시간 (상세모드) */
+        .closing-card {
+            background: var(--bg-card);
+            border: 2px solid var(--accent);
+            border-radius: 12px;
+            padding: 14px;
+            margin-bottom: 16px;
+        }
+        .closing-title { font-size: 17px; font-weight: 800; color: #0f766e; margin-bottom: 10px; }
+        .pay-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
+        .pay-opt {
+            min-height: 46px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .pay-opt.active { background: var(--blue); border-color: #1d4ed8; color: #fff; }
+
+        .bank-show-card {
+            display: none;
+            background: #eff6ff;
+            border: 2px solid #3b82f6;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .bank-show-card.visible { display: block; }
+        .bank-num-big { font-size: 26px; font-weight: 900; color: #1e3a8a; letter-spacing: 1px; margin: 6px 0; }
+
+        .field-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+        .field-row label { min-width: 105px; font-size: 14px; color: #334155; font-weight: 700; }
+        .field-row input {
+            flex: 1; min-width: 150px; background: #f8fafc; color: #0f172a;
+            border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; font-size: 16px; font-weight: 700; min-height: 44px;
+        }
+
+        /* 하단 고정 바 (상세모드 전용) */
+        .bottom-bar {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: rgba(255, 255, 255, 0.97);
+            border-top: 1px solid #cbd5e1;
+            padding: 10px 12px;
+            display: flex;
+            gap: 8px;
+            z-index: 900;
+            justify-content: center;
+            box-shadow: 0 -2px 10px rgba(15, 23, 42, 0.08);
+        }
+        .bottom-btn {
+            flex: 1; max-width: 280px; min-height: 50px; border: none; border-radius: 10px;
+            font-size: 14px; font-weight: 800; cursor: pointer;
+        }
+        .btn-snap { background: #2563eb; color: #fff; }
+        .btn-sync { background: #f59e0b; color: #fff; }
+        .btn-report { background: #0d9488; color: #fff; }
+
+        .upload-toast {
+            position: fixed; top: 70px; right: 16px; background: #0f172a;
+            border: 1px solid #14b8a6; color: #fff; padding: 10px 16px; border-radius: 10px;
+            font-size: 14px; font-weight: 700; z-index: 9999; display: none;
+        }
+
+        .snap-modal {
+            display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
+            z-index: 9999; align-items: center; justify-content: center; padding: 16px;
+        }
+        .snap-modal-inner {
+            background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px;
+            max-width: 520px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 16px; color: #0f172a;
+        }
+        .snap-preview-img { width: 100%; border-radius: 8px; border: 1px solid #cbd5e1; margin: 10px 0; }
+    </style>
+</head>
+<body class="mode-simple">
+    <div id="upload-toast" class="upload-toast">⏳ 처리 중...</div>
+
+    <!-- 스크롤 고정 상단 바 -->
+    <div class="sticky-head">
+        <div class="sticky-inner">
+            <div id="sticky-title" class="sticky-title">체크리스트 (현장 선택)</div>
+            <div class="sticky-controls">
+                <button type="button" id="btn-mode-toggle" class="mode-toggle-btn" onclick="toggleViewMode()">📷 상세모드로</button>
+                <button type="button" id="btn-top-sync" class="sync-pill synced" onclick="syncAllPendingToServer()">☁️ 일괄전송 (0)</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- 현장 선택 & 로컬 상태 -->
+        <div class="top-panel">
+            <div class="selector-row">
+                <input type="date" id="chk-date" onchange="loadDayReservations()">
+                <select id="chk-res-select" onchange="selectReservation(this.value)">
+                    <option value="">-- 오늘 작업을 선택하세요 --</option>
+                </select>
+                <button type="button" class="act-btn" style="border-color:#f59e0b; color:#fbbf24; font-weight:800;" onclick="createTestReservation()">🧪 테스트 연습</button>
+                <button type="button" class="act-btn" style="border-color:#ef4444; color:#fca5a5; font-size:13px;" onclick="cleanupTestReservations()">🧹 테스트 삭제</button>
+            </div>
+            <input type="text" id="chk-title" class="title-input" placeholder="체크리스트 제목" oninput="saveLocalState()">
+            <div class="local-status-bar">
+                <span id="progress-label">진행: 0 / 0 (0%)</span>
+                <span id="local-media-info">태블릿 임시보관: 사진 0장 · 영상 0개 (0 MB)</span>
+                <button type="button" class="act-btn" style="min-height:30px; padding:3px 8px; font-size:12px;" onclick="clearSyncedLocalMedia()">🗑️ 전송완료 비우기</button>
+                <span id="save-status" style="color:#5eead4;">로컬 자동저장</span>
+            </div>
+        </div>
+
+        <!-- 체크리스트 목록 -->
+        <div id="checklist-container"></div>
+
+        <!-- 결제 · 수금 & 완료시간 -->
+        <div class="closing-card">
+            <div class="closing-title">💰 결제 · 수금 및 작업 완료 기록</div>
+            <div class="field-row">
+                <label>수금 금액(원)</label>
+                <input type="number" id="chk-pay-amount" placeholder="예: 560000" oninput="saveLocalState()">
+                <span id="amount-hint" style="font-size:13px; color:#5eead4;"></span>
+            </div>
+            <div style="margin-bottom:8px; font-size:14px; color:#cbd5e1; font-weight:600;">결제 방법 선택</div>
+            <div class="pay-grid">
+                <button type="button" class="pay-opt" data-method="이체(우리 개인)" onclick="setPayMethod('이체(우리 개인)')">계좌이체</button>
+                <button type="button" class="pay-opt" data-method="신용카드" onclick="setPayMethod('신용카드')">신용카드</button>
+                <button type="button" class="pay-opt" data-method="현금" onclick="setPayMethod('현금')">현금</button>
+            </div>
+
+            <!-- 고객 안내용 큰 계좌번호 카드 (대표님 고정 기본값 탑재) -->
+            <div id="bank-show-card" class="bank-show-card">
+                <div style="font-size:13px; color:#93c5fd; font-weight:700;">🏦 고객님 입금 계좌 안내</div>
+                <div id="bank-num-display" class="bank-num-big">1005-004-950949</div>
+                <div id="bank-owner-display" style="font-size:15px; color:#e2e8f0; font-weight:700;">예금주: 오영일(올바른집) · 사업자번호: 755-28-01933</div>
+                <button type="button" class="act-btn" style="margin-top:10px;" onclick="editBankInfo()">✏️ 계좌정보 수정</button>
+            </div>
+
+            <div class="field-row" style="margin-top:10px;">
+                <label>⏰ 작업 완료시간</label>
+                <input type="time" id="chk-complete-time" oninput="saveLocalState()">
+                <button type="button" class="act-btn" style="background:#14b8a6; color:#0f172a; border:none; font-weight:800;" onclick="stampCompleteTime()">지금 완료 찍기</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 하단 고정 액션 바 -->
+    <div class="bottom-bar">
+        <button type="button" class="bottom-btn btn-snap" onclick="openSnapshotModal()">💬 고객 완료안내</button>
+        <button type="button" class="bottom-btn btn-sync" onclick="syncAllPendingToServer()">☁️ 일괄 서버전송</button>
+        <button type="button" class="bottom-btn btn-report" onclick="goToReportModal()">📤 보고서 반영</button>
+    </div>
+
+    <input type="file" id="hidden-photo-input" accept="image/*" capture="environment" style="display:none;">
+    <input type="file" id="hidden-video-input" accept="video/*" capture="environment" style="display:none;">
+
+    <!-- 고객 완료안내 (담백한 문자 기본 + 특별한 경우 전/후 사진 선택) -->
+    <div id="snap-modal" class="snap-modal">
+        <div class="snap-modal-inner">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:18px; color:#c9ff00;">💬 고객 완료 안내 (문자/카톡)</h3>
+                <button type="button" class="act-btn" onclick="closeSnapshotModal()">닫기</button>
+            </div>
+
+            <div style="margin-bottom:8px; font-size:13px; color:#94a3b8;">내 연락처 (문자에 자동 포함 · 1회 입력 시 저장됨)</div>
+            <input type="text" id="my-phone-input" style="width:100%; background:#0f172a; color:#fff; border:1px solid #475569; border-radius:8px; padding:9px 12px; font-size:15px; margin-bottom:10px;" placeholder="예: 010-0000-0000 (대표님 연락처)" oninput="saveMyPhone(); buildCustomerSmsText();">
+
+            <textarea id="cust-sms-text" rows="5" style="width:100%; background:#0f172a; color:#f8fafc; border:1px solid #14b8a6; border-radius:8px; padding:10px; font-size:14px; line-height:1.5; margin-bottom:10px;"></textarea>
+
+            <div style="display:flex; gap:8px; margin-bottom:12px;">
+                <button type="button" class="bottom-btn btn-snap" style="min-height:44px;" onclick="copyCustomerSms()">📋 문자 복사</button>
+                <button type="button" class="bottom-btn btn-report" style="min-height:44px;" onclick="openSmsApp()">📱 문자앱 열기</button>
+            </div>
+
+            <label style="display:flex; align-items:center; justify-content:space-between; background:#0f172a; padding:10px; border-radius:8px; font-size:14px; cursor:pointer; border:1px solid #334155;">
+                <span>📷 전·후 사진 카드 추가 (특별한 경우만)</span>
+                <input type="checkbox" id="toggle-photo-card" onchange="togglePhotoCardArea()">
+            </label>
+
+            <div id="photo-card-area" style="display:none; margin-top:10px;">
+                <div style="font-size:13px; color:#cbd5e1; margin-bottom:6px;">
+                    전(Before) / 후(After)에 넣을 사진을 터치해 고르세요:
+                    <span id="pick-guide" style="color:#c9ff00; font-weight:700;">[전 사진 선택 중]</span>
+                </div>
+                <div id="photo-picker-grid" style="display:flex; gap:6px; flex-wrap:wrap; max-height:140px; overflow-y:auto; margin-bottom:8px;"></div>
+                <canvas id="snap-canvas" style="display:none;"></canvas>
+                <img id="snap-preview-img" class="snap-preview-img" alt="선택 시 미리보기">
+                <button type="button" class="bottom-btn btn-snap" style="width:100%; max-width:none; min-height:44px;" onclick="downloadSnapshot()">💾 전·후 사진 카드(PNG) 저장</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+        import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+        const firebaseConfig = {
+            databaseURL: "https://flyer-event-page-2026-default-rtdb.firebaseio.com",
+            projectId: "flyer-event-page-2026",
+            storageBucket: "flyer-event-page-2026.firebasestorage.app"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const storage = getStorage(app);
+
+        const DEFAULT_BANK = {
+            account: "1005-004-950949",
+            owner: "예금주: 오영일(올바른집) · 사업자번호: 755-28-01933"
+        };
+
+        const SINK_TEMPLATE = [
+            {
+                phase: "1단계. 현장 도착 및 고객 안내",
+                items: [
+                    { id: "p1_1", title: "정시 도착 및 실내 이동통로 점검", hint: "보양 필요 구간 및 가구·가전 위치 확인" },
+                    { id: "p1_2", title: "작업 안내 및 시작 알림", hint: "소요시간, 소음 발생, 작업 후 양생(24h) 주의사항 설명" }
+                ]
+            },
+            {
+                phase: "2단계. 시공 전 정밀 점검",
+                items: [
+                    { id: "p2_1", title: "현재 상태 사진 촬영 충분히", hint: "기존 싱크볼·상판 주변 상태 사전 확보" },
+                    { id: "p2_2", title: "메인밸브 상태 · 부속기기 연결 상태", hint: "앵글밸브, 정수기·음식물처리기·식세기 확인" },
+                    { id: "p2_3", title: "누수 발생여부 · 바닥 하수구 상태", hint: "하부장 누수 흔적 및 하수구 상태 점검" },
+                    { id: "p2_4", title: "볼 깊이 배관 간섭체크 & 사이즈 실측 촬영", hint: "기존 볼 깊이/사이즈 실측 및 배관 간섭 확인" }
+                ]
+            },
+            {
+                phase: "3단계. 제품 검수 및 작업 준비",
+                items: [
+                    { id: "p3_1", title: "제품 박스 오픈 및 새 제품 촬영", hint: "외관 상태 및 구성품 검수" },
+                    { id: "p3_2", title: "철거수거 대비 박스정리 · 공구배열", hint: "폐기물 반출 동선 및 공구 세팅" },
+                    { id: "p3_3", title: "주변 보양 및 하부장 바닥 보호", hint: "잔수·찌꺼기 대비 보양" }
+                ]
+            },
+            {
+                phase: "4단계. 기존 철거 및 상판 면 정리",
+                items: [
+                    { id: "p4_1", title: "메인밸브 차단 및 수전·배수통 분리", hint: "잔수 처리하며 안전 분리" },
+                    { id: "p4_2", title: "기존 싱크볼 탈거 및 상판 단면 100% 정리", hint: "잔여 실리콘·곰팡이 제거 및 탈지" },
+                    { id: "p4_3", title: "상판 타공 사이즈 대조 및 수정", hint: "불필요 현장은 해당없음 처리" }
+                ]
+            },
+            {
+                phase: "5단계. 새 사각 싱크볼 안착 및 배관 체결",
+                items: [
+                    { id: "p5_1", title: "가조립·수평 맞춤 및 바이오 실리콘 본체 고정", hint: "사각볼 수평 확인 및 클램프 체결" },
+                    { id: "p5_2", title: "수전·배수통·트랩·하수구 악취방지 캡 체결", hint: "고무패킹 밀착 확인" },
+                    { id: "p5_3", title: "테두리 실리콘 최종 마감 및 정리", hint: "들뜸 없이 매끄러운 실링 마감" }
+                ]
+            },
+            {
+                phase: "6단계. 누수·배수 테스트 및 마무리",
+                items: [
+                    { id: "p6_1", title: "누수점검용 휴지부착 및 배수 테스트", hint: "연결부 마른 휴지 부착 후 만수 배수 확인" },
+                    { id: "p6_2", title: "현장 주변 정리 정돈 및 철거물 수거", hint: "청소 및 기존 볼 반출" },
+                    { id: "p6_3", title: "최종 시공 완료 상태 촬영 (After)", hint: "고객 요약 스냅샷용 대표 사진" },
+                    { id: "p6_4", title: "고객 최종 확인 및 양생 주의사항 안내", hint: "24시간 물 사용 주의 안내 및 결제" }
+                ]
+            }
+        ];
+
+        // --- IndexedDB (로컬 사진/영상 임시 저장소: 핫스팟 데이터 0 사용) ---
+        const IDB_NAME = "haatz_checklist_media_v1";
+        const STORE_NAME = "media_blobs";
+
+        function openMediaDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = () => {
+                    const idb = req.result;
+                    if (!idb.objectStoreNames.contains(STORE_NAME)) {
+                        idb.createObjectStore(STORE_NAME, { keyPath: "id" });
+                    }
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function putMediaBlob(record) {
+            const idb = await openMediaDB();
+            return new Promise((resolve, reject) => {
+                const tx = idb.transaction(STORE_NAME, "readwrite");
+                tx.objectStore(STORE_NAME).put(record);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function getMediaBlob(id) {
+            const idb = await openMediaDB();
+            return new Promise((resolve) => {
+                const tx = idb.transaction(STORE_NAME, "readonly");
+                const req = tx.objectStore(STORE_NAME).get(id);
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        }
+
+        async function deleteMediaBlob(id) {
+            const idb = await openMediaDB();
+            return new Promise((resolve) => {
+                const tx = idb.transaction(STORE_NAME, "readwrite");
+                tx.objectStore(STORE_NAME).delete(id);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => resolve();
+            });
+        }
+
+        async function getAllMediaBlobs() {
+            const idb = await openMediaDB();
+            return new Promise((resolve) => {
+                const tx = idb.transaction(STORE_NAME, "readonly");
+                const req = tx.objectStore(STORE_NAME).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => resolve([]);
+            });
+        }
+
+        // --- 상태 관리 ---
+        const LOCAL_QUEUE_KEY = "haatz_checklist_local_drafts_v1";
+        let dayTasks = [];
+        let activeTask = null;
+        let currentKey = "";
+        let state = { title: "", phases: [], payAmount: "", payMethod: "이체(우리 개인)", completeTime: "", dirty: false };
+        let pendingUploadTarget = null;
+        let blobUrlCache = {};
+
+        function getAllLocalDrafts() {
+            try { return JSON.parse(localStorage.getItem(LOCAL_QUEUE_KEY) || "{}"); }
+            catch { return {}; }
+        }
+        function setAllLocalDrafts(obj) {
+            localStorage.setItem(LOCAL_QUEUE_KEY, JSON.stringify(obj));
+        }
+
+        function getTodayKST() {
+            const now = new Date();
+            return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+        }
+        function nowHHMM() {
+            const d = new Date();
+            return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+        }
+        function cloneTemplate() {
+            return SINK_TEMPLATE.map(ph => ({
+                phase: ph.phase,
+                items: ph.items.map(it => ({
+                    id: it.id, title: it.title, hint: it.hint,
+                    done: false, na: false, doneAt: "", memo: "", media: []
+                }))
+            }));
+        }
+        function parsePriceFromItemName(itemText) {
+            const m = String(itemText || "").trim().match(/(\d{1,4})\s*$/);
+            if (!m) return "";
+            const num = parseInt(m[1], 10);
+            if (isNaN(num) || num <= 0) return "";
+            return num < 1000 ? String(num * 10000) : String(num);
+        }
+        function stripTrailingPrice(itemText) {
+            return String(itemText || "").replace(/\d+\s*$/, "").trim();
+        }
+        function calcEndTime(times) {
+            if (!times || !times.length) return "";
+            const [h, m] = times[times.length - 1].split(":").map(Number);
+            const total = h * 60 + m + 30;
+            return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+        }
+        function buildShortStickyTitle(task) {
+            if (!task) return "체크리스트 (현장 선택)";
+            const apt = ((task.data && task.data.customerInfo && task.data.customerInfo.apt) || "현장").trim();
+            return `${apt} 체크리스트`;
+        }
+        function buildDefaultTitle(dateStr, task) {
+            const cInfo = (task.data && task.data.customerInfo) ? task.data.customerInfo : {};
+            const apt = (cInfo.apt || "현장").trim();
+            const items = Array.isArray(task.data.items) ? task.data.items.join(", ") : (task.data.items || "사각 씽크볼");
+            const cleanItem = stripTrailingPrice(items) || "사각 씽크볼";
+            const parts = dateStr.split("-");
+            const dFmt = parts.length === 3 ? `${parts[0].slice(2)}년 ${parts[1]}월 ${parts[2]}일` : dateStr;
+            return `체크리스트 ${apt} ${cleanItem} 1대 교체 · ${dFmt} ${task.times[0] || ""} ~ ${calcEndTime(task.times)}`;
+        }
+
+        window.toggleViewMode = function() {
+            const isSimple = document.body.classList.toggle("mode-simple");
+            document.getElementById("btn-mode-toggle").textContent = isSimple ? "📷 상세모드로" : "⚡ 심플모드로";
+        };
+
+        window.loadDayReservations = async function() {
+            const dateStr = document.getElementById("chk-date").value;
+            const selectEl = document.getElementById("chk-res-select");
+            selectEl.innerHTML = `<option value="">-- 불러오는 중... --</option>`;
+            dayTasks = [];
+            try {
+                const snap = await get(ref(db, `reservations/${dateStr}`));
+                const dayData = snap.val() || {};
+                const map = new Map();
+                Object.keys(dayData).forEach(time => {
+                    const slot = dayData[time];
+                    if (!slot || slot.status === "cancelled") return;
+                    if (slot.status === "blocked" && !slot.customerInfo && !slot.memo) return;
+                    const rId = slot.reservationId || time;
+                    if (!map.has(rId)) map.set(rId, { rId, times: [time], data: slot });
+                    else map.get(rId).times.push(time);
+                });
+                dayTasks = Array.from(map.values()).sort((a, b) => a.times[0].localeCompare(b.times[0]));
+                selectEl.innerHTML = `<option value="">-- 작업 대상 선택 (${dayTasks.length}건) --</option>`;
+                dayTasks.forEach(t => {
+                    const cInfo = t.data.customerInfo || {};
+                    const items = Array.isArray(t.data.items) ? t.data.items.join(", ") : (t.data.items || "");
+                    const opt = document.createElement("option");
+                    opt.value = t.rId;
+                    opt.textContent = `${t.times[0]}~${calcEndTime(t.times)} | ${cInfo.apt || "미지정"} | ${items}`;
+                    selectEl.appendChild(opt);
+                });
+
+                const params = new URLSearchParams(window.location.search);
+                const paramRid = params.get("rid");
+                if (paramRid && dayTasks.some(t => t.rId === paramRid)) {
+                    selectEl.value = paramRid;
+                    await window.selectReservation(paramRid);
+                } else if (dayTasks.length === 1) {
+                    selectEl.value = dayTasks[0].rId;
+                    await window.selectReservation(dayTasks[0].rId);
+                } else {
+                    await window.selectReservation("");
+                }
+            } catch (err) {
+                console.error(err);
+                selectEl.innerHTML = `<option value="">오프라인/조회 오류</option>`;
+            }
+        };
+
+        window.selectReservation = async function(rId) {
+            const dateStr = document.getElementById("chk-date").value;
+            const task = dayTasks.find(t => t.rId === rId) || null;
+            activeTask = task;
+            currentKey = `${dateStr}__${rId || "standalone"}`;
+
+            const drafts = getAllLocalDrafts();
+            const localDraft = drafts[currentKey] || null;
+            const serverSaved = task && task.data ? task.data.checklist : null;
+            const source = localDraft || serverSaved;
+
+            const itemsRaw = task ? (Array.isArray(task.data.items) ? task.data.items.join(", ") : (task.data.items || "")) : "";
+            const autoPrice = parsePriceFromItemName(itemsRaw);
+
+            if (source && Array.isArray(source.phases) && source.phases.length > 0) {
+                state = {
+                    title: source.title || (task ? buildDefaultTitle(dateStr, task) : `체크리스트 · ${dateStr}`),
+                    phases: source.phases.map(ph => ({
+                        phase: ph.phase,
+                        items: (ph.items || []).map(it => ({
+                            ...it,
+                            media: Array.isArray(it.media) ? it.media : (it.media ? Object.values(it.media) : [])
+                        }))
+                    })),
+                    payAmount: source.payAmount !== undefined ? source.payAmount : autoPrice,
+                    payMethod: source.payMethod || "이체(우리 개인)",
+                    completeTime: source.completeTime || "",
+                    times: task ? task.times : (source.times || []),
+                    date: dateStr,
+                    rId: rId || "standalone",
+                    dirty: Boolean(localDraft && localDraft.dirty)
+                };
+            } else {
+                state = {
+                    title: task ? buildDefaultTitle(dateStr, task) : `체크리스트 사각 씽크볼 1대 교체 · ${dateStr}`,
+                    phases: cloneTemplate(),
+                    payAmount: autoPrice,
+                    payMethod: "이체(우리 개인)",
+                    completeTime: "",
+                    times: task ? task.times : [],
+                    date: dateStr,
+                    rId: rId || "standalone",
+                    dirty: false
+                };
+            }
+
+            document.getElementById("chk-title").value = state.title;
+            document.getElementById("chk-pay-amount").value = state.payAmount;
+            document.getElementById("amount-hint").textContent = autoPrice ? `(자동: ${Number(autoPrice).toLocaleString()}원)` : "";
+            document.getElementById("chk-complete-time").value = state.completeTime;
+            window.setPayMethod(state.payMethod, true);
+
+            await refreshLocalPreviews();
+            renderChecklist();
+            updateSyncBadges();
+        };
+
+        async function refreshLocalPreviews() {
+            for (const ph of state.phases) {
+                for (const it of ph.items) {
+                    for (const m of (it.media || [])) {
+                        if (m.localId && !m.url && !blobUrlCache[m.localId]) {
+                            const rec = await getMediaBlob(m.localId);
+                            if (rec && rec.blob) {
+                                blobUrlCache[m.localId] = URL.createObjectURL(rec.blob);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        function renderChecklist() {
+            const container = document.getElementById("checklist-container");
+            container.innerHTML = "";
+            let total = 0, doneCount = 0;
+
+            state.phases.forEach((ph, pIdx) => {
+                const phCard = document.createElement("div");
+                phCard.className = "phase-block";
+                let phDone = 0;
+                ph.items.forEach(it => {
+                    if (!it.na) total++;
+                    if (it.done && !it.na) { doneCount++; phDone++; }
+                });
+                const phActive = ph.items.filter(i => !i.na).length;
+
+                phCard.innerHTML = `
+                    <div class="phase-header">
+                        <div class="phase-title">${ph.phase}</div>
+                        <div class="phase-count">${phDone} / ${phActive}</div>
+                    </div>
+                `;
+
+                ph.items.forEach((it, iIdx) => {
+                    const itemDiv = document.createElement("div");
+                    const hasExtra = (it.media && it.media.length > 0) || (it.memo && it.memo.trim());
+                    itemDiv.className = `check-item ${it.done ? "is-done" : ""} ${it.na ? "is-na" : ""} ${it._toolsOpen ? "tools-open" : ""}`;
+                    itemDiv.id = `chk-item-${pIdx}-${iIdx}`;
+
+                    const badges = [];
+                    if (it.doneAt) badges.push(`<span class="mini-badge">${it.doneAt}</span>`);
+                    if (it.media && it.media.length) badges.push(`<span class="mini-badge">📎${it.media.length}</span>`);
+                    if (it.memo && it.memo.trim()) badges.push(`<span class="mini-badge">💬</span>`);
+                    if (it.na) badges.push(`<span class="mini-badge">해당없음</span>`);
+
+                    const mediaHtml = (it.media || []).map((m, mIdx) => {
+                        const srcUrl = m.url || blobUrlCache[m.localId] || "";
+                        const tag = m.url ? "☁️" : "📱";
+                        return `
+                            <div class="media-thumb">
+                                ${m.type === "video"
+                                    ? `<video src="${srcUrl}" controls playsinline></video><span class="media-tag">${tag}영상</span>`
+                                    : `<img src="${srcUrl}" onclick="window.open('${srcUrl}','_blank')" alt="사진"><span class="media-tag">${tag}</span>`
+                                }
+                                <button type="button" class="media-del" onclick="removeMedia(${pIdx},${iIdx},${mIdx})">×</button>
+                            </div>
+                        `;
+                    }).join("");
+
+                    itemDiv.innerHTML = `
+                        <div class="item-row">
+                            <button type="button" class="check-btn" onclick="toggleDone(${pIdx},${iIdx})">${it.done ? "✓" : ""}</button>
+                            <div class="item-body" onclick="toggleDone(${pIdx},${iIdx})">
+                                <div class="item-title">${it.title}<span class="item-inline-badges">${badges.join("")}</span></div>
+                                ${it.hint ? `<div class="item-hint">${it.hint}</div>` : ""}
+                            </div>
+                            <button type="button" class="more-btn ${hasExtra ? "has-data" : ""}" onclick="toggleItemTools(${pIdx},${iIdx})" title="사진/영상/메모 열기">⋯</button>
+                        </div>
+                        <div class="item-actions">
+                            <button type="button" class="act-btn photo" onclick="triggerCapture(${pIdx},${iIdx},'photo')">📷 사진</button>
+                            <button type="button" class="act-btn video" onclick="triggerCapture(${pIdx},${iIdx},'video')">🎥 영상</button>
+                            <button type="button" class="act-btn memo" onclick="toggleMemoBox(${pIdx},${iIdx})">💬 메모</button>
+                            <button type="button" class="act-btn" onclick="toggleNa(${pIdx},${iIdx})">${it.na ? "다시활성" : "해당없음"}</button>
+                        </div>
+                        <div id="memo-box-${pIdx}-${iIdx}" class="memo-box ${it.memo ? "open" : ""}">
+                            <div class="memo-input-row">
+                                <textarea id="memo-ta-${pIdx}-${iIdx}" rows="2" placeholder="특이사항·수치 입력..." oninput="updateMemo(${pIdx},${iIdx},this.value)">${it.memo || ""}</textarea>
+                                <button type="button" id="voice-btn-${pIdx}-${iIdx}" class="voice-memo-btn" onclick="startVoiceMemo(${pIdx},${iIdx})">🎙️ 음성</button>
+                            </div>
+                        </div>
+                        ${it.media && it.media.length > 0 ? `<div class="media-strip">${mediaHtml}</div>` : ""}
+                    `;
+                    phCard.appendChild(itemDiv);
+                });
+
+                const addBar = document.createElement("div");
+                addBar.className = "add-item-bar";
+                addBar.innerHTML = `
+                    <input type="text" id="add-input-${pIdx}" placeholder="+ 현장 항목 추가...">
+                    <button type="button" class="act-btn" onclick="addCustomItem(${pIdx})">추가</button>
+                `;
+                phCard.appendChild(addBar);
+                container.appendChild(phCard);
+            });
+
+            const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+            document.getElementById("progress-label").textContent = `진행: ${doneCount} / ${total} (${pct}%)`;
+            const stickyBase = buildShortStickyTitle(activeTask);
+            document.getElementById("sticky-title").textContent = `${stickyBase} (${doneCount}/${total})`;
+        }
+
+        window.toggleItemTools = function(pIdx, iIdx) {
+            const it = state.phases[pIdx].items[iIdx];
+            it._toolsOpen = !it._toolsOpen;
+            const el = document.getElementById(`chk-item-${pIdx}-${iIdx}`);
+            if (el) el.classList.toggle("tools-open", it._toolsOpen);
+        };
+
+        window.toggleDone = function(pIdx, iIdx) {
+            const it = state.phases[pIdx].items[iIdx];
+            it.done = !it.done;
+            it.na = false;
+            it.doneAt = it.done ? nowHHMM() : "";
+            window.saveLocalState();
+            renderChecklist();
+        };
+
+        window.toggleNa = function(pIdx, iIdx) {
+            const it = state.phases[pIdx].items[iIdx];
+            it.na = !it.na;
+            if (it.na) { it.done = false; it.doneAt = ""; }
+            window.saveLocalState();
+            renderChecklist();
+        };
+
+        window.toggleMemoBox = function(pIdx, iIdx) {
+            const el = document.getElementById(`memo-box-${pIdx}-${iIdx}`);
+            if (el) el.classList.toggle("open");
+        };
+
+        window.startVoiceMemo = function(pIdx, iIdx) {
+            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                alert("이 브라우저에서는 음성 인식을 지원하지 않습니다. 키보드 마이크 버튼을 이용해 주세요.");
+                return;
+            }
+            const btn = document.getElementById(`voice-btn-${pIdx}-${iIdx}`);
+            const ta = document.getElementById(`memo-ta-${pIdx}-${iIdx}`);
+            const rec = new SpeechRec();
+            rec.lang = "ko-KR";
+            rec.interimResults = false;
+            rec.maxAlternatives = 1;
+
+            if (btn) { btn.classList.add("listening"); btn.textContent = "🎙️ 듣는중"; }
+            rec.onresult = (e) => {
+                const spoken = e.results[0][0].transcript;
+                const prev = (ta.value || "").trim();
+                const next = prev ? `${prev} ${spoken}` : spoken;
+                ta.value = next;
+                window.updateMemo(pIdx, iIdx, next);
+            };
+            rec.onerror = () => {
+                showToast("🎙️ 음성 인식 실패 (다시 시도해 주세요)", 2200);
+            };
+            rec.onend = () => {
+                if (btn) { btn.classList.remove("listening"); btn.textContent = "🎙️ 음성"; }
+            };
+            rec.start();
+        };
+
+        window.updateMemo = function(pIdx, iIdx, val) {
+            state.phases[pIdx].items[iIdx].memo = val;
+            window.saveLocalState();
+        };
+
+        window.addCustomItem = function(pIdx) {
+            const inp = document.getElementById(`add-input-${pIdx}`);
+            const text = (inp.value || "").trim();
+            if (!text) return;
+            state.phases[pIdx].items.push({
+                id: `custom_${Date.now()}`, title: text, hint: "현장 추가 항목",
+                done: false, na: false, doneAt: "", memo: "", media: []
+            });
+            window.saveLocalState();
+            renderChecklist();
+        };
+
+        window.removeMedia = async function(pIdx, iIdx, mIdx) {
+            if (!confirm("이 사진/영상을 제거할까요?")) return;
+            const m = state.phases[pIdx].items[iIdx].media[mIdx];
+            if (m && m.localId) await deleteMediaBlob(m.localId);
+            state.phases[pIdx].items[iIdx].media.splice(mIdx, 1);
+            window.saveLocalState();
+            renderChecklist();
+            updateSyncBadges();
+        };
+
+        function compressImage(file, maxDim = 1280, quality = 0.80) {
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                            else { w = Math.round(w * maxDim / h); h = maxDim; }
+                        }
+                        const canvas = document.createElement("canvas");
+                        canvas.width = w; canvas.height = h;
+                        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                        canvas.toBlob((blob) => resolve(blob || file), "image/jpeg", quality);
+                    };
+                    img.onerror = () => resolve(file);
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => resolve(file);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function showToast(msg, autoHideMs = 0) {
+            const t = document.getElementById("upload-toast");
+            t.textContent = msg;
+            t.style.display = "block";
+            if (autoHideMs > 0) setTimeout(() => { t.style.display = "none"; }, autoHideMs);
+        }
+
+        window.triggerCapture = function(pIdx, iIdx, kind) {
+            pendingUploadTarget = { pIdx, iIdx, kind };
+            const input = document.getElementById(kind === "video" ? "hidden-video-input" : "hidden-photo-input");
+            input.value = "";
+            input.click();
+        };
+
+        async function handleFileSelected(e, kind) {
+            const file = e.target.files && e.target.files[0];
+            if (!file || !pendingUploadTarget) return;
+            const { pIdx, iIdx } = pendingUploadTarget;
+
+            showToast(kind === "photo" ? "📷 사진 압축 및 태블릿 보관 중..." : "🎥 영상 태블릿 보관 중...");
+            const blob = kind === "photo" ? await compressImage(file) : file;
+            const localId = `loc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+            const ext = kind === "photo" ? "jpg" : (file.name.split(".").pop() || "mp4");
+
+            await putMediaBlob({
+                id: localId,
+                key: currentKey,
+                type: kind,
+                ext,
+                size: blob.size || 0,
+                blob
+            });
+            blobUrlCache[localId] = URL.createObjectURL(blob);
+
+            state.phases[pIdx].items[iIdx].media.push({
+                type: kind,
+                localId,
+                size: blob.size || 0,
+                ts: Date.now()
+            });
+            if (!state.phases[pIdx].items[iIdx].done) {
+                state.phases[pIdx].items[iIdx].done = true;
+                state.phases[pIdx].items[iIdx].doneAt = nowHHMM();
+            }
+            window.saveLocalState();
+            renderChecklist();
+            await updateSyncBadges();
+            showToast("📱 태블릿에 안전 저장됨 (데이터 사용 0)", 2200);
+        }
+
+        document.getElementById("hidden-photo-input").addEventListener("change", (e) => handleFileSelected(e, "photo"));
+        document.getElementById("hidden-video-input").addEventListener("change", (e) => handleFileSelected(e, "video"));
+
+        window.saveLocalState = function() {
+            state.title = document.getElementById("chk-title").value;
+            state.payAmount = document.getElementById("chk-pay-amount").value;
+            state.completeTime = document.getElementById("chk-complete-time").value;
+            state.dirty = true;
+            state.updatedAt = Date.now();
+
+            if (!currentKey) return;
+            const drafts = getAllLocalDrafts();
+            // 임시 UI 플래그(_toolsOpen) 제외하고 저장
+            const cleanPhases = state.phases.map(ph => ({
+                phase: ph.phase,
+                items: ph.items.map(({ _toolsOpen, ...rest }) => rest)
+            }));
+            drafts[currentKey] = { ...state, phases: cleanPhases };
+            setAllLocalDrafts(drafts);
+            document.getElementById("save-status").textContent = `📱 로컬 저장됨 (${nowHHMM()})`;
+            updateSyncBadges();
+        };
+
+        async function updateSyncBadges() {
+            const drafts = getAllLocalDrafts();
+            const dirtyCount = Object.values(drafts).filter(d => d && d.dirty).length;
+            const btn = document.getElementById("btn-top-sync");
+            btn.textContent = `☁️ 일괄전송 (${dirtyCount})`;
+            btn.classList.toggle("synced", dirtyCount === 0);
+
+            const allBlobs = await getAllMediaBlobs();
+            let pCnt = 0, vCnt = 0, totalBytes = 0;
+            allBlobs.forEach(b => {
+                if (b.type === "video") vCnt++; else pCnt++;
+                totalBytes += (b.size || 0);
+            });
+            const mb = (totalBytes / (1024 * 1024)).toFixed(1);
+            document.getElementById("local-media-info").textContent = `태블릿 임시보관: 사진 ${pCnt}장 · 영상 ${vCnt}개 (${mb} MB)`;
+        }
+
+        // 일괄 서버 전송 (자동 삭제하지 않고 안전 보관, 필요 시 사용자가 수동 비우기)
+        window.syncAllPendingToServer = async function() {
+            const drafts = getAllLocalDrafts();
+            const keys = Object.keys(drafts).filter(k => drafts[k] && drafts[k].dirty);
+            if (keys.length === 0) {
+                alert("서버로 보낼 미전송 작업이 없습니다. 모두 최신 상태입니다.");
+                return;
+            }
+            if (!confirm(`미전송 작업 ${keys.length}건을 서버(Firebase)로 일괄 전송할까요?\n(태블릿 임시 파일은 자동 삭제되지 않으며, 필요 시 '전송완료 비우기'로 직접 정리하실 수 있습니다)`)) return;
+
+            try {
+                for (let kIdx = 0; kIdx < keys.length; kIdx++) {
+                    const key = keys[kIdx];
+                    const draft = drafts[key];
+                    const dateStr = draft.date || document.getElementById("chk-date").value;
+                    const rId = draft.rId || "standalone";
+
+                    // 1) 로컬 미디어 Blob 업로드 (삭제하지 않고 uploaded 플래그만 기록)
+                    for (const ph of (draft.phases || [])) {
+                        for (const it of (ph.items || [])) {
+                            for (const m of (it.media || [])) {
+                                if (m.localId && !m.url) {
+                                    const rec = await getMediaBlob(m.localId);
+                                    if (rec && rec.blob) {
+                                        showToast(`☁️ (${kIdx + 1}/${keys.length}) 미디어 업로드 중...`);
+                                        const path = `reports/${dateStr}/${rId}/chk_${Date.now()}_${Math.random().toString(36).slice(2,5)}.${rec.ext || "jpg"}`;
+                                        const uploadTask = uploadBytesResumable(sRef(storage, path), rec.blob);
+                                        await new Promise((res, rej) => {
+                                            uploadTask.on("state_changed", null, rej, res);
+                                        });
+                                        m.url = await getDownloadURL(uploadTask.snapshot.ref);
+                                        rec.uploaded = true;
+                                        await putMediaBlob(rec);
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 2) RTDB 반영
+                    if (draft.times && draft.times.length > 0) {
+                        const updates = {};
+                        const payload = { ...draft, dirty: false, syncedAt: Date.now() };
+                        draft.times.forEach(t => {
+                            updates[`reservations/${dateStr}/${t}/checklist`] = payload;
+                        });
+                        await update(ref(db), updates);
+                    }
+                    delete drafts[key];
+                }
+
+                setAllLocalDrafts(drafts);
+                if (activeTask) await window.selectReservation(activeTask.rId);
+                await updateSyncBadges();
+                showToast("✅ 일괄 서버 전송 완료! (로컬 파일 유지됨)", 3000);
+            } catch (err) {
+                console.error(err);
+                showToast("❌ 전송 중 오류 (Wi-Fi/핫스팟 확인 후 재시도)", 4000);
+            }
+        };
+
+        window.clearSyncedLocalMedia = async function() {
+            const allBlobs = await getAllMediaBlobs();
+            const synced = allBlobs.filter(b => b.uploaded);
+            if (synced.length === 0) {
+                alert("서버 전송이 완료되어 비울 수 있는 임시 파일이 없습니다.");
+                return;
+            }
+            if (!confirm(`이미 서버에 안전하게 전송 완료된 임시 파일 ${synced.length}개를 태블릿에서 비울까요?`)) return;
+            for (const b of synced) {
+                await deleteMediaBlob(b.id);
+            }
+            await updateSyncBadges();
+            showToast(`🗑️ 전송 완료된 임시 파일 ${synced.length}개 정리됨`, 2500);
+        };
+
+        window.setPayMethod = function(method, skipSave = false) {
+            state.payMethod = method;
+            document.querySelectorAll(".pay-opt").forEach(btn => {
+                btn.classList.toggle("active", btn.dataset.method === method);
+            });
+            const bankCard = document.getElementById("bank-show-card");
+            if (method.includes("이체")) {
+                bankCard.classList.add("visible");
+                loadBankInfo();
+            } else {
+                bankCard.classList.remove("visible");
+            }
+            if (!skipSave) window.saveLocalState();
+        };
+
+        async function loadBankInfo() {
+            const local = JSON.parse(localStorage.getItem("haatz_bank_info") || "null") || DEFAULT_BANK;
+            document.getElementById("bank-num-display").textContent = local.account;
+            document.getElementById("bank-owner-display").textContent = local.owner;
+            try {
+                const snap = await get(ref(db, "system/bank_account"));
+                if (snap.exists() && snap.val().account) {
+                    const val = snap.val();
+                    localStorage.setItem("haatz_bank_info", JSON.stringify(val));
+                    document.getElementById("bank-num-display").textContent = val.account;
+                    document.getElementById("bank-owner-display").textContent = val.owner || DEFAULT_BANK.owner;
+                }
+            } catch { /* offline */ }
+        }
+
+        window.editBankInfo = async function() {
+            const cur = JSON.parse(localStorage.getItem("haatz_bank_info") || "null") || DEFAULT_BANK;
+            const account = prompt("계좌번호:", cur.account);
+            if (account === null) return;
+            const owner = prompt("예금주 및 사업자번호:", cur.owner);
+            if (owner === null) return;
+            const payload = { account: account.trim(), owner: owner.trim() };
+            localStorage.setItem("haatz_bank_info", JSON.stringify(payload));
+            document.getElementById("bank-num-display").textContent = payload.account;
+            document.getElementById("bank-owner-display").textContent = payload.owner;
+            try { await update(ref(db, "system"), { bank_account: payload }); } catch {}
+        };
+
+        window.stampCompleteTime = function() {
+            const t = nowHHMM();
+            document.getElementById("chk-complete-time").value = t;
+            state.completeTime = t;
+            window.saveLocalState();
+        };
+
+        // 고객 완료안내 (담백한 문자 기본 + 특별한 경우 전/후 사진 직접 선택)
+        let pickedBeforeSrc = null;
+        let pickedAfterSrc = null;
+        let pickTurn = "before";
+
+        window.saveMyPhone = function() {
+            localStorage.setItem("haatz_my_phone", document.getElementById("my-phone-input").value.trim());
+        };
+
+        window.buildCustomerSmsText = function() {
+            const myPhone = document.getElementById("my-phone-input").value.trim();
+            const cTime = state.completeTime || document.getElementById("chk-complete-time").value || nowHHMM();
+            const itemRaw = activeTask && activeTask.data && activeTask.data.items
+                ? stripTrailingPrice(Array.isArray(activeTask.data.items) ? activeTask.data.items.join(", ") : activeTask.data.items)
+                : "사각 씽크볼";
+            const lines = [
+                "[하츠 충남대리점 · 올바른집]",
+                `오늘 ${itemRaw} 시공이 당사 표준 작업순서에 따라 안전하게 완료되었습니다.`,
+                `- 완료시간: ${cTime}`,
+                "- 안내: 실리콘 양생을 위해 24시간 동안 물 사용을 자제해 주세요."
+            ];
+            if (myPhone) lines.push(`- 문의: ${myPhone} (오영일)`);
+            document.getElementById("cust-sms-text").value = lines.join("\n");
+        };
+
+        window.openSnapshotModal = function() {
+            document.getElementById("my-phone-input").value = localStorage.getItem("haatz_my_phone") || "";
+            window.buildCustomerSmsText();
+            document.getElementById("toggle-photo-card").checked = false;
+            document.getElementById("photo-card-area").style.display = "none";
+            document.getElementById("snap-modal").style.display = "flex";
+        };
+        window.closeSnapshotModal = function() {
+            document.getElementById("snap-modal").style.display = "none";
+        };
+
+        window.copyCustomerSms = async function() {
+            const text = document.getElementById("cust-sms-text").value;
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast("📋 완료 문자 복사됨!", 2000);
+            } catch {
+                document.getElementById("cust-sms-text").select();
+                document.execCommand("copy");
+                showToast("📋 완료 문자 복사됨!", 2000);
+            }
+        };
+
+        window.openSmsApp = function() {
+            const custPhone = activeTask && activeTask.data && activeTask.data.customerInfo
+                ? (activeTask.data.customerInfo.phone || activeTask.data.customerInfo.contact || "").replace(/[^0-9]/g, "")
+                : "";
+            const body = encodeURIComponent(document.getElementById("cust-sms-text").value);
+            window.location.href = custPhone ? `sms:${custPhone}?body=${body}` : `sms:?body=${body}`;
+        };
+
+        window.togglePhotoCardArea = function() {
+            const on = document.getElementById("toggle-photo-card").checked;
+            document.getElementById("photo-card-area").style.display = on ? "block" : "none";
+            if (on) buildPhotoPicker();
+        };
+
+        function buildPhotoPicker() {
+            const photos = [];
+            state.phases.forEach(ph => {
+                ph.items.forEach(i => {
+                    (i.media || []).forEach(m => {
+                        if (m.type === "photo") {
+                            const src = m.url || blobUrlCache[m.localId];
+                            if (src) photos.push({ src, label: i.title });
+                        }
+                    });
+                });
+            });
+            const grid = document.getElementById("photo-picker-grid");
+            grid.innerHTML = "";
+            if (photos.length === 0) {
+                grid.innerHTML = `<div style="font-size:13px; color:#94a3b8;">촬영된 사진이 없습니다.</div>`;
+                return;
+            }
+            pickedBeforeSrc = photos[0].src;
+            pickedAfterSrc = photos.length > 1 ? photos[photos.length - 1].src : null;
+            pickTurn = "before";
+
+            photos.forEach((p) => {
+                const img = document.createElement("img");
+                img.src = p.src;
+                img.title = p.label;
+                img.style.cssText = "width:62px; height:62px; object-fit:cover; border-radius:6px; cursor:pointer; border:2px solid #475569;";
+                img.onclick = () => {
+                    if (pickTurn === "before") {
+                        pickedBeforeSrc = p.src;
+                        pickTurn = "after";
+                        document.getElementById("pick-guide").textContent = "[후 사진 선택 중]";
+                    } else {
+                        pickedAfterSrc = p.src;
+                        pickTurn = "before";
+                        document.getElementById("pick-guide").textContent = "[전 사진 선택 중]";
+                    }
+                    window.renderSnapshotCanvas();
+                };
+                grid.appendChild(img);
+            });
+            window.renderSnapshotCanvas();
+        }
+
+        window.renderSnapshotCanvas = async function() {
+            const canvas = document.getElementById("snap-canvas");
+            const W = 820, H = (pickedBeforeSrc || pickedAfterSrc) ? 430 : 180;
+            const ctx = canvas.getContext("2d");
+            canvas.width = W; canvas.height = H;
+
+            ctx.fillStyle = "#0f172a";
+            ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = "#c9ff00";
+            ctx.font = "bold 20px sans-serif";
+            ctx.fillText("하츠 충남대리점 (올바른집) · 표준 작업순서 시공 완료", 28, 42);
+
+            const cTime = state.completeTime || document.getElementById("chk-complete-time").value || nowHHMM();
+            const myPhone = document.getElementById("my-phone-input").value.trim();
+            ctx.fillStyle = "#e2e8f0";
+            ctx.font = "16px sans-serif";
+            ctx.fillText(`완료시간: ${cTime}${myPhone ? `  |  문의: ${myPhone}` : ""}`, 28, 76);
+
+            if (pickedBeforeSrc || pickedAfterSrc) {
+                const loadImg = (src) => new Promise((res) => {
+                    const im = new Image();
+                    im.crossOrigin = "anonymous";
+                    im.onload = () => res(im);
+                    im.onerror = () => res(null);
+                    im.src = src;
+                });
+                const y = 104, bw = pickedAfterSrc ? 370 : 764, bh = 280;
+                if (pickedBeforeSrc) {
+                    const im1 = await loadImg(pickedBeforeSrc);
+                    if (im1) ctx.drawImage(im1, 28, y, bw, bh);
+                    ctx.fillStyle = "rgba(15,23,42,0.8)";
+                    ctx.fillRect(28, y + bh - 32, 100, 32);
+                    ctx.fillStyle = "#fff"; ctx.font = "bold 15px sans-serif";
+                    ctx.fillText("시공 전", 42, y + bh - 10);
+                }
+                if (pickedAfterSrc) {
+                    const im2 = await loadImg(pickedAfterSrc);
+                    if (im2) ctx.drawImage(im2, 422, y, bw, bh);
+                    ctx.fillStyle = "rgba(20,184,166,0.9)";
+                    ctx.fillRect(422, y + bh - 32, 100, 32);
+                    ctx.fillStyle = "#0f172a"; ctx.font = "bold 15px sans-serif";
+                    ctx.fillText("시공 후", 436, y + bh - 10);
+                }
+            }
+            document.getElementById("snap-preview-img").src = canvas.toDataURL("image/png");
+        };
+
+        window.downloadSnapshot = function() {
+            const url = document.getElementById("snap-preview-img").src;
+            if (!url) return;
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = `시공전후_${document.getElementById("chk-date").value}.png`;
+            a.click();
+        };
+
+        window.goToReportModal = async function() {
+            const drafts = getAllLocalDrafts();
+            if (drafts[currentKey] && drafts[currentKey].dirty) {
+                await window.syncAllPendingToServer();
+            }
+            const dateStr = document.getElementById("chk-date").value;
+            if (activeTask) {
+                window.location.href = `./admin_v2.html?date=${dateStr}&open_report=${encodeURIComponent(activeTask.rId)}`;
+            } else {
+                window.location.href = `./admin_v2.html?date=${dateStr}`;
+            }
+        };
+
+        window.createTestReservation = async function() {
+            const dateStr = document.getElementById("chk-date").value || getTodayKST();
+            const testRid = `TEST_${Date.now()}`;
+            const testTime = "23:30";
+            const testSlot = {
+                reservationId: testRid,
+                isTest: true,
+                status: "confirmed",
+                sourceType: "test",
+                customerInfo: {
+                    apt: "[테스트] 샘플아파트 101-101",
+                    phone: "010-0000-0000"
+                },
+                items: ["사각 씽크볼 세트56"],
+                memo: "🧪 체크리스트 및 스냅샷·보고서 연동 리허설용 테스트 건 (재고/장부 미반영)"
+            };
+            try {
+                showToast("🧪 테스트 연습 데이터 생성 중...");
+                const updates = {};
+                updates[`reservations/${dateStr}/${testTime}`] = testSlot;
+                await update(ref(db), updates);
+                await window.loadDayReservations();
+                document.getElementById("chk-res-select").value = testRid;
+                await window.selectReservation(testRid);
+                showToast("🧪 테스트 모드 준비 완료! 마음껏 눌러보세요", 2500);
+            } catch (err) {
+                console.error(err);
+                showToast("❌ 테스트 생성 실패 (네트워크 확인)", 3000);
+            }
+        };
+
+        window.cleanupTestReservations = async function() {
+            const dateStr = document.getElementById("chk-date").value || getTodayKST();
+            try {
+                const snap = await get(ref(db, `reservations/${dateStr}`));
+                const dayData = snap.val() || {};
+                const updates = {};
+                let cnt = 0;
+                Object.keys(dayData).forEach(t => {
+                    const s = dayData[t];
+                    if (s && (s.isTest || String(s.reservationId || "").startsWith("TEST_"))) {
+                        updates[`reservations/${dateStr}/${t}`] = null;
+                        cnt++;
+                    }
+                });
+                if (cnt === 0) {
+                    alert("현재 날짜에 삭제할 테스트 데이터가 없습니다.");
+                    return;
+                }
+                if (!confirm(`테스트 연습 데이터 ${cnt}건을 깔끔히 삭제할까요?`)) return;
+                await update(ref(db), updates);
+                // 로컬 임시저장소에서도 TEST_ 항목 정리
+                const drafts = getAllLocalDrafts();
+                Object.keys(drafts).forEach(k => {
+                    if (k.includes("TEST_")) delete drafts[k];
+                });
+                setAllLocalDrafts(drafts);
+                await window.loadDayReservations();
+                await updateSyncBadges();
+                showToast(`🧹 테스트 데이터 ${cnt}건 삭제 완료`, 2500);
+            } catch (err) {
+                console.error(err);
+                showToast("❌ 삭제 중 오류", 3000);
+            }
+        };
+
+        window.addEventListener("DOMContentLoaded", () => {
+            initAdminAuth(() => {
+                renderUnifiedHeader("checklist", "✅ 전업용 시공 체크리스트");
+                const params = new URLSearchParams(window.location.search);
+                document.getElementById("chk-date").value = params.get("date") || getTodayKST();
+                loadDayReservations();
+            });
+        });
+    </script>
+</body>
+</html>

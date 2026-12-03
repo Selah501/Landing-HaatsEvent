@@ -854,12 +854,15 @@
             }
         };
 
-        // Initialize Date
-        const today = new Date();
+        // Initialize Date (URL ?date= 우선 적용)
+        const _urlParamsInit = new URLSearchParams(window.location.search);
+        const _paramDate = _urlParamsInit.get('date');
+        window._pendingOpenReportId = _urlParamsInit.get('open_report') || null;
+        const today = _paramDate ? new Date(_paramDate + 'T00:00:00') : new Date();
         const yyyy = today.getFullYear();
         const mm = String(today.getMonth() + 1).padStart(2, '0');
         const dd = String(today.getDate()).padStart(2, '0');
-        const dateStr = `${yyyy}-${mm}-${dd}`;
+        const dateStr = _paramDate || `${yyyy}-${mm}-${dd}`;
         
         document.getElementById('date-picker').value = dateStr;
         document.getElementById('date-display').innerText = `(${today.getDay() === 0 ? '일' : today.getDay() === 1 ? '월' : today.getDay() === 2 ? '화' : today.getDay() === 3 ? '수' : today.getDay() === 4 ? '목' : today.getDay() === 5 ? '금' : '토'})`;
@@ -876,6 +879,15 @@
                 const data = snapshot.val() || {};
                 processData(data);
                 renderGrid();
+                if (window._pendingOpenReportId) {
+                    const targetRid = window._pendingOpenReportId;
+                    window._pendingOpenReportId = null;
+                    if (window.groupedTasks.some(t => t.rId === targetRid)) {
+                        setTimeout(() => window.openModal(targetRid), 150);
+                    }
+                    const cleanUrl = `${window.location.pathname}?date=${selectedDate}`;
+                    window.history.replaceState({}, '', cleanUrl);
+                }
             });
         };
 
@@ -1310,6 +1322,8 @@
                             ${isCancelled ? 
                                 `<button class="btn" style="background:#ef4444; color:#fff; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px; flex:1;" onclick="openEditCustomerModal('${task.rId}')">🔄 예약 복구 / 재조정</button>` :
                                 `<button class="btn" style="background:#3b82f6; color:#fff; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px; flex:1;" onclick="openEditCustomerModal('${task.rId}')">✏️ 고객정보 / 예약변경</button>
+                                 <button class="btn" style="background:#14b8a6; color:#0f172a; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px; flex:1;" onclick="window.location.href='./checklist.html?date='+document.getElementById('date-picker').value+'&rid='+encodeURIComponent('${task.rId}')">📋 체크리스트${task.data.checklist ? ' (작성중)' : ''}</button>
+                                ${(task.data.isTest || String(task.rId || '').startsWith('TEST_')) ? `<button class="btn" style="background:#ef4444; color:#fff; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px;" onclick="deleteTestTask('${task.rId}')">🧹 테스트삭제</button>` : ''}
                                 ${isCompleted ? 
                                     `<button class="btn btn-secondary" style="flex:1;" onclick="openModal('${task.rId}')">📝 보고서 수정</button>` :
                                     `<button class="btn btn-primary" style="flex:1;" onclick="openModal('${task.rId}')">✅ 보고서작성</button>
@@ -1517,6 +1531,16 @@
         };
 
         // Modal Logic
+        window.deleteTestTask = async function(rId) {
+            const task = window.groupedTasks.find(t => t.rId === rId);
+            if (!task) return;
+            if (!confirm("🧪 이 테스트 연습 데이터를 삭제할까요?")) return;
+            const selectedDate = document.getElementById('date-picker').value;
+            const updates = {};
+            task.times.forEach(t => { updates[`reservations/${selectedDate}/${t}`] = null; });
+            await update(ref(db), updates);
+        };
+
         window.openModal = function(rId) {
             document.getElementById('report-modal').style.display = 'flex';
             document.getElementById('modal-res-id').value = rId;
@@ -1528,16 +1552,46 @@
             
             const task = window.groupedTasks.find(t => t.rId === rId);
             const report = task && task.data.report ? task.data.report : {};
+            const chk = task && task.data.checklist ? task.data.checklist : null;
             const cInfo = (task && task.data && task.data.customerInfo) ? task.data.customerInfo : {};
 
             const aptInput = document.getElementById('modal-customer-apt');
             const phoneInput = document.getElementById('modal-customer-phone');
             if (aptInput) aptInput.value = cInfo.apt || '';
             if (phoneInput) phoneInput.value = cInfo.phone || cInfo.contact || '';
-            
-            document.getElementById('modal-notes').value = report.notes || '';
-            document.getElementById('modal-pay-method').value = window.mapPaymentMethod ? window.mapPaymentMethod(report.payMethod) : (report.payMethod || '이체(우리 개인)');
-            document.getElementById('modal-pay-amount').value = report.payAmount || '';
+
+            // 체크리스트 디폴트 초안 자동 생성 (기존 보고서 메모가 비어있을 때)
+            let defaultNotes = report.notes || '';
+            let chkMediaUrls = [];
+            if (chk && Array.isArray(chk.phases)) {
+                const memoLines = [];
+                let doneCnt = 0;
+                let totalCnt = 0;
+                chk.phases.forEach(ph => {
+                    (ph.items || []).forEach(it => {
+                        if (!it.na) totalCnt++;
+                        if (it.done && !it.na) doneCnt++;
+                        if (it.memo && it.memo.trim()) memoLines.push(`- ${it.title}: ${it.memo.trim()}`);
+                        const mList = Array.isArray(it.media) ? it.media : (it.media ? Object.values(it.media) : []);
+                        mList.forEach(m => { if (m && m.url) chkMediaUrls.push(m.url); });
+                    });
+                });
+                if (!defaultNotes) {
+                    const headerLine = `[체크리스트 연동] ${doneCnt}/${totalCnt} 완료${chk.completeTime ? ` (완료: ${chk.completeTime})` : ''}`;
+                    defaultNotes = memoLines.length > 0 ? `${headerLine}\n${memoLines.join('\n')}` : headerLine;
+                }
+            }
+
+            // 품목명 끝 숫자(예: 사각 씽크볼 세트56 -> 560000) 자동 추출 Fallback
+            const rawItemsStr = task && task.data && task.data.items ? (Array.isArray(task.data.items) ? task.data.items.join(', ') : String(task.data.items)) : '';
+            const priceMatch = rawItemsStr.trim().match(/(\d{1,4})\s*$/);
+            const autoItemPrice = priceMatch ? (parseInt(priceMatch[1], 10) < 1000 ? String(parseInt(priceMatch[1], 10) * 10000) : priceMatch[1]) : '';
+            const defaultPayMethod = report.payMethod || (chk && chk.payMethod) || '이체(우리 개인)';
+            const defaultPayAmount = report.payAmount || (chk && chk.payAmount) || autoItemPrice || '';
+
+            document.getElementById('modal-notes').value = defaultNotes;
+            document.getElementById('modal-pay-method').value = window.mapPaymentMethod ? window.mapPaymentMethod(defaultPayMethod) : defaultPayMethod;
+            document.getElementById('modal-pay-amount').value = defaultPayAmount;
             
             let used = report.usedProducts || [];
             window.currentSelectedProducts = used.map(p => {
@@ -1568,12 +1622,13 @@
                 }
             }
             
-            // 기존 미디어 보존 및 렌더링 (Firebase에서 배열이 아닌 객체로 넘어올 수 있음)
+            // 기존 미디어 보존 및 렌더링 (Firebase에서 배열이 아닌 객체로 넘어올 수 있음 + 체크리스트 촬영 미디어 병합)
             let mediaUrls = report.mediaUrls || [];
             if (!Array.isArray(mediaUrls)) {
                 mediaUrls = Object.values(mediaUrls); // 객체인 경우 배열로 변환
             }
-            window.currentExistingMedia = [...mediaUrls];
+            const mergedMedia = Array.from(new Set([...mediaUrls, ...chkMediaUrls]));
+            window.currentExistingMedia = mergedMedia;
             
             if(typeof renderExistingMedia === 'function') {
                 renderExistingMedia();
@@ -1877,6 +1932,7 @@
 
             const updates = {};
             const isFirstCompletion = task.data.status !== 'completed';
+            const isTestTask = Boolean(task.data.isTest || String(task.rId || '').startsWith('TEST_'));
 
             task.times.forEach(time => {
                 updates[`reservations/${selectedDate}/${time}/report`] = reportData;
@@ -1885,14 +1941,14 @@
                 if (modalPhoneRaw !== undefined) updates[`reservations/${selectedDate}/${time}/customerInfo/phone`] = modalPhoneRaw;
             });
 
-            if (isFirstCompletion) {
+            if (isFirstCompletion && !isTestTask) {
                 window.currentSelectedProducts.forEach(p => {
                     updates[`inventory_counts/${p.name}`] = increment(-p.qty);
                 });
             }
 
             const numericAmount = parseInt(payAmount);
-            if (!isNaN(numericAmount) && numericAmount > 0 && isFirstCompletion) {
+            if (!isNaN(numericAmount) && numericAmount > 0 && isFirstCompletion && !isTestTask) {
                 const ledgerAccount = payMethod;
 
                 const newLedgerKey = push(ref(window.db, 'ledger')).key;
@@ -1919,8 +1975,8 @@
             try {
                 await execUpdate(execRef(targetDb), updates);
                 
-                // Supabase 재고 차감 (5단계 로직)
-                if (isFirstCompletion) {
+                // Supabase 재고 차감 (5단계 로직 - 테스트 건 제외)
+                if (isFirstCompletion && !isTestTask) {
                     for (const p of window.currentSelectedProducts) {
                         try {
                             const { error } = await window.supabaseClient.rpc('decrement_inventory', {

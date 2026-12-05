@@ -21,11 +21,11 @@ SUPABASE_URL = "https://belchthacupzpgxevecx.supabase.co"
 SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_KEY")
 FIREBASE_DB_URL = "https://flyer-event-page-2026-default-rtdb.firebaseio.com/crm_pending.json"
 DAEMON_STATUS_URL = "https://flyer-event-page-2026-default-rtdb.firebaseio.com/system/daemon_status.json"
-if not API_KEY or not WATCH_DIR:
-    raise RuntimeError("오류: .env 파일에 GEMINI_API_KEY 또는 AUDIO_WATCH_DIR이 설정되지 않았습니다.")
+if not API_KEY:
+    raise RuntimeError("오류: .env 파일에 GEMINI_API_KEY가 설정되지 않았습니다.")
 
-if not os.path.exists(WATCH_DIR):
-    raise RuntimeError(f"오류: 감시 폴더(Google Drive)가 마운트되지 않았거나 존재하지 않습니다: {WATCH_DIR}")
+if not WATCH_DIRS:
+    raise RuntimeError(f"오류: 감시 가능한 폴더가 존재하지 않습니다. (AUDIO_WATCH_DIR={WATCH_DIR}, SYNC_WATCH_DIR={SYNC_WATCH_DIR})")
 
 # 로깅 설정
 LOG_DIR = os.path.join(os.path.dirname(__file__), "logs")

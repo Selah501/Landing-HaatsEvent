@@ -1567,15 +1567,33 @@
                 const memoLines = [];
                 let doneCnt = 0;
                 let totalCnt = 0;
+                const priUrls = [];
+                const normalUrls = [];
                 chk.phases.forEach(ph => {
+                    if (ph.memo && String(ph.memo).trim()) {
+                        memoLines.push(`[${ph.phase || '단계'}] ${String(ph.memo).trim()}`);
+                    }
+                    const phMedia = Array.isArray(ph.media) ? ph.media : (ph.media ? Object.values(ph.media) : []);
+                    phMedia.forEach(m => {
+                        if (m && m.url) {
+                            if (m.isPrimary) priUrls.push(m.url);
+                            else normalUrls.push(m.url);
+                        }
+                    });
                     (ph.items || []).forEach(it => {
                         if (!it.na) totalCnt++;
                         if (it.done && !it.na) doneCnt++;
                         if (it.memo && it.memo.trim()) memoLines.push(`- ${it.title}: ${it.memo.trim()}`);
                         const mList = Array.isArray(it.media) ? it.media : (it.media ? Object.values(it.media) : []);
-                        mList.forEach(m => { if (m && m.url) chkMediaUrls.push(m.url); });
+                        mList.forEach(m => {
+                            if (m && m.url) {
+                                if (m.isPrimary) priUrls.push(m.url);
+                                else normalUrls.push(m.url);
+                            }
+                        });
                     });
                 });
+                chkMediaUrls = priUrls.concat(normalUrls);
                 if (!defaultNotes) {
                     const headerLine = `[체크리스트 연동] ${doneCnt}/${totalCnt} 완료${chk.completeTime ? ` (완료: ${chk.completeTime})` : ''}`;
                     defaultNotes = memoLines.length > 0 ? `${headerLine}\n${memoLines.join('\n')}` : headerLine;

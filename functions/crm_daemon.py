@@ -115,6 +115,8 @@ def run_local_diagnosis():
         today_processed = 0
 
         for wd in WATCH_DIRS:
+            if not os.path.exists(wd):
+                continue
             is_sync_dir = os.path.normcase(os.path.abspath(wd)) == os.path.normcase(os.path.abspath(SYNC_WATCH_DIR))
             for f in os.listdir(wd):
                 fp = os.path.join(wd, f)
@@ -230,6 +232,8 @@ def scan_directory(first_run=False):
     current_time = time.time()
     
     for watch_dir in WATCH_DIRS:
+        if not os.path.exists(watch_dir):
+            continue
         is_sync_dir = os.path.normcase(os.path.abspath(watch_dir)) == os.path.normcase(os.path.abspath(SYNC_WATCH_DIR))
         for filename in os.listdir(watch_dir):
             filepath = os.path.join(watch_dir, filename)

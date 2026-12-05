@@ -4,49 +4,65 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>전업용 시공 체크리스트 - 하츠 충남대리점</title>
-    <link rel="stylesheet" href="./style.css">
     <script src="./auth.js"></script>
+    <!-- 구형 태블릿 호환용 Firebase v8 Compat SDK (네트워크 지연 시에도 UI 차단 없음) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js" defer></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js" defer></script>
     <style>
         :root {
             --bg-main: #f1f5f9;
             --bg-card: #ffffff;
-            --border-color: #e2e8f0;
+            --border-color: #cbd5e1;
             --text-main: #0f172a;
             --text-sub: #64748b;
-            --lime: #0f766e;
             --accent: #0d9488;
+            --accent-dark: #0f766e;
             --blue: #2563eb;
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-        body {
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            display: block !important;
             background-color: var(--bg-main);
             color: var(--text-main);
             font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-            margin: 0;
-            padding: 0 0 24px 0;
         }
-        body:not(.mode-simple) {
-            padding-bottom: 100px;
+        body { padding-bottom: 36px; }
+        body:not(.mode-simple) { padding-bottom: 100px; }
+
+        /* 에러 진단 배너 (구형 기기 디버그용) */
+        #error-banner {
+            display: none;
+            background: #fef2f2;
+            color: #991b1b;
+            border-bottom: 2px solid #ef4444;
+            padding: 8px 14px;
+            font-size: 13px;
+            font-weight: 700;
         }
 
-        /* 스크롤 고정(Sticky) 헤더 */
+        /* 스크롤 고정(Sticky) 헤더 — 전체 폭 100% */
         .sticky-head {
             position: sticky;
             top: 0;
             z-index: 800;
-            background: rgba(255, 255, 255, 0.97);
-            backdrop-filter: blur(8px);
+            width: 100%;
+            background: #ffffff;
             border-bottom: 2px solid var(--accent);
             padding: 10px 14px;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
         }
         .sticky-inner {
-            max-width: 900px;
+            max-width: 1100px;
             margin: 0 auto;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 8px;
+            flex-wrap: wrap;
         }
         .sticky-title {
             font-size: 16px;
@@ -60,18 +76,18 @@
         }
         .sticky-controls { display: flex; gap: 6px; align-items: center; }
         .mode-toggle-btn {
-            min-height: 40px;
+            min-height: 42px;
             padding: 6px 12px;
             border-radius: 8px;
-            border: 1px solid #0d9488;
+            border: 1px solid var(--accent);
             background: #f0fdfa;
-            color: #0f766e;
+            color: var(--accent-dark);
             font-size: 13px;
             font-weight: 800;
             cursor: pointer;
         }
         .sync-pill {
-            min-height: 40px;
+            min-height: 42px;
             padding: 6px 12px;
             border-radius: 8px;
             border: none;
@@ -82,43 +98,31 @@
             cursor: pointer;
         }
         .sync-pill.synced { background: #e2e8f0; color: #475569; }
-        body.mode-simple .sync-pill { display: none; }
 
-        .container { max-width: 900px; margin: 0 auto; padding: 10px 12px; }
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 12px 14px;
+        }
 
-        /* 심플모드에서 감추는 영역들 */
+        /* 심플모드에서 감추는 영역들 (체크 + 단계별 촬영/메모는 항상 표시!) */
         body.mode-simple .top-panel,
-        body.mode-simple .phase-header,
         body.mode-simple .add-item-bar,
+        body.mode-simple .na-btn,
         body.mode-simple .closing-card,
         body.mode-simple .bottom-bar,
         body.mode-simple #unified-header {
             display: none !important;
         }
-        body.mode-simple .phase-block {
-            border-radius: 0;
-            border: none;
-            border-bottom: 4px solid #cbd5e1;
-            margin-bottom: 0;
-            box-shadow: none;
-        }
-        body.mode-simple .phase-block:first-child {
-            border-top-left-radius: 12px;
-            border-top-right-radius: 12px;
-        }
-        body.mode-simple .phase-block:last-child {
-            border-bottom: none;
-            border-bottom-left-radius: 12px;
-            border-bottom-right-radius: 12px;
-        }
 
-        /* 현장 선택 & 로컬 저장 상태 카드 (상세모드 전용) */
+        /* 현장 선택 & 로컬 저장 상태 카드 (상세모드) */
         .top-panel {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 12px;
             padding: 12px 14px;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
         }
         .selector-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
         .selector-row input[type="date"],
@@ -149,45 +153,44 @@
             justify-content: space-between;
             align-items: center;
             flex-wrap: wrap;
-            gap: 6px;
-            font-size: 12px;
+            gap: 8px;
+            font-size: 13px;
             color: #475569;
             background: #f1f5f9;
             padding: 8px 10px;
             border-radius: 8px;
         }
 
-        /* 체크리스트 카드 */
+        /* 단계별 카드 */
         .phase-block {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
             border-radius: 12px;
-            margin-bottom: 12px;
+            margin-bottom: 14px;
             overflow: hidden;
             box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
         }
         .phase-header {
-            background: #f8fafc;
-            padding: 10px 14px;
+            background: #eef2ff;
+            padding: 11px 14px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid var(--border-color);
+            border-bottom: 1px solid #c7d2fe;
         }
-        .phase-title { font-size: 15px; font-weight: 800; color: #1e40af; }
-        .phase-count { font-size: 13px; color: #0f766e; font-weight: 700; }
+        .phase-title { font-size: 16px; font-weight: 800; color: #1e3a8a; }
+        .phase-count { font-size: 14px; color: var(--accent-dark); font-weight: 800; }
 
+        /* 세부 체크 항목 (터치 체크 전용으로 깔끔하게) */
         .check-item {
-            padding: 11px 12px;
+            padding: 11px 14px;
             border-bottom: 1px solid #e2e8f0;
             background: #ffffff;
-            transition: background 0.15s;
         }
-        .check-item:last-child { border-bottom: none; }
         .check-item.is-done { background: #f0fdfa; }
-        .check-item.is-na { opacity: 0.48; }
+        .check-item.is-na { opacity: 0.45; }
 
-        .item-row { display: flex; align-items: center; gap: 10px; }
+        .item-row { display: flex; align-items: center; gap: 12px; }
         .check-btn {
             flex-shrink: 0;
             width: 44px;
@@ -214,118 +217,157 @@
             line-height: 1.38;
             color: #0f172a;
         }
-        .check-item.is-done .item-title { color: #0f766e; }
+        .check-item.is-done .item-title { color: var(--accent-dark); }
 
-        body.mode-simple .item-hint { display: none; }
-        body.mode-simple .item-actions { display: none; }
-        body.mode-simple .check-item.tools-open .item-actions { display: flex; }
-        body.mode-simple .check-item.tools-open .item-hint { display: block; }
-
-        .item-hint { font-size: 13px; color: var(--text-sub); margin-top: 3px; }
-        .item-inline-badges { display: inline-flex; gap: 5px; margin-left: 6px; vertical-align: middle; }
         .mini-badge {
+            display: inline-block;
             font-size: 11px;
             padding: 2px 6px;
             border-radius: 6px;
-            background: #f1f5f9;
-            color: #0f766e;
-            border: 1px solid #cbd5e1;
+            background: #e2e8f0;
+            color: #334155;
+            margin-left: 6px;
+            vertical-align: middle;
         }
-
-        .more-btn {
+        .na-btn {
             flex-shrink: 0;
-            min-width: 44px;
-            height: 44px;
+            min-height: 36px;
+            padding: 4px 10px;
             border-radius: 8px;
             border: 1px solid #cbd5e1;
             background: #f8fafc;
-            color: #475569;
-            font-size: 16px;
-            font-weight: 800;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 700;
             cursor: pointer;
         }
-        .more-btn.has-data {
-            border-color: #0d9488;
-            background: #ccfbf1;
-            color: #0f766e;
-        }
 
-        .item-actions {
+        /* 단계별 통합 촬영 · 영상 · 메모 바 */
+        .phase-tools {
+            background: #f8fafc;
+            padding: 10px 14px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .phase-actions {
             display: flex;
             gap: 8px;
             flex-wrap: wrap;
-            margin-top: 10px;
-            padding-left: 54px;
+            align-items: center;
         }
         .act-btn {
-            min-height: 42px;
-            padding: 6px 12px;
+            min-height: 44px;
+            padding: 7px 14px;
             border-radius: 8px;
             border: 1px solid #cbd5e1;
             background: #ffffff;
             color: #334155;
             font-size: 14px;
-            font-weight: 700;
+            font-weight: 800;
             cursor: pointer;
         }
         .act-btn.photo { border-color: #2563eb; color: #1d4ed8; background: #eff6ff; }
+        .act-btn.album { border-color: #0284c7; color: #0369a1; background: #f0f9ff; }
         .act-btn.video { border-color: #db2777; color: #be185d; background: #fdf2f8; }
         .act-btn.memo { border-color: #d97706; color: #b45309; background: #fffbeb; }
 
-        .memo-box { margin-top: 8px; padding-left: 54px; display: none; }
+        .memo-box { margin-top: 10px; display: none; }
         .memo-box.open { display: block; }
-        .memo-input-row { display: flex; gap: 6px; align-items: stretch; }
+        .memo-input-row { display: flex; gap: 8px; align-items: stretch; }
         .memo-box textarea {
             flex: 1;
             background: #ffffff;
             color: #0f172a;
             border: 1px solid #f59e0b;
             border-radius: 8px;
-            padding: 8px 10px;
-            font-size: 14px;
+            padding: 10px 12px;
+            font-size: 15px;
         }
         .voice-memo-btn {
             flex-shrink: 0;
-            min-width: 66px;
+            min-width: 74px;
             border-radius: 8px;
             border: 1px solid #dc2626;
             background: #fef2f2;
             color: #dc2626;
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 800;
             cursor: pointer;
-            padding: 0 10px;
+            padding: 0 12px;
         }
-        .voice-memo-btn.listening {
-            background: #dc2626;
-            color: #ffffff;
-        }
+        .voice-memo-btn.listening { background: #dc2626; color: #ffffff; }
 
-        .media-strip { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 2px 54px; }
+        .media-strip {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 10px 0 4px 0;
+        }
         .media-thumb {
             position: relative;
-            width: 72px;
-            height: 72px;
+            width: 96px;
+            height: 96px;
             flex-shrink: 0;
-            border-radius: 8px;
+            border-radius: 10px;
             overflow: hidden;
-            border: 1px solid #cbd5e1;
+            border: 2px solid #cbd5e1;
             background: #000;
         }
-        .media-thumb img, .media-thumb video { width: 100%; height: 100%; object-fit: cover; }
+        .media-thumb.is-primary {
+            border-color: #f59e0b;
+            box-shadow: 0 0 0 2px #fde68a;
+        }
+        .media-thumb img, .media-thumb video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
         .media-del {
-            position: absolute; top: 2px; right: 2px; width: 22px; height: 22px;
-            border-radius: 50%; background: rgba(239, 68, 68, 0.92); color: #fff; border: none; font-weight: bold; cursor: pointer;
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.92);
+            color: #fff;
+            border: none;
+            font-weight: bold;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .media-star {
+            position: absolute;
+            bottom: 3px;
+            right: 3px;
+            padding: 2px 6px;
+            border-radius: 6px;
+            background: rgba(15, 23, 42, 0.78);
+            color: #e2e8f0;
+            border: 1px solid rgba(255,255,255,0.3);
+            font-size: 11px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .media-star.active {
+            background: #f59e0b;
+            color: #0f172a;
+            border-color: #fef3c7;
         }
         .media-tag {
-            position: absolute; bottom: 2px; left: 2px; font-size: 10px;
-            background: rgba(0,0,0,0.75); color: #fff; padding: 1px 4px; border-radius: 4px;
+            position: absolute;
+            bottom: 3px;
+            left: 3px;
+            font-size: 11px;
+            background: rgba(0, 0, 0, 0.75);
+            color: #fff;
+            padding: 2px 5px;
+            border-radius: 4px;
         }
 
         .add-item-bar {
-            padding: 8px 12px;
-            background: #f8fafc;
-            border-top: 1px solid var(--border-color);
+            padding: 8px 14px;
+            background: #f1f5f9;
+            border-top: 1px solid #e2e8f0;
             display: flex;
             gap: 8px;
         }
@@ -339,6 +381,34 @@
             font-size: 14px;
         }
 
+        /* 연속 촬영 플로팅 버튼 */
+        .quick-more-bar {
+            display: none;
+            position: fixed;
+            bottom: 72px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 950;
+            background: #1e293b;
+            color: #ffffff;
+            padding: 8px 12px;
+            border-radius: 999px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+            align-items: center;
+            gap: 10px;
+        }
+        body.mode-simple .quick-more-bar { bottom: 18px; }
+        .quick-more-btn {
+            background: #3b82f6;
+            color: #ffffff;
+            border: none;
+            border-radius: 999px;
+            padding: 10px 16px;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
         /* 결제 & 완료시간 (상세모드) */
         .closing-card {
             background: var(--bg-card);
@@ -347,7 +417,7 @@
             padding: 14px;
             margin-bottom: 16px;
         }
-        .closing-title { font-size: 17px; font-weight: 800; color: #0f766e; margin-bottom: 10px; }
+        .closing-title { font-size: 17px; font-weight: 800; color: var(--accent-dark); margin-bottom: 10px; }
         .pay-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin-bottom: 12px; }
         .pay-opt {
             min-height: 46px;
@@ -384,7 +454,7 @@
         .bottom-bar {
             position: fixed;
             bottom: 0; left: 0; right: 0;
-            background: rgba(255, 255, 255, 0.97);
+            background: #ffffff;
             border-top: 1px solid #cbd5e1;
             padding: 10px 12px;
             display: flex;
@@ -413,12 +483,13 @@
         }
         .snap-modal-inner {
             background: #ffffff; border: 1px solid #cbd5e1; border-radius: 14px;
-            max-width: 520px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 16px; color: #0f172a;
+            max-width: 560px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 16px; color: #0f172a;
         }
         .snap-preview-img { width: 100%; border-radius: 8px; border: 1px solid #cbd5e1; margin: 10px 0; }
     </style>
 </head>
 <body class="mode-simple">
+    <div id="error-banner"></div>
     <div id="upload-toast" class="upload-toast">⏳ 처리 중...</div>
 
     <!-- 스크롤 고정 상단 바 -->
@@ -433,272 +504,352 @@
     </div>
 
     <div class="container">
-        <!-- 현장 선택 & 로컬 상태 -->
+        <!-- 현장 선택 & 로컬 상태 (상세모드) -->
         <div class="top-panel">
             <div class="selector-row">
                 <input type="date" id="chk-date" onchange="loadDayReservations()">
                 <select id="chk-res-select" onchange="selectReservation(this.value)">
                     <option value="">-- 오늘 작업을 선택하세요 --</option>
                 </select>
-                <button type="button" class="act-btn" style="border-color:#f59e0b; color:#fbbf24; font-weight:800;" onclick="createTestReservation()">🧪 테스트 연습</button>
-                <button type="button" class="act-btn" style="border-color:#ef4444; color:#fca5a5; font-size:13px;" onclick="cleanupTestReservations()">🧹 테스트 삭제</button>
+                <button type="button" class="act-btn" style="border-color:#f59e0b; color:#b45309; font-weight:800;" onclick="createTestReservation()">🧪 테스트 연습</button>
+                <button type="button" class="act-btn" style="border-color:#ef4444; color:#dc2626; font-size:13px;" onclick="cleanupTestReservations()">🧹 테스트 삭제</button>
             </div>
             <input type="text" id="chk-title" class="title-input" placeholder="체크리스트 제목" oninput="saveLocalState()">
             <div class="local-status-bar">
                 <span id="progress-label">진행: 0 / 0 (0%)</span>
                 <span id="local-media-info">태블릿 임시보관: 사진 0장 · 영상 0개 (0 MB)</span>
-                <button type="button" class="act-btn" style="min-height:30px; padding:3px 8px; font-size:12px;" onclick="clearSyncedLocalMedia()">🗑️ 전송완료 비우기</button>
-                <span id="save-status" style="color:#5eead4;">로컬 자동저장</span>
+                <button type="button" class="act-btn" style="min-height:32px; padding:4px 10px; font-size:12px;" onclick="clearSyncedLocalMedia()">🗑️ 전송완료 비우기</button>
+                <span id="save-status" style="color:#0f766e; font-weight:700;">로컬 자동저장</span>
             </div>
         </div>
 
         <!-- 체크리스트 목록 -->
         <div id="checklist-container"></div>
 
-        <!-- 결제 · 수금 & 완료시간 -->
+        <!-- 결제 · 수금 & 완료시간 (상세모드) -->
         <div class="closing-card">
             <div class="closing-title">💰 결제 · 수금 및 작업 완료 기록</div>
             <div class="field-row">
                 <label>수금 금액(원)</label>
                 <input type="number" id="chk-pay-amount" placeholder="예: 560000" oninput="saveLocalState()">
-                <span id="amount-hint" style="font-size:13px; color:#5eead4;"></span>
+                <span id="amount-hint" style="font-size:13px; color:#0f766e; font-weight:700;"></span>
             </div>
-            <div style="margin-bottom:8px; font-size:14px; color:#cbd5e1; font-weight:600;">결제 방법 선택</div>
+            <div style="margin-bottom:8px; font-size:14px; color:#334155; font-weight:700;">결제 방법 선택</div>
             <div class="pay-grid">
                 <button type="button" class="pay-opt" data-method="이체(우리 개인)" onclick="setPayMethod('이체(우리 개인)')">계좌이체</button>
                 <button type="button" class="pay-opt" data-method="신용카드" onclick="setPayMethod('신용카드')">신용카드</button>
                 <button type="button" class="pay-opt" data-method="현금" onclick="setPayMethod('현금')">현금</button>
             </div>
 
-            <!-- 고객 안내용 큰 계좌번호 카드 (대표님 고정 기본값 탑재) -->
             <div id="bank-show-card" class="bank-show-card">
-                <div style="font-size:13px; color:#93c5fd; font-weight:700;">🏦 고객님 입금 계좌 안내</div>
+                <div style="font-size:13px; color:#1d4ed8; font-weight:700;">🏦 고객님 입금 계좌 안내</div>
                 <div id="bank-num-display" class="bank-num-big">1005-004-950949</div>
-                <div id="bank-owner-display" style="font-size:15px; color:#e2e8f0; font-weight:700;">예금주: 오영일(올바른집) · 사업자번호: 755-28-01933</div>
+                <div id="bank-owner-display" style="font-size:15px; color:#0f172a; font-weight:700;">예금주: 오영일(올바른집) · 사업자번호: 755-28-01933</div>
                 <button type="button" class="act-btn" style="margin-top:10px;" onclick="editBankInfo()">✏️ 계좌정보 수정</button>
             </div>
 
-            <div class="field-row" style="margin-top:10px;">
-                <label>⏰ 작업 완료시간</label>
-                <input type="time" id="chk-complete-time" oninput="saveLocalState()">
-                <button type="button" class="act-btn" style="background:#14b8a6; color:#0f172a; border:none; font-weight:800;" onclick="stampCompleteTime()">지금 완료 찍기</button>
+            <div class="field-row">
+                <label>완료 시간</label>
+                <input type="text" id="chk-complete-time" placeholder="예: 16:40" oninput="saveLocalState()">
+                <button type="button" class="act-btn" style="background:#0d9488; color:#ffffff; border:none;" onclick="stampCompleteTime()">⏱️ 지금 시간</button>
             </div>
         </div>
     </div>
 
-    <!-- 하단 고정 액션 바 -->
+    <!-- 연속 촬영 플로팅 바 -->
+    <div id="quick-more-bar" class="quick-more-bar">
+        <span id="quick-more-label" style="font-size:13px; font-weight:700;">방금 저장됨</span>
+        <button type="button" class="quick-more-btn" onclick="triggerQuickMoreCapture()">➕ 1장 더 찍기</button>
+        <button type="button" style="background:transparent; border:none; color:#94a3b8; font-size:16px; cursor:pointer;" onclick="hideQuickMore()">✕</button>
+    </div>
+
+    <!-- 하단 고정 액션 바 (상세모드) -->
     <div class="bottom-bar">
         <button type="button" class="bottom-btn btn-snap" onclick="openSnapshotModal()">💬 고객 완료안내</button>
         <button type="button" class="bottom-btn btn-sync" onclick="syncAllPendingToServer()">☁️ 일괄 서버전송</button>
         <button type="button" class="bottom-btn btn-report" onclick="goToReportModal()">📤 보고서 반영</button>
     </div>
 
-    <input type="file" id="hidden-photo-input" accept="image/*" capture="environment" style="display:none;">
+    <!-- 숨김 파일 입력: 카메라 1장 / 갤러리 다중선택 / 영상 -->
+    <input type="file" id="hidden-photo-cam" accept="image/*" capture="environment" style="display:none;">
+    <input type="file" id="hidden-photo-multi" accept="image/*" multiple style="display:none;">
     <input type="file" id="hidden-video-input" accept="video/*" capture="environment" style="display:none;">
 
-    <!-- 고객 완료안내 (담백한 문자 기본 + 특별한 경우 전/후 사진 선택) -->
+    <!-- 고객 완료안내 모달 -->
     <div id="snap-modal" class="snap-modal">
         <div class="snap-modal-inner">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                <h3 style="margin:0; font-size:18px; color:#c9ff00;">💬 고객 완료 안내 (문자/카톡)</h3>
-                <button type="button" class="act-btn" onclick="closeSnapshotModal()">닫기</button>
+                <strong style="font-size:17px;">💬 고객 완료안내 문자</strong>
+                <button type="button" class="act-btn" style="min-height:36px; padding:4px 10px;" onclick="closeSnapshotModal()">닫기</button>
             </div>
-
-            <div style="margin-bottom:8px; font-size:13px; color:#94a3b8;">내 연락처 (문자에 자동 포함 · 1회 입력 시 저장됨)</div>
-            <input type="text" id="my-phone-input" style="width:100%; background:#0f172a; color:#fff; border:1px solid #475569; border-radius:8px; padding:9px 12px; font-size:15px; margin-bottom:10px;" placeholder="예: 010-0000-0000 (대표님 연락처)" oninput="saveMyPhone(); buildCustomerSmsText();">
-
-            <textarea id="cust-sms-text" rows="5" style="width:100%; background:#0f172a; color:#f8fafc; border:1px solid #14b8a6; border-radius:8px; padding:10px; font-size:14px; line-height:1.5; margin-bottom:10px;"></textarea>
-
-            <div style="display:flex; gap:8px; margin-bottom:12px;">
+            <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                <label style="font-size:13px; color:#475569; min-width:84px; font-weight:700;">내 연락처:</label>
+                <input type="tel" id="my-phone-input" placeholder="예: 010-0000-0000" style="flex:1; background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1; border-radius:8px; padding:8px; font-size:14px;" oninput="saveMyPhone(); buildCustomerSmsText()">
+            </div>
+            <textarea id="cust-sms-text" rows="5" style="width:100%; background:#f8fafc; color:#0f172a; border:1px solid #cbd5e1; border-radius:8px; padding:10px; font-size:14px; line-height:1.5; margin-bottom:10px;"></textarea>
+            <div style="display:flex; gap:8px; margin-bottom:14px;">
                 <button type="button" class="bottom-btn btn-snap" style="min-height:44px;" onclick="copyCustomerSms()">📋 문자 복사</button>
                 <button type="button" class="bottom-btn btn-report" style="min-height:44px;" onclick="openSmsApp()">📱 문자앱 열기</button>
             </div>
 
-            <label style="display:flex; align-items:center; justify-content:space-between; background:#0f172a; padding:10px; border-radius:8px; font-size:14px; cursor:pointer; border:1px solid #334155;">
-                <span>📷 전·후 사진 카드 추가 (특별한 경우만)</span>
-                <input type="checkbox" id="toggle-photo-card" onchange="togglePhotoCardArea()">
-            </label>
-
+            <div style="border-top:1px solid #e2e8f0; padding-top:12px;">
+                <label style="display:flex; align-items:center; gap:8px; font-size:14px; color:#1d4ed8; font-weight:700; cursor:pointer;">
+                    <input type="checkbox" id="toggle-photo-card" onchange="togglePhotoCardArea()">
+                    📸 전·후 사진 카드도 함께 만들기 (⭐ 대표 사진 자동 우선)
+                </label>
+            </div>
             <div id="photo-card-area" style="display:none; margin-top:10px;">
-                <div style="font-size:13px; color:#cbd5e1; margin-bottom:6px;">
-                    전(Before) / 후(After)에 넣을 사진을 터치해 고르세요:
-                    <span id="pick-guide" style="color:#c9ff00; font-weight:700;">[전 사진 선택 중]</span>
+                <div style="font-size:13px; color:#475569; margin-bottom:6px;">
+                    전/후 사진을 터치해 교체할 수 있습니다 <span id="pick-guide" style="color:#0f766e; font-weight:700;">[전 사진 선택 중]</span>
                 </div>
-                <div id="photo-picker-grid" style="display:flex; gap:6px; flex-wrap:wrap; max-height:140px; overflow-y:auto; margin-bottom:8px;"></div>
+                <div id="photo-picker-grid" style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;"></div>
                 <canvas id="snap-canvas" style="display:none;"></canvas>
-                <img id="snap-preview-img" class="snap-preview-img" alt="선택 시 미리보기">
+                <img id="snap-preview-img" class="snap-preview-img" alt="스냅샷 미리보기">
                 <button type="button" class="bottom-btn btn-snap" style="width:100%; max-width:none; min-height:44px;" onclick="downloadSnapshot()">💾 전·후 사진 카드(PNG) 저장</button>
             </div>
         </div>
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-        import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-        import { getStorage, ref as sRef, uploadBytesResumable, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+    <script>
+        // 구형 태블릿 전역 에러 포착 배너
+        window.onerror = function(msg, url, line) {
+            var eb = document.getElementById("error-banner");
+            if (eb) {
+                eb.style.display = "block";
+                eb.textContent = "⚠️ 화면 오류(" + line + "): " + msg;
+            }
+        };
 
-        const firebaseConfig = {
+        var firebaseConfig = {
             databaseURL: "https://flyer-event-page-2026-default-rtdb.firebaseio.com",
             projectId: "flyer-event-page-2026",
             storageBucket: "flyer-event-page-2026.firebasestorage.app"
         };
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
-        const storage = getStorage(app);
+        var db = null;
+        var storage = null;
 
-        const DEFAULT_BANK = {
+        function ensureFirebase() {
+            if (db && storage) return true;
+            if (typeof window.firebase === "undefined") return false;
+            try {
+                if (!window.firebase.apps || window.firebase.apps.length === 0) {
+                    window.firebase.initializeApp(firebaseConfig);
+                }
+                db = window.firebase.database();
+                storage = window.firebase.storage();
+                return true;
+            } catch (e) {
+                console.warn("Firebase init error:", e);
+                return false;
+            }
+        }
+
+        var DEFAULT_BANK = {
             account: "1005-004-950949",
             owner: "예금주: 오영일(올바른집) · 사업자번호: 755-28-01933"
         };
 
-        const SINK_TEMPLATE = [
+        // 2026-12-05 현장 실제 동선 확정 6단계 26개 표준 항목
+        var SINK_TEMPLATE = [
             {
                 phase: "1단계. 현장 도착 및 고객 안내",
                 items: [
-                    { id: "p1_1", title: "정시 도착 및 실내 이동통로 점검", hint: "보양 필요 구간 및 가구·가전 위치 확인" },
-                    { id: "p1_2", title: "작업 안내 및 시작 알림", hint: "소요시간, 소음 발생, 작업 후 양생(24h) 주의사항 설명" }
+                    { id: "p1_1", title: "1-1. 정시 도착 및 실내 이동통로 점검" },
+                    { id: "p1_2", title: "1-2. 작업 안내 및 시작 알림 (소요시간·소음·양생 24h 안내)" },
+                    { id: "p1_3", title: "1-3. 고장이력·관심사항·특기사항 문답" }
                 ]
             },
             {
-                phase: "2단계. 시공 전 정밀 점검",
+                phase: "2단계. 시공 전 점검, 사진 충분히 (Before)",
                 items: [
-                    { id: "p2_1", title: "현재 상태 사진 촬영 충분히", hint: "기존 싱크볼·상판 주변 상태 사전 확보" },
-                    { id: "p2_2", title: "메인밸브 상태 · 부속기기 연결 상태", hint: "앵글밸브, 정수기·음식물처리기·식세기 확인" },
-                    { id: "p2_3", title: "누수 발생여부 · 바닥 하수구 상태", hint: "하부장 누수 흔적 및 하수구 상태 점검" },
-                    { id: "p2_4", title: "볼 깊이 배관 간섭체크 & 사이즈 실측 촬영", hint: "기존 볼 깊이/사이즈 실측 및 배관 간섭 확인" }
+                    { id: "p2_1", title: "2-1. 메인밸브 상태 · 연결 및 부속상태" },
+                    { id: "p2_2", title: "2-2. 가전기기 연결 상태" },
+                    { id: "p2_3", title: "2-3. 누수 흔적 · 바닥 하수구 상태" },
+                    { id: "p2_4", title: "2-4. 볼 깊이 배관 간섭체크 & 사이즈 실측 촬영" }
                 ]
             },
             {
                 phase: "3단계. 제품 검수 및 작업 준비",
                 items: [
-                    { id: "p3_1", title: "제품 박스 오픈 및 새 제품 촬영", hint: "외관 상태 및 구성품 검수" },
-                    { id: "p3_2", title: "철거수거 대비 박스정리 · 공구배열", hint: "폐기물 반출 동선 및 공구 세팅" },
-                    { id: "p3_3", title: "주변 보양 및 하부장 바닥 보호", hint: "잔수·찌꺼기 대비 보양" }
+                    { id: "p3_1", title: "3-1. 제품 박스 오픈 및 새 제품 촬영" },
+                    { id: "p3_2", title: "3-2. 수거 대비 정리 · 공구배치" },
+                    { id: "p3_3", title: "3-3. 주변 보양" }
                 ]
             },
             {
-                phase: "4단계. 기존 철거 및 상판 면 정리",
+                phase: "4단계. 철거 및 가조립 준비",
                 items: [
-                    { id: "p4_1", title: "메인밸브 차단 및 수전·배수통 분리", hint: "잔수 처리하며 안전 분리" },
-                    { id: "p4_2", title: "기존 싱크볼 탈거 및 상판 단면 100% 정리", hint: "잔여 실리콘·곰팡이 제거 및 탈지" },
-                    { id: "p4_3", title: "상판 타공 사이즈 대조 및 수정", hint: "불필요 현장은 해당없음 처리" }
+                    { id: "p4_1", title: "4-1. 메인밸브 차단 및 배수통, 배관 라인 분리" },
+                    { id: "p4_2", title: "4-2. 기존 싱크볼 탈거, 가조립 간섭 체크" }
                 ]
             },
             {
-                phase: "5단계. 새 사각 싱크볼 안착 및 배관 체결",
+                phase: "5단계. 사각 싱크볼 및 부속/배관 체결",
                 items: [
-                    { id: "p5_1", title: "가조립·수평 맞춤 및 바이오 실리콘 본체 고정", hint: "사각볼 수평 확인 및 클램프 체결" },
-                    { id: "p5_2", title: "수전·배수통·트랩·하수구 악취방지 캡 체결", hint: "고무패킹 밀착 확인" },
-                    { id: "p5_3", title: "테두리 실리콘 최종 마감 및 정리", hint: "들뜸 없이 매끄러운 실링 마감" }
+                    { id: "p5_1", title: "5-1. 수전 체결, 가조립 · 안착 위치표시" },
+                    { id: "p5_2", title: "5-2. 바이오 실리콘 도포 후 안착, 위치·틈새 확인" },
+                    { id: "p5_3", title: "5-3. 배수통·트랩·하수구 캡 체결" },
+                    { id: "p5_4", title: "5-4. 하부장 전체 청소 (누수확인 대비)" }
                 ]
             },
             {
                 phase: "6단계. 누수·배수 테스트 및 마무리",
                 items: [
-                    { id: "p6_1", title: "누수점검용 휴지부착 및 배수 테스트", hint: "연결부 마른 휴지 부착 후 만수 배수 확인" },
-                    { id: "p6_2", title: "현장 주변 정리 정돈 및 철거물 수거", hint: "청소 및 기존 볼 반출" },
-                    { id: "p6_3", title: "최종 시공 완료 상태 촬영 (After)", hint: "고객 요약 스냅샷용 대표 사진" },
-                    { id: "p6_4", title: "고객 최종 확인 및 양생 주의사항 안내", hint: "24시간 물 사용 주의 안내 및 결제" }
+                    { id: "p6_1", title: "6-1. 밸브 열고 누수확인, 물흘림 누수확인" },
+                    { id: "p6_2", title: "6-2. 담수 테스트 2회 반복" },
+                    { id: "p6_3", title: "6-3. 연결가전 정상작동확인(정수기 등)" },
+                    { id: "p6_4", title: "6-4. 실리콘 정리 (굳기 전)" },
+                    { id: "p6_5", title: "6-5. 담수 테스트 1회" },
+                    { id: "p6_6", title: "6-6. 누수 점검용 휴지부착" },
+                    { id: "p6_7", title: "6-7. 상판 마감 상태 최종확인" },
+                    { id: "p6_8", title: "6-8. 주변 정리 및 철거폐기물 박싱" },
+                    { id: "p6_9", title: "6-9. 최종 시공 완료 상태 촬영 (After)" },
+                    { id: "p6_10", title: "6-10. 고객 확인 및 양생 주의사항 안내" }
                 ]
             }
         ];
 
-        // --- IndexedDB (로컬 사진/영상 임시 저장소: 핫스팟 데이터 0 사용) ---
-        const IDB_NAME = "haatz_checklist_media_v1";
-        const STORE_NAME = "media_blobs";
+        // --- IndexedDB (기존 스토어 이름 유지 -> 미전송 데이터 100% 보존) ---
+        var IDB_NAME = "haatz_checklist_media_v1";
+        var STORE_NAME = "media_blobs";
 
         function openMediaDB() {
-            return new Promise((resolve, reject) => {
-                const req = indexedDB.open(IDB_NAME, 1);
-                req.onupgradeneeded = () => {
-                    const idb = req.result;
+            return new Promise(function(resolve, reject) {
+                var req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = function() {
+                    var idb = req.result;
                     if (!idb.objectStoreNames.contains(STORE_NAME)) {
                         idb.createObjectStore(STORE_NAME, { keyPath: "id" });
                     }
                 };
-                req.onsuccess = () => resolve(req.result);
-                req.onerror = () => reject(req.error);
+                req.onsuccess = function() { resolve(req.result); };
+                req.onerror = function() { reject(req.error); };
             });
         }
 
-        async function putMediaBlob(record) {
-            const idb = await openMediaDB();
-            return new Promise((resolve, reject) => {
-                const tx = idb.transaction(STORE_NAME, "readwrite");
-                tx.objectStore(STORE_NAME).put(record);
-                tx.oncomplete = () => resolve();
-                tx.onerror = () => reject(tx.error);
+        function putMediaBlob(record) {
+            return openMediaDB().then(function(idb) {
+                return new Promise(function(resolve, reject) {
+                    var tx = idb.transaction(STORE_NAME, "readwrite");
+                    tx.objectStore(STORE_NAME).put(record);
+                    tx.oncomplete = function() { resolve(); };
+                    tx.onerror = function() { reject(tx.error); };
+                });
             });
         }
 
-        async function getMediaBlob(id) {
-            const idb = await openMediaDB();
-            return new Promise((resolve) => {
-                const tx = idb.transaction(STORE_NAME, "readonly");
-                const req = tx.objectStore(STORE_NAME).get(id);
-                req.onsuccess = () => resolve(req.result || null);
-                req.onerror = () => resolve(null);
-            });
+        function getMediaBlob(id) {
+            return openMediaDB().then(function(idb) {
+                return new Promise(function(resolve) {
+                    var tx = idb.transaction(STORE_NAME, "readonly");
+                    var req = tx.objectStore(STORE_NAME).get(id);
+                    req.onsuccess = function() { resolve(req.result || null); };
+                    req.onerror = function() { resolve(null); };
+                });
+            }).catch(function() { return null; });
         }
 
-        async function deleteMediaBlob(id) {
-            const idb = await openMediaDB();
-            return new Promise((resolve) => {
-                const tx = idb.transaction(STORE_NAME, "readwrite");
-                tx.objectStore(STORE_NAME).delete(id);
-                tx.oncomplete = () => resolve();
-                tx.onerror = () => resolve();
-            });
+        function deleteMediaBlob(id) {
+            return openMediaDB().then(function(idb) {
+                return new Promise(function(resolve) {
+                    var tx = idb.transaction(STORE_NAME, "readwrite");
+                    tx.objectStore(STORE_NAME).delete(id);
+                    tx.oncomplete = function() { resolve(); };
+                    tx.onerror = function() { resolve(); };
+                });
+            }).catch(function() {});
         }
 
-        async function getAllMediaBlobs() {
-            const idb = await openMediaDB();
-            return new Promise((resolve) => {
-                const tx = idb.transaction(STORE_NAME, "readonly");
-                const req = tx.objectStore(STORE_NAME).getAll();
-                req.onsuccess = () => resolve(req.result || []);
-                req.onerror = () => resolve([]);
-            });
+        function getAllMediaBlobs() {
+            return openMediaDB().then(function(idb) {
+                return new Promise(function(resolve) {
+                    var tx = idb.transaction(STORE_NAME, "readonly");
+                    var req = tx.objectStore(STORE_NAME).getAll();
+                    req.onsuccess = function() { resolve(req.result || []); };
+                    req.onerror = function() { resolve([]); };
+                });
+            }).catch(function() { return []; });
         }
 
-        // --- 상태 관리 ---
-        const LOCAL_QUEUE_KEY = "haatz_checklist_local_drafts_v1";
-        let dayTasks = [];
-        let activeTask = null;
-        let currentKey = "";
-        let state = { title: "", phases: [], payAmount: "", payMethod: "이체(우리 개인)", completeTime: "", dirty: false };
-        let pendingUploadTarget = null;
-        let blobUrlCache = {};
+        // --- 상태 관리 (기존 키 유지) ---
+        var LOCAL_QUEUE_KEY = "haatz_checklist_local_drafts_v1";
+        var dayTasks = [];
+        var activeTask = null;
+        var currentKey = "";
+        var state = { title: "", phases: [], payAmount: "", payMethod: "이체(우리 개인)", completeTime: "", dirty: false };
+        var pendingUploadTarget = null;
+        var lastCaptureTarget = null;
+        var quickMoreTimer = null;
+        var blobUrlCache = {};
 
         function getAllLocalDrafts() {
             try { return JSON.parse(localStorage.getItem(LOCAL_QUEUE_KEY) || "{}"); }
-            catch { return {}; }
+            catch (e) { return {}; }
         }
         function setAllLocalDrafts(obj) {
             localStorage.setItem(LOCAL_QUEUE_KEY, JSON.stringify(obj));
         }
 
+        function pad2(n) { return (n < 10 ? "0" : "") + n; }
         function getTodayKST() {
-            const now = new Date();
-            return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().split("T")[0];
+            var now = new Date();
+            var local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+            return local.toISOString().split("T")[0];
         }
         function nowHHMM() {
-            const d = new Date();
-            return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+            var d = new Date();
+            return pad2(d.getHours()) + ":" + pad2(d.getMinutes());
         }
         function cloneTemplate() {
-            return SINK_TEMPLATE.map(ph => ({
-                phase: ph.phase,
-                items: ph.items.map(it => ({
-                    id: it.id, title: it.title, hint: it.hint,
-                    done: false, na: false, doneAt: "", memo: "", media: []
-                }))
-            }));
+            return SINK_TEMPLATE.map(function(ph) {
+                return {
+                    phase: ph.phase,
+                    memo: "",
+                    media: [],
+                    items: ph.items.map(function(it) {
+                        return { id: it.id, title: it.title, done: false, na: false, doneAt: "" };
+                    })
+                };
+            });
         }
+
+        // 구버전(항목별 media/memo) 데이터 -> 단계별(phase media/memo) 자동 병합 호환
+        function normalizePhases(rawPhases) {
+            return (rawPhases || []).map(function(ph) {
+                var phMedia = Array.isArray(ph.media) ? ph.media.slice() : (ph.media ? Object.values(ph.media) : []);
+                var phMemos = [];
+                if (ph.memo && String(ph.memo).trim()) phMemos.push(String(ph.memo).trim());
+
+                var cleanItems = (ph.items || []).map(function(it) {
+                    if (it.memo && String(it.memo).trim()) {
+                        phMemos.push("[" + it.title + "] " + String(it.memo).trim());
+                    }
+                    var itMedia = Array.isArray(it.media) ? it.media : (it.media ? Object.values(it.media) : []);
+                    itMedia.forEach(function(m) {
+                        if (m) phMedia.push(m);
+                    });
+                    return {
+                        id: it.id,
+                        title: it.title,
+                        done: Boolean(it.done),
+                        na: Boolean(it.na),
+                        doneAt: it.doneAt || ""
+                    };
+                });
+
+                return {
+                    phase: ph.phase,
+                    memo: phMemos.join("\n"),
+                    media: phMedia,
+                    items: cleanItems
+                };
+            });
+        }
+
         function parsePriceFromItemName(itemText) {
-            const m = String(itemText || "").trim().match(/(\d{1,4})\s*$/);
+            var m = String(itemText || "").trim().match(/(\d{1,4})\s*$/);
             if (!m) return "";
-            const num = parseInt(m[1], 10);
+            var num = parseInt(m[1], 10);
             if (isNaN(num) || num <= 0) return "";
             return num < 1000 ? String(num * 10000) : String(num);
         }
@@ -707,99 +858,107 @@
         }
         function calcEndTime(times) {
             if (!times || !times.length) return "";
-            const [h, m] = times[times.length - 1].split(":").map(Number);
-            const total = h * 60 + m + 30;
-            return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+            var parts = times[times.length - 1].split(":");
+            var h = parseInt(parts[0], 10) || 0;
+            var m = parseInt(parts[1], 10) || 0;
+            var total = h * 60 + m + 30;
+            return pad2(Math.floor(total / 60)) + ":" + pad2(total % 60);
         }
         function buildShortStickyTitle(task) {
             if (!task) return "체크리스트 (현장 선택)";
-            const apt = ((task.data && task.data.customerInfo && task.data.customerInfo.apt) || "현장").trim();
-            return `${apt} 체크리스트`;
+            var apt = ((task.data && task.data.customerInfo && task.data.customerInfo.apt) || "현장").trim();
+            return apt + " 체크리스트";
         }
         function buildDefaultTitle(dateStr, task) {
-            const cInfo = (task.data && task.data.customerInfo) ? task.data.customerInfo : {};
-            const apt = (cInfo.apt || "현장").trim();
-            const items = Array.isArray(task.data.items) ? task.data.items.join(", ") : (task.data.items || "사각 씽크볼");
-            const cleanItem = stripTrailingPrice(items) || "사각 씽크볼";
-            const parts = dateStr.split("-");
-            const dFmt = parts.length === 3 ? `${parts[0].slice(2)}년 ${parts[1]}월 ${parts[2]}일` : dateStr;
-            return `체크리스트 ${apt} ${cleanItem} 1대 교체 · ${dFmt} ${task.times[0] || ""} ~ ${calcEndTime(task.times)}`;
+            var cInfo = (task.data && task.data.customerInfo) ? task.data.customerInfo : {};
+            var apt = (cInfo.apt || "현장").trim();
+            var items = Array.isArray(task.data.items) ? task.data.items.join(", ") : (task.data.items || "사각 씽크볼");
+            var cleanItem = stripTrailingPrice(items) || "사각 씽크볼";
+            var parts = dateStr.split("-");
+            var dFmt = parts.length === 3 ? (parts[0].slice(2) + "년 " + parts[1] + "월 " + parts[2] + "일") : dateStr;
+            return "체크리스트 " + apt + " " + cleanItem + " 1대 교체 · " + dFmt + " " + (task.times[0] || "") + " ~ " + calcEndTime(task.times);
         }
 
-        window.toggleViewMode = function() {
-            const isSimple = document.body.classList.toggle("mode-simple");
+        function toggleViewMode() {
+            var isSimple = document.body.classList.toggle("mode-simple");
             document.getElementById("btn-mode-toggle").textContent = isSimple ? "📷 상세모드로" : "⚡ 심플모드로";
-        };
+        }
 
-        window.loadDayReservations = async function() {
-            const dateStr = document.getElementById("chk-date").value;
-            const selectEl = document.getElementById("chk-res-select");
-            selectEl.innerHTML = `<option value="">-- 불러오는 중... --</option>`;
+        function loadDayReservations() {
+            var dateStr = document.getElementById("chk-date").value;
+            var selectEl = document.getElementById("chk-res-select");
+
+            if (!ensureFirebase()) {
+                selectEl.innerHTML = '<option value="">오프라인 모드 (로컬 작업 가능)</option>';
+                selectReservation("");
+                return;
+            }
+
+            selectEl.innerHTML = '<option value="">-- 불러오는 중... --</option>';
             dayTasks = [];
-            try {
-                const snap = await get(ref(db, `reservations/${dateStr}`));
-                const dayData = snap.val() || {};
-                const map = new Map();
-                Object.keys(dayData).forEach(time => {
-                    const slot = dayData[time];
+            db.ref("reservations/" + dateStr).once("value").then(function(snap) {
+                var dayData = snap.val() || {};
+                var map = {};
+                Object.keys(dayData).forEach(function(time) {
+                    var slot = dayData[time];
                     if (!slot || slot.status === "cancelled") return;
                     if (slot.status === "blocked" && !slot.customerInfo && !slot.memo) return;
-                    const rId = slot.reservationId || time;
-                    if (!map.has(rId)) map.set(rId, { rId, times: [time], data: slot });
-                    else map.get(rId).times.push(time);
+                    var rId = slot.reservationId || time;
+                    if (!map[rId]) map[rId] = { rId: rId, times: [time], data: slot };
+                    else map[rId].times.push(time);
                 });
-                dayTasks = Array.from(map.values()).sort((a, b) => a.times[0].localeCompare(b.times[0]));
-                selectEl.innerHTML = `<option value="">-- 작업 대상 선택 (${dayTasks.length}건) --</option>`;
-                dayTasks.forEach(t => {
-                    const cInfo = t.data.customerInfo || {};
-                    const items = Array.isArray(t.data.items) ? t.data.items.join(", ") : (t.data.items || "");
-                    const opt = document.createElement("option");
+                dayTasks = Object.keys(map).map(function(k) { return map[k]; })
+                    .sort(function(a, b) { return a.times[0].localeCompare(b.times[0]); });
+
+                selectEl.innerHTML = '<option value="">-- 작업 대상 선택 (' + dayTasks.length + '건) --</option>';
+                dayTasks.forEach(function(t) {
+                    var cInfo = t.data.customerInfo || {};
+                    var items = Array.isArray(t.data.items) ? t.data.items.join(", ") : (t.data.items || "");
+                    var opt = document.createElement("option");
                     opt.value = t.rId;
-                    opt.textContent = `${t.times[0]}~${calcEndTime(t.times)} | ${cInfo.apt || "미지정"} | ${items}`;
+                    opt.textContent = t.times[0] + "~" + calcEndTime(t.times) + " | " + (cInfo.apt || "미지정") + " | " + items;
                     selectEl.appendChild(opt);
                 });
 
-                const params = new URLSearchParams(window.location.search);
-                const paramRid = params.get("rid");
-                if (paramRid && dayTasks.some(t => t.rId === paramRid)) {
+                var params = new URLSearchParams(window.location.search);
+                var paramRid = params.get("rid");
+                if (paramRid && dayTasks.some(function(t) { return t.rId === paramRid; })) {
                     selectEl.value = paramRid;
-                    await window.selectReservation(paramRid);
+                    selectReservation(paramRid);
                 } else if (dayTasks.length === 1) {
                     selectEl.value = dayTasks[0].rId;
-                    await window.selectReservation(dayTasks[0].rId);
+                    selectReservation(dayTasks[0].rId);
                 } else {
-                    await window.selectReservation("");
+                    selectReservation("");
                 }
-            } catch (err) {
+            }).catch(function(err) {
                 console.error(err);
-                selectEl.innerHTML = `<option value="">오프라인/조회 오류</option>`;
+                selectEl.innerHTML = '<option value="">오프라인/조회 오류 (로컬 작업 가능)</option>';
+                selectReservation("");
+            });
+        }
+
+        function selectReservation(rId) {
+            var dateStr = document.getElementById("chk-date").value;
+            var task = null;
+            for (var i = 0; i < dayTasks.length; i++) {
+                if (dayTasks[i].rId === rId) { task = dayTasks[i]; break; }
             }
-        };
-
-        window.selectReservation = async function(rId) {
-            const dateStr = document.getElementById("chk-date").value;
-            const task = dayTasks.find(t => t.rId === rId) || null;
             activeTask = task;
-            currentKey = `${dateStr}__${rId || "standalone"}`;
+            currentKey = dateStr + "__" + (rId || "standalone");
 
-            const drafts = getAllLocalDrafts();
-            const localDraft = drafts[currentKey] || null;
-            const serverSaved = task && task.data ? task.data.checklist : null;
-            const source = localDraft || serverSaved;
+            var drafts = getAllLocalDrafts();
+            var localDraft = drafts[currentKey] || null;
+            var serverSaved = (task && task.data) ? task.data.checklist : null;
+            var source = localDraft || serverSaved;
 
-            const itemsRaw = task ? (Array.isArray(task.data.items) ? task.data.items.join(", ") : (task.data.items || "")) : "";
-            const autoPrice = parsePriceFromItemName(itemsRaw);
+            var itemsRaw = task ? (Array.isArray(task.data.items) ? task.data.items.join(", ") : (task.data.items || "")) : "";
+            var autoPrice = parsePriceFromItemName(itemsRaw);
 
             if (source && Array.isArray(source.phases) && source.phases.length > 0) {
                 state = {
-                    title: source.title || (task ? buildDefaultTitle(dateStr, task) : `체크리스트 · ${dateStr}`),
-                    phases: source.phases.map(ph => ({
-                        phase: ph.phase,
-                        items: (ph.items || []).map(it => ({
-                            ...it,
-                            media: Array.isArray(it.media) ? it.media : (it.media ? Object.values(it.media) : [])
-                        }))
-                    })),
+                    title: source.title || (task ? buildDefaultTitle(dateStr, task) : ("체크리스트 · " + dateStr)),
+                    phases: normalizePhases(source.phases),
                     payAmount: source.payAmount !== undefined ? source.payAmount : autoPrice,
                     payMethod: source.payMethod || "이체(우리 개인)",
                     completeTime: source.completeTime || "",
@@ -810,7 +969,7 @@
                 };
             } else {
                 state = {
-                    title: task ? buildDefaultTitle(dateStr, task) : `체크리스트 사각 씽크볼 1대 교체 · ${dateStr}`,
+                    title: task ? buildDefaultTitle(dateStr, task) : ("체크리스트 사각 씽크볼 1대 교체 · " + dateStr),
                     phases: cloneTemplate(),
                     payAmount: autoPrice,
                     payMethod: "이체(우리 개인)",
@@ -824,284 +983,329 @@
 
             document.getElementById("chk-title").value = state.title;
             document.getElementById("chk-pay-amount").value = state.payAmount;
-            document.getElementById("amount-hint").textContent = autoPrice ? `(자동: ${Number(autoPrice).toLocaleString()}원)` : "";
+            document.getElementById("amount-hint").textContent = autoPrice ? ("(자동: " + Number(autoPrice).toLocaleString() + "원)") : "";
             document.getElementById("chk-complete-time").value = state.completeTime;
-            window.setPayMethod(state.payMethod, true);
+            setPayMethod(state.payMethod, true);
 
-            await refreshLocalPreviews();
-            renderChecklist();
-            updateSyncBadges();
-        };
+            refreshLocalPreviews().then(function() {
+                renderChecklist();
+                updateSyncBadges();
+            });
+        }
 
-        async function refreshLocalPreviews() {
-            for (const ph of state.phases) {
-                for (const it of ph.items) {
-                    for (const m of (it.media || [])) {
-                        if (m.localId && !m.url && !blobUrlCache[m.localId]) {
-                            const rec = await getMediaBlob(m.localId);
-                            if (rec && rec.blob) {
-                                blobUrlCache[m.localId] = URL.createObjectURL(rec.blob);
-                            }
-                        }
+        function refreshLocalPreviews() {
+            var tasks = [];
+            state.phases.forEach(function(ph) {
+                (ph.media || []).forEach(function(m) {
+                    if (m && m.localId && !m.url && !blobUrlCache[m.localId]) {
+                        tasks.push(
+                            getMediaBlob(m.localId).then(function(rec) {
+                                if (rec && rec.blob) {
+                                    blobUrlCache[m.localId] = URL.createObjectURL(rec.blob);
+                                }
+                            })
+                        );
                     }
-                }
-            }
+                });
+            });
+            return Promise.all(tasks);
         }
 
         function renderChecklist() {
-            const container = document.getElementById("checklist-container");
+            var container = document.getElementById("checklist-container");
             container.innerHTML = "";
-            let total = 0, doneCount = 0;
+            var total = 0, doneCount = 0;
 
-            state.phases.forEach((ph, pIdx) => {
-                const phCard = document.createElement("div");
+            state.phases.forEach(function(ph, pIdx) {
+                var phCard = document.createElement("div");
                 phCard.className = "phase-block";
-                let phDone = 0;
-                ph.items.forEach(it => {
-                    if (!it.na) total++;
+                var phDone = 0, phActive = 0;
+                ph.items.forEach(function(it) {
+                    if (!it.na) { total++; phActive++; }
                     if (it.done && !it.na) { doneCount++; phDone++; }
                 });
-                const phActive = ph.items.filter(i => !i.na).length;
 
-                phCard.innerHTML = `
-                    <div class="phase-header">
-                        <div class="phase-title">${ph.phase}</div>
-                        <div class="phase-count">${phDone} / ${phActive}</div>
-                    </div>
-                `;
+                var headerDiv = document.createElement("div");
+                headerDiv.className = "phase-header";
+                headerDiv.innerHTML = '<div class="phase-title">' + ph.phase + '</div><div class="phase-count">' + phDone + ' / ' + phActive + '</div>';
+                phCard.appendChild(headerDiv);
 
-                ph.items.forEach((it, iIdx) => {
-                    const itemDiv = document.createElement("div");
-                    const hasExtra = (it.media && it.media.length > 0) || (it.memo && it.memo.trim());
-                    itemDiv.className = `check-item ${it.done ? "is-done" : ""} ${it.na ? "is-na" : ""} ${it._toolsOpen ? "tools-open" : ""}`;
-                    itemDiv.id = `chk-item-${pIdx}-${iIdx}`;
+                ph.items.forEach(function(it, iIdx) {
+                    var itemDiv = document.createElement("div");
+                    itemDiv.className = "check-item" + (it.done ? " is-done" : "") + (it.na ? " is-na" : "");
+                    var badges = [];
+                    if (it.doneAt) badges.push('<span class="mini-badge">' + it.doneAt + '</span>');
+                    if (it.na) badges.push('<span class="mini-badge">해당없음</span>');
 
-                    const badges = [];
-                    if (it.doneAt) badges.push(`<span class="mini-badge">${it.doneAt}</span>`);
-                    if (it.media && it.media.length) badges.push(`<span class="mini-badge">📎${it.media.length}</span>`);
-                    if (it.memo && it.memo.trim()) badges.push(`<span class="mini-badge">💬</span>`);
-                    if (it.na) badges.push(`<span class="mini-badge">해당없음</span>`);
-
-                    const mediaHtml = (it.media || []).map((m, mIdx) => {
-                        const srcUrl = m.url || blobUrlCache[m.localId] || "";
-                        const tag = m.url ? "☁️" : "📱";
-                        return `
-                            <div class="media-thumb">
-                                ${m.type === "video"
-                                    ? `<video src="${srcUrl}" controls playsinline></video><span class="media-tag">${tag}영상</span>`
-                                    : `<img src="${srcUrl}" onclick="window.open('${srcUrl}','_blank')" alt="사진"><span class="media-tag">${tag}</span>`
-                                }
-                                <button type="button" class="media-del" onclick="removeMedia(${pIdx},${iIdx},${mIdx})">×</button>
-                            </div>
-                        `;
-                    }).join("");
-
-                    itemDiv.innerHTML = `
-                        <div class="item-row">
-                            <button type="button" class="check-btn" onclick="toggleDone(${pIdx},${iIdx})">${it.done ? "✓" : ""}</button>
-                            <div class="item-body" onclick="toggleDone(${pIdx},${iIdx})">
-                                <div class="item-title">${it.title}<span class="item-inline-badges">${badges.join("")}</span></div>
-                                ${it.hint ? `<div class="item-hint">${it.hint}</div>` : ""}
-                            </div>
-                            <button type="button" class="more-btn ${hasExtra ? "has-data" : ""}" onclick="toggleItemTools(${pIdx},${iIdx})" title="사진/영상/메모 열기">⋯</button>
-                        </div>
-                        <div class="item-actions">
-                            <button type="button" class="act-btn photo" onclick="triggerCapture(${pIdx},${iIdx},'photo')">📷 사진</button>
-                            <button type="button" class="act-btn video" onclick="triggerCapture(${pIdx},${iIdx},'video')">🎥 영상</button>
-                            <button type="button" class="act-btn memo" onclick="toggleMemoBox(${pIdx},${iIdx})">💬 메모</button>
-                            <button type="button" class="act-btn" onclick="toggleNa(${pIdx},${iIdx})">${it.na ? "다시활성" : "해당없음"}</button>
-                        </div>
-                        <div id="memo-box-${pIdx}-${iIdx}" class="memo-box ${it.memo ? "open" : ""}">
-                            <div class="memo-input-row">
-                                <textarea id="memo-ta-${pIdx}-${iIdx}" rows="2" placeholder="특이사항·수치 입력..." oninput="updateMemo(${pIdx},${iIdx},this.value)">${it.memo || ""}</textarea>
-                                <button type="button" id="voice-btn-${pIdx}-${iIdx}" class="voice-memo-btn" onclick="startVoiceMemo(${pIdx},${iIdx})">🎙️ 음성</button>
-                            </div>
-                        </div>
-                        ${it.media && it.media.length > 0 ? `<div class="media-strip">${mediaHtml}</div>` : ""}
-                    `;
+                    itemDiv.innerHTML =
+                        '<div class="item-row">' +
+                            '<button type="button" class="check-btn" onclick="toggleDone(' + pIdx + ',' + iIdx + ')">' + (it.done ? "✓" : "") + '</button>' +
+                            '<div class="item-body" onclick="toggleDone(' + pIdx + ',' + iIdx + ')">' +
+                                '<div class="item-title">' + it.title + badges.join("") + '</div>' +
+                            '</div>' +
+                            '<button type="button" class="na-btn" onclick="toggleNa(' + pIdx + ',' + iIdx + ')">' + (it.na ? "복구" : "해당없음") + '</button>' +
+                        '</div>';
                     phCard.appendChild(itemDiv);
                 });
 
-                const addBar = document.createElement("div");
+                // 단계별 통합 촬영 · 영상 · 메모 영역
+                var mediaList = ph.media || [];
+                var mediaHtml = mediaList.map(function(m, mIdx) {
+                    var srcUrl = m.url || blobUrlCache[m.localId] || "";
+                    var tag = m.url ? "☁️" : "📱";
+                    var isPri = Boolean(m.isPrimary);
+                    var inner = m.type === "video"
+                        ? '<video src="' + srcUrl + '" controls playsinline></video><span class="media-tag">' + tag + '영상</span>'
+                        : '<img src="' + srcUrl + '" onclick="window.open(\'' + srcUrl + '\',\'_blank\')" alt="사진"><span class="media-tag">' + tag + '</span>' +
+                          '<button type="button" class="media-star ' + (isPri ? "active" : "") + '" onclick="togglePrimaryMedia(' + pIdx + ',' + mIdx + ')">' + (isPri ? "⭐ 대표" : "☆ 대표") + '</button>';
+                    return '<div class="media-thumb ' + (isPri ? "is-primary" : "") + '">' + inner +
+                        '<button type="button" class="media-del" onclick="removePhaseMedia(' + pIdx + ',' + mIdx + ')">×</button>' +
+                        '</div>';
+                }).join("");
+
+                var hasMemo = ph.memo && String(ph.memo).trim().length > 0;
+                var toolsDiv = document.createElement("div");
+                toolsDiv.className = "phase-tools";
+                toolsDiv.innerHTML =
+                    '<div class="phase-actions">' +
+                        '<button type="button" class="act-btn photo" onclick="triggerPhaseCapture(' + pIdx + ',\'photo-cam\')">📷 사진 촬영</button>' +
+                        '<button type="button" class="act-btn album" onclick="triggerPhaseCapture(' + pIdx + ',\'photo-multi\')">🖼️ 여러장 선택</button>' +
+                        '<button type="button" class="act-btn video" onclick="triggerPhaseCapture(' + pIdx + ',\'video\')">🎥 영상</button>' +
+                        '<button type="button" class="act-btn memo" onclick="togglePhaseMemo(' + pIdx + ')">💬 단계 메모' + (hasMemo ? " ●" : "") + '</button>' +
+                    '</div>' +
+                    '<div id="phase-memo-box-' + pIdx + '" class="memo-box ' + (hasMemo ? "open" : "") + '">' +
+                        '<div class="memo-input-row">' +
+                            '<textarea id="phase-memo-ta-' + pIdx + '" rows="2" placeholder="이 단계 특이사항·수치 입력..." oninput="updatePhaseMemo(' + pIdx + ',this.value)">' + (ph.memo || "") + '</textarea>' +
+                            '<button type="button" id="phase-voice-btn-' + pIdx + '" class="voice-memo-btn" onclick="startPhaseVoiceMemo(' + pIdx + ')">🎙️ 음성</button>' +
+                        '</div>' +
+                    '</div>' +
+                    (mediaList.length > 0 ? '<div class="media-strip">' + mediaHtml + '</div>' : '');
+                phCard.appendChild(toolsDiv);
+
+                var addBar = document.createElement("div");
                 addBar.className = "add-item-bar";
-                addBar.innerHTML = `
-                    <input type="text" id="add-input-${pIdx}" placeholder="+ 현장 항목 추가...">
-                    <button type="button" class="act-btn" onclick="addCustomItem(${pIdx})">추가</button>
-                `;
+                addBar.innerHTML = '<input type="text" id="add-input-' + pIdx + '" placeholder="+ 이 단계 항목 추가..."><button type="button" class="act-btn" onclick="addCustomItem(' + pIdx + ')">추가</button>';
                 phCard.appendChild(addBar);
+
                 container.appendChild(phCard);
             });
 
-            const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
-            document.getElementById("progress-label").textContent = `진행: ${doneCount} / ${total} (${pct}%)`;
-            const stickyBase = buildShortStickyTitle(activeTask);
-            document.getElementById("sticky-title").textContent = `${stickyBase} (${doneCount}/${total})`;
+            var pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+            document.getElementById("progress-label").textContent = "진행: " + doneCount + " / " + total + " (" + pct + "%)";
+            document.getElementById("sticky-title").textContent = buildShortStickyTitle(activeTask) + " (" + doneCount + "/" + total + ")";
         }
 
-        window.toggleItemTools = function(pIdx, iIdx) {
-            const it = state.phases[pIdx].items[iIdx];
-            it._toolsOpen = !it._toolsOpen;
-            const el = document.getElementById(`chk-item-${pIdx}-${iIdx}`);
-            if (el) el.classList.toggle("tools-open", it._toolsOpen);
-        };
-
-        window.toggleDone = function(pIdx, iIdx) {
-            const it = state.phases[pIdx].items[iIdx];
+        function toggleDone(pIdx, iIdx) {
+            var it = state.phases[pIdx].items[iIdx];
             it.done = !it.done;
             it.na = false;
             it.doneAt = it.done ? nowHHMM() : "";
-            window.saveLocalState();
+            saveLocalState();
             renderChecklist();
-        };
+        }
 
-        window.toggleNa = function(pIdx, iIdx) {
-            const it = state.phases[pIdx].items[iIdx];
+        function toggleNa(pIdx, iIdx) {
+            var it = state.phases[pIdx].items[iIdx];
             it.na = !it.na;
             if (it.na) { it.done = false; it.doneAt = ""; }
-            window.saveLocalState();
+            saveLocalState();
             renderChecklist();
-        };
+        }
 
-        window.toggleMemoBox = function(pIdx, iIdx) {
-            const el = document.getElementById(`memo-box-${pIdx}-${iIdx}`);
+        function togglePhaseMemo(pIdx) {
+            var el = document.getElementById("phase-memo-box-" + pIdx);
             if (el) el.classList.toggle("open");
-        };
+        }
 
-        window.startVoiceMemo = function(pIdx, iIdx) {
-            const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        function updatePhaseMemo(pIdx, val) {
+            state.phases[pIdx].memo = val;
+            saveLocalState();
+        }
+
+        function startPhaseVoiceMemo(pIdx) {
+            var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRec) {
-                alert("이 브라우저에서는 음성 인식을 지원하지 않습니다. 키보드 마이크 버튼을 이용해 주세요.");
+                alert("이 태블릿 브라우저에서는 음성 인식을 지원하지 않습니다. 키보드 마이크 버튼을 이용해 주세요.");
                 return;
             }
-            const btn = document.getElementById(`voice-btn-${pIdx}-${iIdx}`);
-            const ta = document.getElementById(`memo-ta-${pIdx}-${iIdx}`);
-            const rec = new SpeechRec();
+            var btn = document.getElementById("phase-voice-btn-" + pIdx);
+            var ta = document.getElementById("phase-memo-ta-" + pIdx);
+            var rec = new SpeechRec();
             rec.lang = "ko-KR";
             rec.interimResults = false;
             rec.maxAlternatives = 1;
-
             if (btn) { btn.classList.add("listening"); btn.textContent = "🎙️ 듣는중"; }
-            rec.onresult = (e) => {
-                const spoken = e.results[0][0].transcript;
-                const prev = (ta.value || "").trim();
-                const next = prev ? `${prev} ${spoken}` : spoken;
+            rec.onresult = function(e) {
+                var spoken = e.results[0][0].transcript;
+                var prev = (ta.value || "").trim();
+                var next = prev ? (prev + " " + spoken) : spoken;
                 ta.value = next;
-                window.updateMemo(pIdx, iIdx, next);
+                updatePhaseMemo(pIdx, next);
             };
-            rec.onerror = () => {
-                showToast("🎙️ 음성 인식 실패 (다시 시도해 주세요)", 2200);
-            };
-            rec.onend = () => {
-                if (btn) { btn.classList.remove("listening"); btn.textContent = "🎙️ 음성"; }
-            };
+            rec.onerror = function() { showToast("🎙️ 음성 인식 실패 (다시 시도해 주세요)", 2200); };
+            rec.onend = function() { if (btn) { btn.classList.remove("listening"); btn.textContent = "🎙️ 음성"; } };
             rec.start();
-        };
+        }
 
-        window.updateMemo = function(pIdx, iIdx, val) {
-            state.phases[pIdx].items[iIdx].memo = val;
-            window.saveLocalState();
-        };
-
-        window.addCustomItem = function(pIdx) {
-            const inp = document.getElementById(`add-input-${pIdx}`);
-            const text = (inp.value || "").trim();
+        function addCustomItem(pIdx) {
+            var inp = document.getElementById("add-input-" + pIdx);
+            var text = (inp.value || "").trim();
             if (!text) return;
             state.phases[pIdx].items.push({
-                id: `custom_${Date.now()}`, title: text, hint: "현장 추가 항목",
-                done: false, na: false, doneAt: "", memo: "", media: []
+                id: "custom_" + Date.now(),
+                title: text,
+                done: false,
+                na: false,
+                doneAt: ""
             });
-            window.saveLocalState();
+            saveLocalState();
             renderChecklist();
-        };
+        }
 
-        window.removeMedia = async function(pIdx, iIdx, mIdx) {
+        function togglePrimaryMedia(pIdx, mIdx) {
+            var list = state.phases[pIdx].media || [];
+            if (!list[mIdx]) return;
+            list[mIdx].isPrimary = !list[mIdx].isPrimary;
+            saveLocalState();
+            renderChecklist();
+        }
+
+        function removePhaseMedia(pIdx, mIdx) {
             if (!confirm("이 사진/영상을 제거할까요?")) return;
-            const m = state.phases[pIdx].items[iIdx].media[mIdx];
-            if (m && m.localId) await deleteMediaBlob(m.localId);
-            state.phases[pIdx].items[iIdx].media.splice(mIdx, 1);
-            window.saveLocalState();
-            renderChecklist();
-            updateSyncBadges();
-        };
+            var m = state.phases[pIdx].media[mIdx];
+            var done = function() {
+                state.phases[pIdx].media.splice(mIdx, 1);
+                saveLocalState();
+                renderChecklist();
+                updateSyncBadges();
+            };
+            if (m && m.localId) deleteMediaBlob(m.localId).then(done);
+            else done();
+        }
 
-        function compressImage(file, maxDim = 1280, quality = 0.80) {
-            return new Promise((resolve) => {
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    const img = new Image();
-                    img.onload = () => {
-                        let w = img.width, h = img.height;
-                        if (w > maxDim || h > maxDim) {
-                            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-                            else { w = Math.round(w * maxDim / h); h = maxDim; }
-                        }
-                        const canvas = document.createElement("canvas");
-                        canvas.width = w; canvas.height = h;
-                        canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                        canvas.toBlob((blob) => resolve(blob || file), "image/jpeg", quality);
+        function compressImage(file, maxDim, quality) {
+            maxDim = maxDim || 1280;
+            quality = quality || 0.80;
+            return new Promise(function(resolve) {
+                try {
+                    var reader = new FileReader();
+                    reader.onload = function(e) {
+                        var img = new Image();
+                        img.onload = function() {
+                            try {
+                                var w = img.width, h = img.height;
+                                if (w > maxDim || h > maxDim) {
+                                    if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                                    else { w = Math.round(w * maxDim / h); h = maxDim; }
+                                }
+                                var canvas = document.createElement("canvas");
+                                canvas.width = w;
+                                canvas.height = h;
+                                canvas.getContext("2d").drawImage(img, 0, 0, w, h);
+                                if (canvas.toBlob) {
+                                    canvas.toBlob(function(blob) { resolve(blob || file); }, "image/jpeg", quality);
+                                } else {
+                                    resolve(file);
+                                }
+                            } catch (err) {
+                                resolve(file);
+                            }
+                        };
+                        img.onerror = function() { resolve(file); };
+                        img.src = e.target.result;
                     };
-                    img.onerror = () => resolve(file);
-                    img.src = e.target.result;
-                };
-                reader.onerror = () => resolve(file);
-                reader.readAsDataURL(file);
+                    reader.onerror = function() { resolve(file); };
+                    reader.readAsDataURL(file);
+                } catch (err) {
+                    resolve(file);
+                }
             });
         }
 
-        function showToast(msg, autoHideMs = 0) {
-            const t = document.getElementById("upload-toast");
+        function showToast(msg, autoHideMs) {
+            var t = document.getElementById("upload-toast");
             t.textContent = msg;
             t.style.display = "block";
-            if (autoHideMs > 0) setTimeout(() => { t.style.display = "none"; }, autoHideMs);
+            if (autoHideMs && autoHideMs > 0) {
+                setTimeout(function() { t.style.display = "none"; }, autoHideMs);
+            }
         }
 
-        window.triggerCapture = function(pIdx, iIdx, kind) {
-            pendingUploadTarget = { pIdx, iIdx, kind };
-            const input = document.getElementById(kind === "video" ? "hidden-video-input" : "hidden-photo-input");
+        function triggerPhaseCapture(pIdx, mode) {
+            pendingUploadTarget = { pIdx: pIdx, mode: mode };
+            lastCaptureTarget = { pIdx: pIdx, mode: mode };
+            var inputId = mode === "video" ? "hidden-video-input"
+                : (mode === "photo-multi" ? "hidden-photo-multi" : "hidden-photo-cam");
+            var input = document.getElementById(inputId);
             input.value = "";
             input.click();
-        };
-
-        async function handleFileSelected(e, kind) {
-            const file = e.target.files && e.target.files[0];
-            if (!file || !pendingUploadTarget) return;
-            const { pIdx, iIdx } = pendingUploadTarget;
-
-            showToast(kind === "photo" ? "📷 사진 압축 및 태블릿 보관 중..." : "🎥 영상 태블릿 보관 중...");
-            const blob = kind === "photo" ? await compressImage(file) : file;
-            const localId = `loc_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
-            const ext = kind === "photo" ? "jpg" : (file.name.split(".").pop() || "mp4");
-
-            await putMediaBlob({
-                id: localId,
-                key: currentKey,
-                type: kind,
-                ext,
-                size: blob.size || 0,
-                blob
-            });
-            blobUrlCache[localId] = URL.createObjectURL(blob);
-
-            state.phases[pIdx].items[iIdx].media.push({
-                type: kind,
-                localId,
-                size: blob.size || 0,
-                ts: Date.now()
-            });
-            if (!state.phases[pIdx].items[iIdx].done) {
-                state.phases[pIdx].items[iIdx].done = true;
-                state.phases[pIdx].items[iIdx].doneAt = nowHHMM();
-            }
-            window.saveLocalState();
-            renderChecklist();
-            await updateSyncBadges();
-            showToast("📱 태블릿에 안전 저장됨 (데이터 사용 0)", 2200);
         }
 
-        document.getElementById("hidden-photo-input").addEventListener("change", (e) => handleFileSelected(e, "photo"));
-        document.getElementById("hidden-video-input").addEventListener("change", (e) => handleFileSelected(e, "video"));
+        function showQuickMore(pIdx) {
+            var bar = document.getElementById("quick-more-bar");
+            var lbl = document.getElementById("quick-more-label");
+            if (!bar) return;
+            lbl.textContent = (pIdx + 1) + "단계 저장됨";
+            bar.style.display = "flex";
+            if (quickMoreTimer) clearTimeout(quickMoreTimer);
+            quickMoreTimer = setTimeout(function() { bar.style.display = "none"; }, 8000);
+        }
+        function hideQuickMore() {
+            var bar = document.getElementById("quick-more-bar");
+            if (bar) bar.style.display = "none";
+        }
+        function triggerQuickMoreCapture() {
+            if (!lastCaptureTarget) return;
+            triggerPhaseCapture(lastCaptureTarget.pIdx, "photo-cam");
+        }
 
-        window.saveLocalState = function() {
+        function handleFilesSelected(e, kind) {
+            var files = e.target.files;
+            if (!files || files.length === 0 || !pendingUploadTarget) return;
+            var pIdx = pendingUploadTarget.pIdx;
+            var fileArr = Array.prototype.slice.call(files);
+
+            showToast(kind === "photo" ? ("📷 사진 " + fileArr.length + "장 보관 중...") : "🎥 영상 태블릿 보관 중...");
+
+            var chain = Promise.resolve();
+            fileArr.forEach(function(file) {
+                chain = chain.then(function() {
+                    var blobPromise = (kind === "photo") ? compressImage(file) : Promise.resolve(file);
+                    return blobPromise.then(function(blob) {
+                        var localId = "loc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+                        var ext = (kind === "photo") ? "jpg" : ((file.name && file.name.split(".").pop()) || "mp4");
+                        return putMediaBlob({
+                            id: localId,
+                            key: currentKey,
+                            type: kind,
+                            ext: ext,
+                            size: blob.size || 0,
+                            blob: blob
+                        }).then(function() {
+                            blobUrlCache[localId] = URL.createObjectURL(blob);
+                            if (!state.phases[pIdx].media) state.phases[pIdx].media = [];
+                            state.phases[pIdx].media.push({
+                                type: kind,
+                                localId: localId,
+                                size: blob.size || 0,
+                                ts: Date.now(),
+                                isPrimary: false
+                            });
+                        });
+                    });
+                });
+            });
+
+            chain.then(function() {
+                saveLocalState();
+                renderChecklist();
+                updateSyncBadges();
+                showToast("📱 태블릿 저장 완료 (" + fileArr.length + "건)", 2200);
+                if (kind === "photo") showQuickMore(pIdx);
+            });
+        }
+
+        function saveLocalState() {
             state.title = document.getElementById("chk-title").value;
             state.payAmount = document.getElementById("chk-pay-amount").value;
             state.completeTime = document.getElementById("chk-complete-time").value;
@@ -1109,251 +1313,276 @@
             state.updatedAt = Date.now();
 
             if (!currentKey) return;
-            const drafts = getAllLocalDrafts();
-            // 임시 UI 플래그(_toolsOpen) 제외하고 저장
-            const cleanPhases = state.phases.map(ph => ({
-                phase: ph.phase,
-                items: ph.items.map(({ _toolsOpen, ...rest }) => rest)
-            }));
-            drafts[currentKey] = { ...state, phases: cleanPhases };
+            var drafts = getAllLocalDrafts();
+            drafts[currentKey] = Object.assign({}, state);
             setAllLocalDrafts(drafts);
-            document.getElementById("save-status").textContent = `📱 로컬 저장됨 (${nowHHMM()})`;
+            document.getElementById("save-status").textContent = "📱 로컬 저장됨 (" + nowHHMM() + ")";
             updateSyncBadges();
-        };
-
-        async function updateSyncBadges() {
-            const drafts = getAllLocalDrafts();
-            const dirtyCount = Object.values(drafts).filter(d => d && d.dirty).length;
-            const btn = document.getElementById("btn-top-sync");
-            btn.textContent = `☁️ 일괄전송 (${dirtyCount})`;
-            btn.classList.toggle("synced", dirtyCount === 0);
-
-            const allBlobs = await getAllMediaBlobs();
-            let pCnt = 0, vCnt = 0, totalBytes = 0;
-            allBlobs.forEach(b => {
-                if (b.type === "video") vCnt++; else pCnt++;
-                totalBytes += (b.size || 0);
-            });
-            const mb = (totalBytes / (1024 * 1024)).toFixed(1);
-            document.getElementById("local-media-info").textContent = `태블릿 임시보관: 사진 ${pCnt}장 · 영상 ${vCnt}개 (${mb} MB)`;
         }
 
-        // 일괄 서버 전송 (자동 삭제하지 않고 안전 보관, 필요 시 사용자가 수동 비우기)
-        window.syncAllPendingToServer = async function() {
-            const drafts = getAllLocalDrafts();
-            const keys = Object.keys(drafts).filter(k => drafts[k] && drafts[k].dirty);
+        function updateSyncBadges() {
+            var drafts = getAllLocalDrafts();
+            var dirtyCount = Object.keys(drafts).filter(function(k) { return drafts[k] && drafts[k].dirty; }).length;
+            var btn = document.getElementById("btn-top-sync");
+            btn.textContent = "☁️ 일괄전송 (" + dirtyCount + ")";
+            btn.classList.toggle("synced", dirtyCount === 0);
+
+            getAllMediaBlobs().then(function(allBlobs) {
+                var pCnt = 0, vCnt = 0, totalBytes = 0;
+                allBlobs.forEach(function(b) {
+                    if (b.type === "video") vCnt++; else pCnt++;
+                    totalBytes += (b.size || 0);
+                });
+                var mb = (totalBytes / (1024 * 1024)).toFixed(1);
+                document.getElementById("local-media-info").textContent = "태블릿 임시보관: 사진 " + pCnt + "장 · 영상 " + vCnt + "개 (" + mb + " MB)";
+            });
+        }
+
+        function uploadOneMediaItem(m, dateStr, rId, label) {
+            if (!m || !m.localId || m.url) return Promise.resolve();
+            return getMediaBlob(m.localId).then(function(rec) {
+                if (!rec || !rec.blob) return;
+                showToast("☁️ " + label + " 미디어 업로드 중...");
+                var path = "reports/" + dateStr + "/" + rId + "/chk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5) + "." + (rec.ext || "jpg");
+                var uploadTask = storage.ref(path).put(rec.blob);
+                return new Promise(function(res, rej) {
+                    uploadTask.on("state_changed", null, rej, res);
+                }).then(function() {
+                    return uploadTask.snapshot.ref.getDownloadURL();
+                }).then(function(url) {
+                    m.url = url;
+                    rec.uploaded = true;
+                    return putMediaBlob(rec);
+                });
+            });
+        }
+
+        function syncAllPendingToServer() {
+            if (!ensureFirebase()) {
+                alert("인터넷(Wi-Fi/핫스팟) 연결이 확인되지 않아 서버로 보낼 수 없습니다. 태블릿에는 이미 안전하게 저장되어 있습니다.");
+                return Promise.resolve();
+            }
+            var drafts = getAllLocalDrafts();
+            var keys = Object.keys(drafts).filter(function(k) { return drafts[k] && drafts[k].dirty; });
             if (keys.length === 0) {
                 alert("서버로 보낼 미전송 작업이 없습니다. 모두 최신 상태입니다.");
-                return;
+                return Promise.resolve();
             }
-            if (!confirm(`미전송 작업 ${keys.length}건을 서버(Firebase)로 일괄 전송할까요?\n(태블릿 임시 파일은 자동 삭제되지 않으며, 필요 시 '전송완료 비우기'로 직접 정리하실 수 있습니다)`)) return;
+            if (!confirm("미전송 작업 " + keys.length + "건을 서버(Firebase)로 일괄 전송할까요?\n(태블릿 임시 파일은 자동 삭제되지 않으며, 필요 시 '전송완료 비우기'로 직접 정리하실 수 있습니다)")) {
+                return Promise.resolve();
+            }
 
-            try {
-                for (let kIdx = 0; kIdx < keys.length; kIdx++) {
-                    const key = keys[kIdx];
-                    const draft = drafts[key];
-                    const dateStr = draft.date || document.getElementById("chk-date").value;
-                    const rId = draft.rId || "standalone";
+            var chain = Promise.resolve();
+            keys.forEach(function(key, kIdx) {
+                chain = chain.then(function() {
+                    var draft = drafts[key];
+                    var dateStr = draft.date || document.getElementById("chk-date").value;
+                    var rId = draft.rId || "standalone";
+                    var label = "(" + (kIdx + 1) + "/" + keys.length + ")";
 
-                    // 1) 로컬 미디어 Blob 업로드 (삭제하지 않고 uploaded 플래그만 기록)
-                    for (const ph of (draft.phases || [])) {
-                        for (const it of (ph.items || [])) {
-                            for (const m of (it.media || [])) {
-                                if (m.localId && !m.url) {
-                                    const rec = await getMediaBlob(m.localId);
-                                    if (rec && rec.blob) {
-                                        showToast(`☁️ (${kIdx + 1}/${keys.length}) 미디어 업로드 중...`);
-                                        const path = `reports/${dateStr}/${rId}/chk_${Date.now()}_${Math.random().toString(36).slice(2,5)}.${rec.ext || "jpg"}`;
-                                        const uploadTask = uploadBytesResumable(sRef(storage, path), rec.blob);
-                                        await new Promise((res, rej) => {
-                                            uploadTask.on("state_changed", null, rej, res);
-                                        });
-                                        m.url = await getDownloadURL(uploadTask.snapshot.ref);
-                                        rec.uploaded = true;
-                                        await putMediaBlob(rec);
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // 2) RTDB 반영
-                    if (draft.times && draft.times.length > 0) {
-                        const updates = {};
-                        const payload = { ...draft, dirty: false, syncedAt: Date.now() };
-                        draft.times.forEach(t => {
-                            updates[`reservations/${dateStr}/${t}/checklist`] = payload;
+                    var mediaChain = Promise.resolve();
+                    (draft.phases || []).forEach(function(ph) {
+                        (ph.media || []).forEach(function(m) {
+                            mediaChain = mediaChain.then(function() { return uploadOneMediaItem(m, dateStr, rId, label); });
                         });
-                        await update(ref(db), updates);
-                    }
-                    delete drafts[key];
-                }
+                        // 구버전(항목별 media) 호환 업로드
+                        (ph.items || []).forEach(function(it) {
+                            (it.media || []).forEach(function(m) {
+                                mediaChain = mediaChain.then(function() { return uploadOneMediaItem(m, dateStr, rId, label); });
+                            });
+                        });
+                    });
 
+                    return mediaChain.then(function() {
+                        if (draft.times && draft.times.length > 0) {
+                            var updates = {};
+                            var payload = Object.assign({}, draft, { dirty: false, syncedAt: Date.now() });
+                            draft.times.forEach(function(t) {
+                                updates["reservations/" + dateStr + "/" + t + "/checklist"] = payload;
+                            });
+                            return db.ref().update(updates);
+                        }
+                    }).then(function() {
+                        delete drafts[key];
+                    });
+                });
+            });
+
+            return chain.then(function() {
                 setAllLocalDrafts(drafts);
-                if (activeTask) await window.selectReservation(activeTask.rId);
-                await updateSyncBadges();
+                if (activeTask) selectReservation(activeTask.rId);
+                updateSyncBadges();
                 showToast("✅ 일괄 서버 전송 완료! (로컬 파일 유지됨)", 3000);
-            } catch (err) {
+            }).catch(function(err) {
                 console.error(err);
                 showToast("❌ 전송 중 오류 (Wi-Fi/핫스팟 확인 후 재시도)", 4000);
-            }
-        };
-
-        window.clearSyncedLocalMedia = async function() {
-            const allBlobs = await getAllMediaBlobs();
-            const synced = allBlobs.filter(b => b.uploaded);
-            if (synced.length === 0) {
-                alert("서버 전송이 완료되어 비울 수 있는 임시 파일이 없습니다.");
-                return;
-            }
-            if (!confirm(`이미 서버에 안전하게 전송 완료된 임시 파일 ${synced.length}개를 태블릿에서 비울까요?`)) return;
-            for (const b of synced) {
-                await deleteMediaBlob(b.id);
-            }
-            await updateSyncBadges();
-            showToast(`🗑️ 전송 완료된 임시 파일 ${synced.length}개 정리됨`, 2500);
-        };
-
-        window.setPayMethod = function(method, skipSave = false) {
-            state.payMethod = method;
-            document.querySelectorAll(".pay-opt").forEach(btn => {
-                btn.classList.toggle("active", btn.dataset.method === method);
             });
-            const bankCard = document.getElementById("bank-show-card");
-            if (method.includes("이체")) {
+        }
+
+        function clearSyncedLocalMedia() {
+            getAllMediaBlobs().then(function(allBlobs) {
+                var synced = allBlobs.filter(function(b) { return b.uploaded; });
+                if (synced.length === 0) {
+                    alert("서버 전송이 완료되어 비울 수 있는 임시 파일이 없습니다.");
+                    return;
+                }
+                if (!confirm("이미 서버에 안전하게 전송 완료된 임시 파일 " + synced.length + "개를 태블릿에서 비울까요?")) return;
+                Promise.all(synced.map(function(b) { return deleteMediaBlob(b.id); })).then(function() {
+                    updateSyncBadges();
+                    showToast("🗑️ 전송 완료된 임시 파일 " + synced.length + "개 정리됨", 2500);
+                });
+            });
+        }
+
+        function setPayMethod(method, skipSave) {
+            state.payMethod = method;
+            var btns = document.querySelectorAll(".pay-opt");
+            for (var i = 0; i < btns.length; i++) {
+                btns[i].classList.toggle("active", btns[i].getAttribute("data-method") === method);
+            }
+            var bankCard = document.getElementById("bank-show-card");
+            if (method.indexOf("이체") >= 0) {
                 bankCard.classList.add("visible");
                 loadBankInfo();
             } else {
                 bankCard.classList.remove("visible");
             }
-            if (!skipSave) window.saveLocalState();
-        };
+            if (!skipSave) saveLocalState();
+        }
 
-        async function loadBankInfo() {
-            const local = JSON.parse(localStorage.getItem("haatz_bank_info") || "null") || DEFAULT_BANK;
+        function loadBankInfo() {
+            var local = JSON.parse(localStorage.getItem("haatz_bank_info") || "null") || DEFAULT_BANK;
             document.getElementById("bank-num-display").textContent = local.account;
             document.getElementById("bank-owner-display").textContent = local.owner;
-            try {
-                const snap = await get(ref(db, "system/bank_account"));
+            if (!ensureFirebase()) return;
+            db.ref("system/bank_account").once("value").then(function(snap) {
                 if (snap.exists() && snap.val().account) {
-                    const val = snap.val();
+                    var val = snap.val();
                     localStorage.setItem("haatz_bank_info", JSON.stringify(val));
                     document.getElementById("bank-num-display").textContent = val.account;
                     document.getElementById("bank-owner-display").textContent = val.owner || DEFAULT_BANK.owner;
                 }
-            } catch { /* offline */ }
+            }).catch(function() {});
         }
 
-        window.editBankInfo = async function() {
-            const cur = JSON.parse(localStorage.getItem("haatz_bank_info") || "null") || DEFAULT_BANK;
-            const account = prompt("계좌번호:", cur.account);
+        function editBankInfo() {
+            var cur = JSON.parse(localStorage.getItem("haatz_bank_info") || "null") || DEFAULT_BANK;
+            var account = prompt("계좌번호:", cur.account);
             if (account === null) return;
-            const owner = prompt("예금주 및 사업자번호:", cur.owner);
+            var owner = prompt("예금주 및 사업자번호:", cur.owner);
             if (owner === null) return;
-            const payload = { account: account.trim(), owner: owner.trim() };
+            var payload = { account: account.trim(), owner: owner.trim() };
             localStorage.setItem("haatz_bank_info", JSON.stringify(payload));
             document.getElementById("bank-num-display").textContent = payload.account;
             document.getElementById("bank-owner-display").textContent = payload.owner;
-            try { await update(ref(db, "system"), { bank_account: payload }); } catch {}
-        };
+            if (ensureFirebase()) {
+                db.ref("system").update({ bank_account: payload }).catch(function() {});
+            }
+        }
 
-        window.stampCompleteTime = function() {
-            const t = nowHHMM();
+        function stampCompleteTime() {
+            var t = nowHHMM();
             document.getElementById("chk-complete-time").value = t;
             state.completeTime = t;
-            window.saveLocalState();
-        };
+            saveLocalState();
+        }
 
-        // 고객 완료안내 (담백한 문자 기본 + 특별한 경우 전/후 사진 직접 선택)
-        let pickedBeforeSrc = null;
-        let pickedAfterSrc = null;
-        let pickTurn = "before";
+        // 고객 완료안내
+        var pickedBeforeSrc = null;
+        var pickedAfterSrc = null;
+        var pickTurn = "before";
 
-        window.saveMyPhone = function() {
+        function saveMyPhone() {
             localStorage.setItem("haatz_my_phone", document.getElementById("my-phone-input").value.trim());
-        };
+        }
 
-        window.buildCustomerSmsText = function() {
-            const myPhone = document.getElementById("my-phone-input").value.trim();
-            const cTime = state.completeTime || document.getElementById("chk-complete-time").value || nowHHMM();
-            const itemRaw = activeTask && activeTask.data && activeTask.data.items
+        function buildCustomerSmsText() {
+            var myPhone = document.getElementById("my-phone-input").value.trim();
+            var cTime = state.completeTime || document.getElementById("chk-complete-time").value || nowHHMM();
+            var itemRaw = (activeTask && activeTask.data && activeTask.data.items)
                 ? stripTrailingPrice(Array.isArray(activeTask.data.items) ? activeTask.data.items.join(", ") : activeTask.data.items)
                 : "사각 씽크볼";
-            const lines = [
+            var lines = [
                 "[하츠 충남대리점 · 올바른집]",
-                `오늘 ${itemRaw} 시공이 당사 표준 작업순서에 따라 안전하게 완료되었습니다.`,
-                `- 완료시간: ${cTime}`,
+                "오늘 " + itemRaw + " 시공이 당사 표준 작업순서에 따라 안전하게 완료되었습니다.",
+                "- 완료시간: " + cTime,
                 "- 안내: 실리콘 양생을 위해 24시간 동안 물 사용을 자제해 주세요."
             ];
-            if (myPhone) lines.push(`- 문의: ${myPhone} (오영일)`);
+            if (myPhone) lines.push("- 문의: " + myPhone + " (오영일)");
             document.getElementById("cust-sms-text").value = lines.join("\n");
-        };
+        }
 
-        window.openSnapshotModal = function() {
+        function openSnapshotModal() {
             document.getElementById("my-phone-input").value = localStorage.getItem("haatz_my_phone") || "";
-            window.buildCustomerSmsText();
+            buildCustomerSmsText();
             document.getElementById("toggle-photo-card").checked = false;
             document.getElementById("photo-card-area").style.display = "none";
             document.getElementById("snap-modal").style.display = "flex";
-        };
-        window.closeSnapshotModal = function() {
+        }
+        function closeSnapshotModal() {
             document.getElementById("snap-modal").style.display = "none";
-        };
+        }
 
-        window.copyCustomerSms = async function() {
-            const text = document.getElementById("cust-sms-text").value;
-            try {
-                await navigator.clipboard.writeText(text);
-                showToast("📋 완료 문자 복사됨!", 2000);
-            } catch {
+        function copyCustomerSms() {
+            var text = document.getElementById("cust-sms-text").value;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function() {
+                    showToast("📋 완료 문자 복사됨!", 2000);
+                }).catch(function() {
+                    document.getElementById("cust-sms-text").select();
+                    document.execCommand("copy");
+                    showToast("📋 완료 문자 복사됨!", 2000);
+                });
+            } else {
                 document.getElementById("cust-sms-text").select();
                 document.execCommand("copy");
                 showToast("📋 완료 문자 복사됨!", 2000);
             }
-        };
+        }
 
-        window.openSmsApp = function() {
-            const custPhone = activeTask && activeTask.data && activeTask.data.customerInfo
+        function openSmsApp() {
+            var custPhone = (activeTask && activeTask.data && activeTask.data.customerInfo)
                 ? (activeTask.data.customerInfo.phone || activeTask.data.customerInfo.contact || "").replace(/[^0-9]/g, "")
                 : "";
-            const body = encodeURIComponent(document.getElementById("cust-sms-text").value);
-            window.location.href = custPhone ? `sms:${custPhone}?body=${body}` : `sms:?body=${body}`;
-        };
+            var body = encodeURIComponent(document.getElementById("cust-sms-text").value);
+            window.location.href = custPhone ? ("sms:" + custPhone + "?body=" + body) : ("sms:?body=" + body);
+        }
 
-        window.togglePhotoCardArea = function() {
-            const on = document.getElementById("toggle-photo-card").checked;
+        function togglePhotoCardArea() {
+            var on = document.getElementById("toggle-photo-card").checked;
             document.getElementById("photo-card-area").style.display = on ? "block" : "none";
             if (on) buildPhotoPicker();
-        };
+        }
 
         function buildPhotoPicker() {
-            const photos = [];
-            state.phases.forEach(ph => {
-                ph.items.forEach(i => {
-                    (i.media || []).forEach(m => {
-                        if (m.type === "photo") {
-                            const src = m.url || blobUrlCache[m.localId];
-                            if (src) photos.push({ src, label: i.title });
-                        }
-                    });
+            var photos = [];
+            state.phases.forEach(function(ph, pIdx) {
+                (ph.media || []).forEach(function(m) {
+                    if (m.type === "photo") {
+                        var src = m.url || blobUrlCache[m.localId];
+                        if (src) photos.push({ src: src, label: ph.phase, isPrimary: Boolean(m.isPrimary), pIdx: pIdx });
+                    }
                 });
             });
-            const grid = document.getElementById("photo-picker-grid");
+            var grid = document.getElementById("photo-picker-grid");
             grid.innerHTML = "";
             if (photos.length === 0) {
-                grid.innerHTML = `<div style="font-size:13px; color:#94a3b8;">촬영된 사진이 없습니다.</div>`;
+                grid.innerHTML = '<div style="font-size:13px; color:#64748b;">촬영된 사진이 없습니다.</div>';
                 return;
             }
-            pickedBeforeSrc = photos[0].src;
-            pickedAfterSrc = photos.length > 1 ? photos[photos.length - 1].src : null;
+            // ⭐ 대표 사진 우선 추천: 앞쪽 단계 대표 / 뒤쪽 단계 대표
+            var primaries = photos.filter(function(p) { return p.isPrimary; });
+            pickedBeforeSrc = (primaries[0] || photos[0]).src;
+            pickedAfterSrc = (primaries.length > 1 ? primaries[primaries.length - 1] : (photos.length > 1 ? photos[photos.length - 1] : null));
+            pickedAfterSrc = pickedAfterSrc ? pickedAfterSrc.src : null;
             pickTurn = "before";
 
-            photos.forEach((p) => {
-                const img = document.createElement("img");
+            photos.forEach(function(p) {
+                var img = document.createElement("img");
                 img.src = p.src;
                 img.title = p.label;
-                img.style.cssText = "width:62px; height:62px; object-fit:cover; border-radius:6px; cursor:pointer; border:2px solid #475569;";
-                img.onclick = () => {
+                img.style.cssText = "width:64px; height:64px; object-fit:cover; border-radius:6px; cursor:pointer; border:" + (p.isPrimary ? "3px solid #f59e0b;" : "2px solid #94a3b8;");
+                img.onclick = function() {
                     if (pickTurn === "before") {
                         pickedBeforeSrc = p.src;
                         pickTurn = "after";
@@ -1363,17 +1592,17 @@
                         pickTurn = "before";
                         document.getElementById("pick-guide").textContent = "[전 사진 선택 중]";
                     }
-                    window.renderSnapshotCanvas();
+                    renderSnapshotCanvas();
                 };
                 grid.appendChild(img);
             });
-            window.renderSnapshotCanvas();
+            renderSnapshotCanvas();
         }
 
-        window.renderSnapshotCanvas = async function() {
-            const canvas = document.getElementById("snap-canvas");
-            const W = 820, H = (pickedBeforeSrc || pickedAfterSrc) ? 430 : 180;
-            const ctx = canvas.getContext("2d");
+        function renderSnapshotCanvas() {
+            var canvas = document.getElementById("snap-canvas");
+            var W = 820, H = (pickedBeforeSrc || pickedAfterSrc) ? 430 : 180;
+            var ctx = canvas.getContext("2d");
             canvas.width = W; canvas.height = H;
 
             ctx.fillStyle = "#0f172a";
@@ -1382,105 +1611,120 @@
             ctx.font = "bold 20px sans-serif";
             ctx.fillText("하츠 충남대리점 (올바른집) · 표준 작업순서 시공 완료", 28, 42);
 
-            const cTime = state.completeTime || document.getElementById("chk-complete-time").value || nowHHMM();
-            const myPhone = document.getElementById("my-phone-input").value.trim();
+            var cTime = state.completeTime || document.getElementById("chk-complete-time").value || nowHHMM();
+            var myPhone = document.getElementById("my-phone-input").value.trim();
             ctx.fillStyle = "#e2e8f0";
             ctx.font = "16px sans-serif";
-            ctx.fillText(`완료시간: ${cTime}${myPhone ? `  |  문의: ${myPhone}` : ""}`, 28, 76);
+            ctx.fillText("완료시간: " + cTime + (myPhone ? ("  |  문의: " + myPhone) : ""), 28, 76);
 
-            if (pickedBeforeSrc || pickedAfterSrc) {
-                const loadImg = (src) => new Promise((res) => {
-                    const im = new Image();
+            var finish = function() {
+                document.getElementById("snap-preview-img").src = canvas.toDataURL("image/png");
+            };
+            var loadImg = function(src) {
+                return new Promise(function(res) {
+                    var im = new Image();
                     im.crossOrigin = "anonymous";
-                    im.onload = () => res(im);
-                    im.onerror = () => res(null);
+                    im.onload = function() { res(im); };
+                    im.onerror = function() { res(null); };
                     im.src = src;
                 });
-                const y = 104, bw = pickedAfterSrc ? 370 : 764, bh = 280;
-                if (pickedBeforeSrc) {
-                    const im1 = await loadImg(pickedBeforeSrc);
-                    if (im1) ctx.drawImage(im1, 28, y, bw, bh);
-                    ctx.fillStyle = "rgba(15,23,42,0.8)";
-                    ctx.fillRect(28, y + bh - 32, 100, 32);
-                    ctx.fillStyle = "#fff"; ctx.font = "bold 15px sans-serif";
-                    ctx.fillText("시공 전", 42, y + bh - 10);
-                }
-                if (pickedAfterSrc) {
-                    const im2 = await loadImg(pickedAfterSrc);
-                    if (im2) ctx.drawImage(im2, 422, y, bw, bh);
-                    ctx.fillStyle = "rgba(20,184,166,0.9)";
-                    ctx.fillRect(422, y + bh - 32, 100, 32);
-                    ctx.fillStyle = "#0f172a"; ctx.font = "bold 15px sans-serif";
-                    ctx.fillText("시공 후", 436, y + bh - 10);
-                }
-            }
-            document.getElementById("snap-preview-img").src = canvas.toDataURL("image/png");
-        };
+            };
 
-        window.downloadSnapshot = function() {
-            const url = document.getElementById("snap-preview-img").src;
-            if (!url) return;
-            const a = document.createElement("a");
-            a.href = url;
-            a.download = `시공전후_${document.getElementById("chk-date").value}.png`;
-            a.click();
-        };
-
-        window.goToReportModal = async function() {
-            const drafts = getAllLocalDrafts();
-            if (drafts[currentKey] && drafts[currentKey].dirty) {
-                await window.syncAllPendingToServer();
-            }
-            const dateStr = document.getElementById("chk-date").value;
-            if (activeTask) {
-                window.location.href = `./admin_v2.html?date=${dateStr}&open_report=${encodeURIComponent(activeTask.rId)}`;
+            if (pickedBeforeSrc || pickedAfterSrc) {
+                var y = 104, bw = pickedAfterSrc ? 370 : 764, bh = 280;
+                Promise.all([
+                    pickedBeforeSrc ? loadImg(pickedBeforeSrc) : Promise.resolve(null),
+                    pickedAfterSrc ? loadImg(pickedAfterSrc) : Promise.resolve(null)
+                ]).then(function(imgs) {
+                    if (imgs[0]) {
+                        ctx.drawImage(imgs[0], 28, y, bw, bh);
+                        ctx.fillStyle = "rgba(15,23,42,0.8)";
+                        ctx.fillRect(28, y + bh - 32, 100, 32);
+                        ctx.fillStyle = "#fff"; ctx.font = "bold 15px sans-serif";
+                        ctx.fillText("시공 전", 42, y + bh - 10);
+                    }
+                    if (imgs[1]) {
+                        ctx.drawImage(imgs[1], 422, y, bw, bh);
+                        ctx.fillStyle = "rgba(20,184,166,0.9)";
+                        ctx.fillRect(422, y + bh - 32, 100, 32);
+                        ctx.fillStyle = "#0f172a"; ctx.font = "bold 15px sans-serif";
+                        ctx.fillText("시공 후", 436, y + bh - 10);
+                    }
+                    finish();
+                });
             } else {
-                window.location.href = `./admin_v2.html?date=${dateStr}`;
+                finish();
             }
-        };
+        }
 
-        window.createTestReservation = async function() {
-            const dateStr = document.getElementById("chk-date").value || getTodayKST();
-            const testRid = `TEST_${Date.now()}`;
-            const testTime = "23:30";
-            const testSlot = {
+        function downloadSnapshot() {
+            var url = document.getElementById("snap-preview-img").src;
+            if (!url) return;
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = "시공전후_" + document.getElementById("chk-date").value + ".png";
+            a.click();
+        }
+
+        function goToReportModal() {
+            var drafts = getAllLocalDrafts();
+            var syncPromise = (drafts[currentKey] && drafts[currentKey].dirty)
+                ? syncAllPendingToServer()
+                : Promise.resolve();
+            syncPromise.then(function() {
+                var dateStr = document.getElementById("chk-date").value;
+                if (activeTask) {
+                    window.location.href = "./admin_v2.html?date=" + dateStr + "&open_report=" + encodeURIComponent(activeTask.rId);
+                } else {
+                    window.location.href = "./admin_v2.html?date=" + dateStr;
+                }
+            });
+        }
+
+        function createTestReservation() {
+            if (!ensureFirebase()) {
+                alert("테스트 데이터 생성은 인터넷 연결 시 가능합니다.");
+                return;
+            }
+            var dateStr = document.getElementById("chk-date").value || getTodayKST();
+            var testRid = "TEST_" + Date.now();
+            var testTime = "23:30";
+            var testSlot = {
                 reservationId: testRid,
                 isTest: true,
                 status: "confirmed",
                 sourceType: "test",
-                customerInfo: {
-                    apt: "[테스트] 샘플아파트 101-101",
-                    phone: "010-0000-0000"
-                },
+                customerInfo: { apt: "[테스트] 샘플아파트 101-101", phone: "010-0000-0000" },
                 items: ["사각 씽크볼 세트56"],
                 memo: "🧪 체크리스트 및 스냅샷·보고서 연동 리허설용 테스트 건 (재고/장부 미반영)"
             };
-            try {
-                showToast("🧪 테스트 연습 데이터 생성 중...");
-                const updates = {};
-                updates[`reservations/${dateStr}/${testTime}`] = testSlot;
-                await update(ref(db), updates);
-                await window.loadDayReservations();
-                document.getElementById("chk-res-select").value = testRid;
-                await window.selectReservation(testRid);
-                showToast("🧪 테스트 모드 준비 완료! 마음껏 눌러보세요", 2500);
-            } catch (err) {
+            showToast("🧪 테스트 연습 데이터 생성 중...");
+            var updates = {};
+            updates["reservations/" + dateStr + "/" + testTime] = testSlot;
+            db.ref().update(updates).then(function() {
+                loadDayReservations();
+                setTimeout(function() {
+                    document.getElementById("chk-res-select").value = testRid;
+                    selectReservation(testRid);
+                    showToast("🧪 테스트 모드 준비 완료!", 2500);
+                }, 400);
+            }).catch(function(err) {
                 console.error(err);
                 showToast("❌ 테스트 생성 실패 (네트워크 확인)", 3000);
-            }
-        };
+            });
+        }
 
-        window.cleanupTestReservations = async function() {
-            const dateStr = document.getElementById("chk-date").value || getTodayKST();
-            try {
-                const snap = await get(ref(db, `reservations/${dateStr}`));
-                const dayData = snap.val() || {};
-                const updates = {};
-                let cnt = 0;
-                Object.keys(dayData).forEach(t => {
-                    const s = dayData[t];
-                    if (s && (s.isTest || String(s.reservationId || "").startsWith("TEST_"))) {
-                        updates[`reservations/${dateStr}/${t}`] = null;
+        function cleanupTestReservations() {
+            if (!ensureFirebase()) return;
+            var dateStr = document.getElementById("chk-date").value || getTodayKST();
+            db.ref("reservations/" + dateStr).once("value").then(function(snap) {
+                var dayData = snap.val() || {};
+                var updates = {};
+                var cnt = 0;
+                Object.keys(dayData).forEach(function(t) {
+                    var s = dayData[t];
+                    if (s && (s.isTest || String(s.reservationId || "").indexOf("TEST_") === 0)) {
+                        updates["reservations/" + dateStr + "/" + t] = null;
                         cnt++;
                     }
                 });
@@ -1488,30 +1732,46 @@
                     alert("현재 날짜에 삭제할 테스트 데이터가 없습니다.");
                     return;
                 }
-                if (!confirm(`테스트 연습 데이터 ${cnt}건을 깔끔히 삭제할까요?`)) return;
-                await update(ref(db), updates);
-                // 로컬 임시저장소에서도 TEST_ 항목 정리
-                const drafts = getAllLocalDrafts();
-                Object.keys(drafts).forEach(k => {
-                    if (k.includes("TEST_")) delete drafts[k];
+                if (!confirm("테스트 연습 데이터 " + cnt + "건을 깔끔히 삭제할까요?")) return;
+                return db.ref().update(updates).then(function() {
+                    var drafts = getAllLocalDrafts();
+                    Object.keys(drafts).forEach(function(k) {
+                        if (k.indexOf("TEST_") >= 0) delete drafts[k];
+                    });
+                    setAllLocalDrafts(drafts);
+                    loadDayReservations();
+                    updateSyncBadges();
+                    showToast("🧹 테스트 데이터 " + cnt + "건 삭제 완료", 2500);
                 });
-                setAllLocalDrafts(drafts);
-                await window.loadDayReservations();
-                await updateSyncBadges();
-                showToast(`🧹 테스트 데이터 ${cnt}건 삭제 완료`, 2500);
-            } catch (err) {
+            }).catch(function(err) {
                 console.error(err);
                 showToast("❌ 삭제 중 오류", 3000);
-            }
-        };
-
-        window.addEventListener("DOMContentLoaded", () => {
-            initAdminAuth(() => {
-                renderUnifiedHeader("checklist", "✅ 전업용 시공 체크리스트");
-                const params = new URLSearchParams(window.location.search);
-                document.getElementById("chk-date").value = params.get("date") || getTodayKST();
-                loadDayReservations();
             });
+        }
+
+        window.addEventListener("DOMContentLoaded", function() {
+            document.getElementById("hidden-photo-cam").addEventListener("change", function(e) { handleFilesSelected(e, "photo"); });
+            document.getElementById("hidden-photo-multi").addEventListener("change", function(e) { handleFilesSelected(e, "photo"); });
+            document.getElementById("hidden-video-input").addEventListener("change", function(e) { handleFilesSelected(e, "video"); });
+
+            var params = new URLSearchParams(window.location.search);
+            document.getElementById("chk-date").value = params.get("date") || getTodayKST();
+
+            // 1차: 네트워크/인증 대기 없이 로컬 기본 화면 0.1초 즉시 렌더링
+            selectReservation("");
+
+            // 2차: 인증 및 Firebase 준비되면 당일 작업 목록 로드
+            var boot = function() {
+                if (typeof renderUnifiedHeader === "function") {
+                    renderUnifiedHeader("checklist", "✅ 전업용 시공 체크리스트");
+                }
+                loadDayReservations();
+            };
+            if (typeof initAdminAuth === "function") {
+                initAdminAuth(boot);
+            } else {
+                boot();
+            }
         });
     </script>
 </body>

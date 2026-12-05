@@ -1,0 +1,8 @@
+{
+  "name": "하츠 충남 시공 체크리스트",
+  "short_name": "시공체크리스트",
+  "start_url": "./checklist.html",
+  "display": "standalone",
+  "background_color": "#f1f5f9",
+  "theme_color": "#0d9488"
+}

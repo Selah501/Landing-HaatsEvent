@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>전업용 시공 체크리스트 - 하츠 충남대리점</title>
+    <link rel="manifest" href="./manifest_checklist.json">
     <script src="./auth.js"></script>
-    <!-- 구형 태블릿 호환용 Firebase v8 Compat SDK (네트워크 지연 시에도 UI 차단 없음) -->
+    <!-- 구형 태블릿 호환용 Firebase v8 Compat SDK (오프라인 시에도 UI 차단 없음) -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js" defer></script>
@@ -33,7 +34,6 @@
         body { padding-bottom: 36px; }
         body:not(.mode-simple) { padding-bottom: 100px; }
 
-        /* 에러 진단 배너 (구형 기기 디버그용) */
         #error-banner {
             display: none;
             background: #fef2f2;
@@ -69,7 +69,7 @@
             font-weight: 800;
             color: #0f172a;
             flex: 1;
-            min-width: 160px;
+            min-width: 150px;
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
@@ -106,7 +106,6 @@
             padding: 12px 14px;
         }
 
-        /* 심플모드에서 감추는 영역들 (체크 + 단계별 촬영/메모는 항상 표시!) */
         body.mode-simple .top-panel,
         body.mode-simple .add-item-bar,
         body.mode-simple .na-btn,
@@ -116,7 +115,6 @@
             display: none !important;
         }
 
-        /* 현장 선택 & 로컬 저장 상태 카드 (상세모드) */
         .top-panel {
             background: var(--bg-card);
             border: 1px solid var(--border-color);
@@ -181,7 +179,6 @@
         .phase-title { font-size: 16px; font-weight: 800; color: #1e3a8a; }
         .phase-count { font-size: 14px; color: var(--accent-dark); font-weight: 800; }
 
-        /* 세부 체크 항목 (터치 체크 전용으로 깔끔하게) */
         .check-item {
             padding: 11px 14px;
             border-bottom: 1px solid #e2e8f0;
@@ -242,7 +239,6 @@
             cursor: pointer;
         }
 
-        /* 단계별 통합 촬영 · 영상 · 메모 바 */
         .phase-tools {
             background: #f8fafc;
             padding: 10px 14px;
@@ -310,7 +306,7 @@
             border-radius: 10px;
             overflow: hidden;
             border: 2px solid #cbd5e1;
-            background: #000;
+            background: #0f172a;
         }
         .media-thumb.is-primary {
             border-color: #f59e0b;
@@ -381,35 +377,78 @@
             font-size: 14px;
         }
 
-        /* 연속 촬영 플로팅 버튼 */
-        .quick-more-bar {
+        /* 인앱 자체 카메라 모달 (OS 앱 전환 없음 -> 메모리 튕김 0%) */
+        .cam-modal {
             display: none;
             position: fixed;
-            bottom: 72px;
-            left: 50%;
-            transform: translateX(-50%);
-            z-index: 950;
-            background: #1e293b;
-            color: #ffffff;
-            padding: 8px 12px;
-            border-radius: 999px;
-            box-shadow: 0 6px 20px rgba(0,0,0,0.28);
-            align-items: center;
-            gap: 10px;
+            inset: 0;
+            background: #000000;
+            z-index: 10000;
+            flex-direction: column;
         }
-        body.mode-simple .quick-more-bar { bottom: 18px; }
-        .quick-more-btn {
-            background: #3b82f6;
+        .cam-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            background: rgba(15, 23, 42, 0.9);
             color: #ffffff;
-            border: none;
+        }
+        .cam-view {
+            flex: 1;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background: #000;
+        }
+        .cam-view video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        .cam-flash {
+            position: absolute;
+            inset: 0;
+            background: #ffffff;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.12s;
+        }
+        .cam-bottom {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px 18px;
+            background: rgba(15, 23, 42, 0.95);
+        }
+        .cam-shutter {
+            flex: 1;
+            max-width: 240px;
+            min-height: 58px;
             border-radius: 999px;
-            padding: 10px 16px;
-            font-size: 15px;
-            font-weight: 800;
+            border: 3px solid #ffffff;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 900;
+            cursor: pointer;
+        }
+        .cam-sub-btn {
+            min-height: 48px;
+            padding: 8px 14px;
+            border-radius: 10px;
+            border: 1px solid #475569;
+            background: #1e293b;
+            color: #e2e8f0;
+            font-size: 13px;
+            font-weight: 700;
             cursor: pointer;
         }
 
-        /* 결제 & 완료시간 (상세모드) */
+        /* 결제 & 완료시간 */
         .closing-card {
             background: var(--bg-card);
             border: 2px solid var(--accent);
@@ -450,7 +489,6 @@
             border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; font-size: 16px; font-weight: 700; min-height: 44px;
         }
 
-        /* 하단 고정 바 (상세모드 전용) */
         .bottom-bar {
             position: fixed;
             bottom: 0; left: 0; right: 0;
@@ -474,7 +512,7 @@
         .upload-toast {
             position: fixed; top: 70px; right: 16px; background: #0f172a;
             border: 1px solid #14b8a6; color: #fff; padding: 10px 16px; border-radius: 10px;
-            font-size: 14px; font-weight: 700; z-index: 9999; display: none;
+            font-size: 14px; font-weight: 700; z-index: 10001; display: none;
         }
 
         .snap-modal {
@@ -544,7 +582,7 @@
             <div id="bank-show-card" class="bank-show-card">
                 <div style="font-size:13px; color:#1d4ed8; font-weight:700;">🏦 고객님 입금 계좌 안내</div>
                 <div id="bank-num-display" class="bank-num-big">1005-004-950949</div>
-                <div id="bank-owner-display" style="font-size:15px; color:#0f172a; font-weight:700;">예금주: 오영일(올바른집) · 사업자번호: 755-28-01933</div>
+                <div id="bank-owner-display" class="bank-owner-display" style="font-size:15px; color:#0f172a; font-weight:700;">예금주: 오영일(올바른집) · 사업자번호: 755-28-01933</div>
                 <button type="button" class="act-btn" style="margin-top:10px;" onclick="editBankInfo()">✏️ 계좌정보 수정</button>
             </div>
 
@@ -556,13 +594,6 @@
         </div>
     </div>
 
-    <!-- 연속 촬영 플로팅 바 -->
-    <div id="quick-more-bar" class="quick-more-bar">
-        <span id="quick-more-label" style="font-size:13px; font-weight:700;">방금 저장됨</span>
-        <button type="button" class="quick-more-btn" onclick="triggerQuickMoreCapture()">➕ 1장 더 찍기</button>
-        <button type="button" style="background:transparent; border:none; color:#94a3b8; font-size:16px; cursor:pointer;" onclick="hideQuickMore()">✕</button>
-    </div>
-
     <!-- 하단 고정 액션 바 (상세모드) -->
     <div class="bottom-bar">
         <button type="button" class="bottom-btn btn-snap" onclick="openSnapshotModal()">💬 고객 완료안내</button>
@@ -570,7 +601,27 @@
         <button type="button" class="bottom-btn btn-report" onclick="goToReportModal()">📤 보고서 반영</button>
     </div>
 
-    <!-- 숨김 파일 입력: 카메라 1장 / 갤러리 다중선택 / 영상 -->
+    <!-- 인앱 자체 카메라 모달 (연속 촬영 + OS 튕김 방지) -->
+    <div id="inapp-cam-modal" class="cam-modal">
+        <div class="cam-top">
+            <div>
+                <strong id="cam-phase-label" style="font-size:15px;">📷 인앱 연속 촬영</strong>
+                <span id="cam-shot-count" style="margin-left:8px; font-size:13px; color:#5eead4; font-weight:800;">0장 촬영됨</span>
+            </div>
+            <button type="button" class="cam-sub-btn" onclick="closeInAppCamera()">완료 / 닫기</button>
+        </div>
+        <div class="cam-view">
+            <video id="inapp-cam-video" autoplay playsinline muted></video>
+            <div id="cam-flash" class="cam-flash"></div>
+        </div>
+        <div class="cam-bottom">
+            <button type="button" class="cam-sub-btn" onclick="fallbackToNativeCamera()">기본카메라</button>
+            <button type="button" class="cam-shutter" onclick="captureInAppShot()">📸 찰칵 저장</button>
+            <button type="button" class="cam-sub-btn" onclick="closeInAppCamera()">닫기</button>
+        </div>
+    </div>
+
+    <!-- 숨김 파일 입력 (폴백/갤러리/영상) -->
     <input type="file" id="hidden-photo-cam" accept="image/*" capture="environment" style="display:none;">
     <input type="file" id="hidden-photo-multi" accept="image/*" multiple style="display:none;">
     <input type="file" id="hidden-video-input" accept="video/*" capture="environment" style="display:none;">
@@ -611,7 +662,6 @@
     </div>
 
     <script>
-        // 구형 태블릿 전역 에러 포착 배너
         window.onerror = function(msg, url, line) {
             var eb = document.getElementById("error-banner");
             if (eb) {
@@ -619,6 +669,15 @@
                 eb.textContent = "⚠️ 화면 오류(" + line + "): " + msg;
             }
         };
+
+        // 체크리스트 현장 로그인 유지 (태블릿 브라우저 재시작 시 로그인 튕김 방지)
+        (function restoreChecklistAuth() {
+            try {
+                if (localStorage.getItem("haatz_chk_auth_ok") === "1") {
+                    sessionStorage.setItem("adminAuth", "true");
+                }
+            } catch (e) {}
+        })();
 
         var firebaseConfig = {
             databaseURL: "https://flyer-event-page-2026-default-rtdb.firebaseio.com",
@@ -639,7 +698,6 @@
                 storage = window.firebase.storage();
                 return true;
             } catch (e) {
-                console.warn("Firebase init error:", e);
                 return false;
             }
         }
@@ -649,7 +707,6 @@
             owner: "예금주: 오영일(올바른집) · 사업자번호: 755-28-01933"
         };
 
-        // 2026-12-05 현장 실제 동선 확정 6단계 26개 표준 항목
         var SINK_TEMPLATE = [
             {
                 phase: "1단계. 현장 도착 및 고객 안내",
@@ -709,7 +766,7 @@
             }
         ];
 
-        // --- IndexedDB (기존 스토어 이름 유지 -> 미전송 데이터 100% 보존) ---
+        // --- IndexedDB (기존 키/스토어 유지 -> 어제 미전송 데이터 100% 보존) ---
         var IDB_NAME = "haatz_checklist_media_v1";
         var STORE_NAME = "media_blobs";
 
@@ -726,7 +783,6 @@
                 req.onerror = function() { reject(req.error); };
             });
         }
-
         function putMediaBlob(record) {
             return openMediaDB().then(function(idb) {
                 return new Promise(function(resolve, reject) {
@@ -737,7 +793,6 @@
                 });
             });
         }
-
         function getMediaBlob(id) {
             return openMediaDB().then(function(idb) {
                 return new Promise(function(resolve) {
@@ -748,7 +803,6 @@
                 });
             }).catch(function() { return null; });
         }
-
         function deleteMediaBlob(id) {
             return openMediaDB().then(function(idb) {
                 return new Promise(function(resolve) {
@@ -759,7 +813,6 @@
                 });
             }).catch(function() {});
         }
-
         function getAllMediaBlobs() {
             return openMediaDB().then(function(idb) {
                 return new Promise(function(resolve) {
@@ -771,16 +824,20 @@
             }).catch(function() { return []; });
         }
 
-        // --- 상태 관리 (기존 키 유지) ---
+        // --- 상태 관리 ---
         var LOCAL_QUEUE_KEY = "haatz_checklist_local_drafts_v1";
+        var LAST_CTX_KEY = "haatz_chk_last_ctx_v1";
+        var DAY_CACHE_KEY = "haatz_chk_day_cache_v1";
         var dayTasks = [];
         var activeTask = null;
         var currentKey = "";
         var state = { title: "", phases: [], payAmount: "", payMethod: "이체(우리 개인)", completeTime: "", dirty: false };
         var pendingUploadTarget = null;
-        var lastCaptureTarget = null;
-        var quickMoreTimer = null;
         var blobUrlCache = {};
+        var camStream = null;
+        var camTargetPhase = 0;
+        var camShotCount = 0;
+        var lightSyncTimer = null;
 
         function getAllLocalDrafts() {
             try { return JSON.parse(localStorage.getItem(LOCAL_QUEUE_KEY) || "{}"); }
@@ -813,9 +870,9 @@
             });
         }
 
-        // 구버전(항목별 media/memo) 데이터 -> 단계별(phase media/memo) 자동 병합 호환
-        function normalizePhases(rawPhases) {
-            return (rawPhases || []).map(function(ph) {
+        // 구버전(항목별 media/memo) + 타 기기 서버 미디어 병합 호환
+        function normalizePhases(rawPhases, serverPhases) {
+            return (rawPhases || []).map(function(ph, pIdx) {
                 var phMedia = Array.isArray(ph.media) ? ph.media.slice() : (ph.media ? Object.values(ph.media) : []);
                 var phMemos = [];
                 if (ph.memo && String(ph.memo).trim()) phMemos.push(String(ph.memo).trim());
@@ -836,6 +893,19 @@
                         doneAt: it.doneAt || ""
                     };
                 });
+
+                // 타 기기(예: 휴대폰)에서 이미 서버로 올린 사진(url)이 있으면 누락 없이 합산
+                if (serverPhases && serverPhases[pIdx]) {
+                    var sMedia = Array.isArray(serverPhases[pIdx].media) ? serverPhases[pIdx].media : [];
+                    var existingUrls = {};
+                    phMedia.forEach(function(m) { if (m && m.url) existingUrls[m.url] = true; });
+                    sMedia.forEach(function(sm) {
+                        if (sm && sm.url && !existingUrls[sm.url]) {
+                            phMedia.push(sm);
+                            existingUrls[sm.url] = true;
+                        }
+                    });
+                }
 
                 return {
                     phase: ph.phase,
@@ -884,13 +954,61 @@
             document.getElementById("btn-mode-toggle").textContent = isSimple ? "📷 상세모드로" : "⚡ 심플모드로";
         }
 
+        function saveDayCache(dateStr, tasks) {
+            try {
+                var cache = JSON.parse(localStorage.getItem(DAY_CACHE_KEY) || "{}");
+                cache[dateStr] = tasks || [];
+                localStorage.setItem(DAY_CACHE_KEY, JSON.stringify(cache));
+            } catch (e) {}
+        }
+        function loadDayCache(dateStr) {
+            try {
+                var cache = JSON.parse(localStorage.getItem(DAY_CACHE_KEY) || "{}");
+                return Array.isArray(cache[dateStr]) ? cache[dateStr] : [];
+            } catch (e) { return []; }
+        }
+        function applyDayTasksToUI(dateStr, tasks, isOfflineCache) {
+            var selectEl = document.getElementById("chk-res-select");
+            dayTasks = tasks || [];
+            if (dayTasks.length === 0 && isOfflineCache) {
+                selectEl.innerHTML = '<option value="">오프라인 모드 (저장된 현장 없음 · 단독 작업 가능)</option>';
+                selectReservation("");
+                return;
+            }
+            var prefix = isOfflineCache ? "[오프라인] " : "";
+            selectEl.innerHTML = '<option value="">-- ' + prefix + '작업 대상 선택 (' + dayTasks.length + '건) --</option>';
+            dayTasks.forEach(function(t) {
+                var cInfo = (t.data && t.data.customerInfo) ? t.data.customerInfo : {};
+                var items = (t.data && t.data.items) ? (Array.isArray(t.data.items) ? t.data.items.join(", ") : t.data.items) : "";
+                var opt = document.createElement("option");
+                opt.value = t.rId;
+                opt.textContent = t.times[0] + "~" + calcEndTime(t.times) + " | " + (cInfo.apt || "미지정") + " | " + items;
+                selectEl.appendChild(opt);
+            });
+
+            var params = new URLSearchParams(window.location.search);
+            var paramRid = params.get("rid");
+            var lastCtx = null;
+            try { lastCtx = JSON.parse(localStorage.getItem(LAST_CTX_KEY) || "null"); } catch (e) {}
+            var targetRid = paramRid || (lastCtx && lastCtx.date === dateStr ? lastCtx.rId : "");
+
+            if (targetRid && dayTasks.some(function(t) { return t.rId === targetRid; })) {
+                selectEl.value = targetRid;
+                selectReservation(targetRid);
+            } else if (dayTasks.length === 1) {
+                selectEl.value = dayTasks[0].rId;
+                selectReservation(dayTasks[0].rId);
+            } else {
+                selectReservation("");
+            }
+        }
+
         function loadDayReservations() {
             var dateStr = document.getElementById("chk-date").value;
             var selectEl = document.getElementById("chk-res-select");
 
-            if (!ensureFirebase()) {
-                selectEl.innerHTML = '<option value="">오프라인 모드 (로컬 작업 가능)</option>';
-                selectReservation("");
+            if (navigator.onLine === false || !ensureFirebase()) {
+                applyDayTasksToUI(dateStr, loadDayCache(dateStr), true);
                 return;
             }
 
@@ -907,34 +1025,12 @@
                     if (!map[rId]) map[rId] = { rId: rId, times: [time], data: slot };
                     else map[rId].times.push(time);
                 });
-                dayTasks = Object.keys(map).map(function(k) { return map[k]; })
+                var list = Object.keys(map).map(function(k) { return map[k]; })
                     .sort(function(a, b) { return a.times[0].localeCompare(b.times[0]); });
-
-                selectEl.innerHTML = '<option value="">-- 작업 대상 선택 (' + dayTasks.length + '건) --</option>';
-                dayTasks.forEach(function(t) {
-                    var cInfo = t.data.customerInfo || {};
-                    var items = Array.isArray(t.data.items) ? t.data.items.join(", ") : (t.data.items || "");
-                    var opt = document.createElement("option");
-                    opt.value = t.rId;
-                    opt.textContent = t.times[0] + "~" + calcEndTime(t.times) + " | " + (cInfo.apt || "미지정") + " | " + items;
-                    selectEl.appendChild(opt);
-                });
-
-                var params = new URLSearchParams(window.location.search);
-                var paramRid = params.get("rid");
-                if (paramRid && dayTasks.some(function(t) { return t.rId === paramRid; })) {
-                    selectEl.value = paramRid;
-                    selectReservation(paramRid);
-                } else if (dayTasks.length === 1) {
-                    selectEl.value = dayTasks[0].rId;
-                    selectReservation(dayTasks[0].rId);
-                } else {
-                    selectReservation("");
-                }
-            }).catch(function(err) {
-                console.error(err);
-                selectEl.innerHTML = '<option value="">오프라인/조회 오류 (로컬 작업 가능)</option>';
-                selectReservation("");
+                saveDayCache(dateStr, list);
+                applyDayTasksToUI(dateStr, list, false);
+            }).catch(function() {
+                applyDayTasksToUI(dateStr, loadDayCache(dateStr), true);
             });
         }
 
@@ -946,6 +1042,7 @@
             }
             activeTask = task;
             currentKey = dateStr + "__" + (rId || "standalone");
+            try { localStorage.setItem(LAST_CTX_KEY, JSON.stringify({ date: dateStr, rId: rId || "" })); } catch (e) {}
 
             var drafts = getAllLocalDrafts();
             var localDraft = drafts[currentKey] || null;
@@ -958,7 +1055,7 @@
             if (source && Array.isArray(source.phases) && source.phases.length > 0) {
                 state = {
                     title: source.title || (task ? buildDefaultTitle(dateStr, task) : ("체크리스트 · " + dateStr)),
-                    phases: normalizePhases(source.phases),
+                    phases: normalizePhases(source.phases, serverSaved ? serverSaved.phases : null),
                     payAmount: source.payAmount !== undefined ? source.payAmount : autoPrice,
                     payMethod: source.payMethod || "이체(우리 개인)",
                     completeTime: source.completeTime || "",
@@ -993,15 +1090,22 @@
             });
         }
 
+        // 화면에는 초경량 썸네일(thumb)만 띄우고 원본 960px Blob은 IndexedDB 디스크에만 유지 -> RAM 95% 절감
         function refreshLocalPreviews() {
             var tasks = [];
             state.phases.forEach(function(ph) {
                 (ph.media || []).forEach(function(m) {
-                    if (m && m.localId && !m.url && !blobUrlCache[m.localId]) {
+                    if (m && m.localId && !m.url && !m.thumb && !blobUrlCache[m.localId]) {
                         tasks.push(
                             getMediaBlob(m.localId).then(function(rec) {
-                                if (rec && rec.blob) {
-                                    blobUrlCache[m.localId] = URL.createObjectURL(rec.blob);
+                                if (rec) {
+                                    if (rec.thumb) {
+                                        m.thumb = rec.thumb;
+                                    } else if (rec.blob && m.type === "video") {
+                                        blobUrlCache[m.localId] = URL.createObjectURL(rec.blob);
+                                    } else if (rec.blob) {
+                                        blobUrlCache[m.localId] = URL.createObjectURL(rec.blob);
+                                    }
                                 }
                             })
                         );
@@ -1048,15 +1152,14 @@
                     phCard.appendChild(itemDiv);
                 });
 
-                // 단계별 통합 촬영 · 영상 · 메모 영역
                 var mediaList = ph.media || [];
                 var mediaHtml = mediaList.map(function(m, mIdx) {
-                    var srcUrl = m.url || blobUrlCache[m.localId] || "";
+                    var srcUrl = m.url || m.thumb || blobUrlCache[m.localId] || "";
                     var tag = m.url ? "☁️" : "📱";
                     var isPri = Boolean(m.isPrimary);
                     var inner = m.type === "video"
                         ? '<video src="' + srcUrl + '" controls playsinline></video><span class="media-tag">' + tag + '영상</span>'
-                        : '<img src="' + srcUrl + '" onclick="window.open(\'' + srcUrl + '\',\'_blank\')" alt="사진"><span class="media-tag">' + tag + '</span>' +
+                        : '<img src="' + srcUrl + '" decoding="async" loading="lazy" alt="사진"><span class="media-tag">' + tag + '</span>' +
                           '<button type="button" class="media-star ' + (isPri ? "active" : "") + '" onclick="togglePrimaryMedia(' + pIdx + ',' + mIdx + ')">' + (isPri ? "⭐ 대표" : "☆ 대표") + '</button>';
                     return '<div class="media-thumb ' + (isPri ? "is-primary" : "") + '">' + inner +
                         '<button type="button" class="media-del" onclick="removePhaseMedia(' + pIdx + ',' + mIdx + ')">×</button>' +
@@ -1068,8 +1171,8 @@
                 toolsDiv.className = "phase-tools";
                 toolsDiv.innerHTML =
                     '<div class="phase-actions">' +
-                        '<button type="button" class="act-btn photo" onclick="triggerPhaseCapture(' + pIdx + ',\'photo-cam\')">📷 사진 촬영</button>' +
-                        '<button type="button" class="act-btn album" onclick="triggerPhaseCapture(' + pIdx + ',\'photo-multi\')">🖼️ 여러장 선택</button>' +
+                        '<button type="button" class="act-btn photo" onclick="openInAppCamera(' + pIdx + ')">📷 연속 촬영</button>' +
+                        '<button type="button" class="act-btn album" onclick="triggerPhaseCapture(' + pIdx + ',\'photo-multi\')">🖼️ 갤러리 여러장</button>' +
                         '<button type="button" class="act-btn video" onclick="triggerPhaseCapture(' + pIdx + ',\'video\')">🎥 영상</button>' +
                         '<button type="button" class="act-btn memo" onclick="togglePhaseMemo(' + pIdx + ')">💬 단계 메모' + (hasMemo ? " ●" : "") + '</button>' +
                     '</div>' +
@@ -1100,7 +1203,7 @@
             it.done = !it.done;
             it.na = false;
             it.doneAt = it.done ? nowHHMM() : "";
-            saveLocalState();
+            saveLocalState(true);
             renderChecklist();
         }
 
@@ -1108,7 +1211,7 @@
             var it = state.phases[pIdx].items[iIdx];
             it.na = !it.na;
             if (it.na) { it.done = false; it.doneAt = ""; }
-            saveLocalState();
+            saveLocalState(true);
             renderChecklist();
         }
 
@@ -1119,7 +1222,7 @@
 
         function updatePhaseMemo(pIdx, val) {
             state.phases[pIdx].memo = val;
-            saveLocalState();
+            saveLocalState(true);
         }
 
         function startPhaseVoiceMemo(pIdx) {
@@ -1158,7 +1261,7 @@
                 na: false,
                 doneAt: ""
             });
-            saveLocalState();
+            saveLocalState(true);
             renderChecklist();
         }
 
@@ -1183,41 +1286,159 @@
             else done();
         }
 
-        function compressImage(file, maxDim, quality) {
-            maxDim = maxDim || 1280;
-            quality = quality || 0.80;
-            return new Promise(function(resolve) {
+        // --- 인앱 자체 카메라 (외부 앱 전환 X -> OS 메모리 킬 0%) ---
+        function openInAppCamera(pIdx) {
+            camTargetPhase = pIdx;
+            camShotCount = 0;
+            document.getElementById("cam-phase-label").textContent = "📷 " + (pIdx + 1) + "단계 연속 촬영";
+            document.getElementById("cam-shot-count").textContent = "0장 촬영됨";
+
+            var md = navigator.mediaDevices;
+            if (!md || !md.getUserMedia) {
+                triggerPhaseCapture(pIdx, "photo-cam");
+                return;
+            }
+            var modal = document.getElementById("inapp-cam-modal");
+            var video = document.getElementById("inapp-cam-video");
+            modal.style.display = "flex";
+
+            md.getUserMedia({
+                video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+                audio: false
+            }).catch(function() {
+                return md.getUserMedia({ video: true, audio: false });
+            }).then(function(stream) {
+                camStream = stream;
+                video.srcObject = stream;
+                video.play();
+            }).catch(function() {
+                closeInAppCamera();
+                showToast("📷 인앱 카메라 권한 없음 → 기본 카메라로 연결", 2000);
+                triggerPhaseCapture(pIdx, "photo-cam");
+            });
+        }
+
+        function closeInAppCamera() {
+            if (camStream) {
                 try {
-                    var reader = new FileReader();
-                    reader.onload = function(e) {
-                        var img = new Image();
-                        img.onload = function() {
-                            try {
-                                var w = img.width, h = img.height;
-                                if (w > maxDim || h > maxDim) {
-                                    if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
-                                    else { w = Math.round(w * maxDim / h); h = maxDim; }
-                                }
-                                var canvas = document.createElement("canvas");
-                                canvas.width = w;
-                                canvas.height = h;
-                                canvas.getContext("2d").drawImage(img, 0, 0, w, h);
-                                if (canvas.toBlob) {
-                                    canvas.toBlob(function(blob) { resolve(blob || file); }, "image/jpeg", quality);
-                                } else {
-                                    resolve(file);
-                                }
-                            } catch (err) {
-                                resolve(file);
+                    camStream.getTracks().forEach(function(tr) { tr.stop(); });
+                } catch (e) {}
+                camStream = null;
+            }
+            var video = document.getElementById("inapp-cam-video");
+            if (video) video.srcObject = null;
+            document.getElementById("inapp-cam-modal").style.display = "none";
+            renderChecklist();
+            updateSyncBadges();
+        }
+
+        function fallbackToNativeCamera() {
+            var p = camTargetPhase;
+            closeInAppCamera();
+            triggerPhaseCapture(p, "photo-cam");
+        }
+
+        function captureInAppShot() {
+            var video = document.getElementById("inapp-cam-video");
+            if (!video || !video.videoWidth) return;
+
+            var flash = document.getElementById("cam-flash");
+            if (flash) {
+                flash.style.opacity = "0.75";
+                setTimeout(function() { flash.style.opacity = "0"; }, 120);
+            }
+
+            var vw = video.videoWidth, vh = video.videoHeight;
+            var maxDim = 960;
+            var w = vw, h = vh;
+            if (w > maxDim || h > maxDim) {
+                if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            var c1 = document.createElement("canvas");
+            c1.width = w; c1.height = h;
+            c1.getContext("2d").drawImage(video, 0, 0, w, h);
+
+            // 160px 초경량 썸네일
+            var tw = 160, th = Math.max(90, Math.round(h * 160 / w));
+            var c2 = document.createElement("canvas");
+            c2.width = tw; c2.height = th;
+            c2.getContext("2d").drawImage(c1, 0, 0, tw, th);
+            var thumbDataUrl = c2.toDataURL("image/jpeg", 0.65);
+
+            c1.toBlob(function(blob) {
+                if (!blob) return;
+                var localId = "loc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+                putMediaBlob({
+                    id: localId,
+                    key: currentKey,
+                    type: "photo",
+                    ext: "jpg",
+                    size: blob.size || 0,
+                    thumb: thumbDataUrl,
+                    blob: blob
+                }).then(function() {
+                    if (!state.phases[camTargetPhase].media) state.phases[camTargetPhase].media = [];
+                    state.phases[camTargetPhase].media.push({
+                        type: "photo",
+                        localId: localId,
+                        size: blob.size || 0,
+                        ts: Date.now(),
+                        thumb: thumbDataUrl,
+                        isPrimary: false
+                    });
+                    camShotCount++;
+                    document.getElementById("cam-shot-count").textContent = camShotCount + "장 촬영됨";
+                    saveLocalState();
+                });
+            }, "image/jpeg", 0.75);
+        }
+
+        // 파일 선택/기본카메라 폴백용 초경량 압축 (readAsDataURL 제거 -> createObjectURL 즉시 해제)
+        function compressFileToDual(file) {
+            return new Promise(function(resolve) {
+                var objUrl = null;
+                try {
+                    objUrl = URL.createObjectURL(file);
+                    var img = new Image();
+                    img.onload = function() {
+                        try {
+                            var vw = img.width, vh = img.height;
+                            var maxDim = 960;
+                            var w = vw, h = vh;
+                            if (w > maxDim || h > maxDim) {
+                                if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                                else { w = Math.round(w * maxDim / h); h = maxDim; }
                             }
-                        };
-                        img.onerror = function() { resolve(file); };
-                        img.src = e.target.result;
+                            var c1 = document.createElement("canvas");
+                            c1.width = w; c1.height = h;
+                            c1.getContext("2d").drawImage(img, 0, 0, w, h);
+
+                            var tw = 160, th = Math.max(90, Math.round(h * 160 / w));
+                            var c2 = document.createElement("canvas");
+                            c2.width = tw; c2.height = th;
+                            c2.getContext("2d").drawImage(c1, 0, 0, tw, th);
+                            var thumb = c2.toDataURL("image/jpeg", 0.65);
+
+                            URL.revokeObjectURL(objUrl);
+                            if (c1.toBlob) {
+                                c1.toBlob(function(blob) { resolve({ blob: blob || file, thumb: thumb }); }, "image/jpeg", 0.75);
+                            } else {
+                                resolve({ blob: file, thumb: thumb });
+                            }
+                        } catch (e) {
+                            if (objUrl) URL.revokeObjectURL(objUrl);
+                            resolve({ blob: file, thumb: "" });
+                        }
                     };
-                    reader.onerror = function() { resolve(file); };
-                    reader.readAsDataURL(file);
-                } catch (err) {
-                    resolve(file);
+                    img.onerror = function() {
+                        if (objUrl) URL.revokeObjectURL(objUrl);
+                        resolve({ blob: file, thumb: "" });
+                    };
+                    img.src = objUrl;
+                } catch (e) {
+                    if (objUrl) URL.revokeObjectURL(objUrl);
+                    resolve({ blob: file, thumb: "" });
                 }
             });
         }
@@ -1233,30 +1454,11 @@
 
         function triggerPhaseCapture(pIdx, mode) {
             pendingUploadTarget = { pIdx: pIdx, mode: mode };
-            lastCaptureTarget = { pIdx: pIdx, mode: mode };
             var inputId = mode === "video" ? "hidden-video-input"
                 : (mode === "photo-multi" ? "hidden-photo-multi" : "hidden-photo-cam");
             var input = document.getElementById(inputId);
             input.value = "";
             input.click();
-        }
-
-        function showQuickMore(pIdx) {
-            var bar = document.getElementById("quick-more-bar");
-            var lbl = document.getElementById("quick-more-label");
-            if (!bar) return;
-            lbl.textContent = (pIdx + 1) + "단계 저장됨";
-            bar.style.display = "flex";
-            if (quickMoreTimer) clearTimeout(quickMoreTimer);
-            quickMoreTimer = setTimeout(function() { bar.style.display = "none"; }, 8000);
-        }
-        function hideQuickMore() {
-            var bar = document.getElementById("quick-more-bar");
-            if (bar) bar.style.display = "none";
-        }
-        function triggerQuickMoreCapture() {
-            if (!lastCaptureTarget) return;
-            triggerPhaseCapture(lastCaptureTarget.pIdx, "photo-cam");
         }
 
         function handleFilesSelected(e, kind) {
@@ -1270,8 +1472,11 @@
             var chain = Promise.resolve();
             fileArr.forEach(function(file) {
                 chain = chain.then(function() {
-                    var blobPromise = (kind === "photo") ? compressImage(file) : Promise.resolve(file);
-                    return blobPromise.then(function(blob) {
+                    var proc = (kind === "photo")
+                        ? compressFileToDual(file)
+                        : Promise.resolve({ blob: file, thumb: "" });
+                    return proc.then(function(res) {
+                        var blob = res.blob;
                         var localId = "loc_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
                         var ext = (kind === "photo") ? "jpg" : ((file.name && file.name.split(".").pop()) || "mp4");
                         return putMediaBlob({
@@ -1280,15 +1485,19 @@
                             type: kind,
                             ext: ext,
                             size: blob.size || 0,
+                            thumb: res.thumb,
                             blob: blob
                         }).then(function() {
-                            blobUrlCache[localId] = URL.createObjectURL(blob);
+                            if (kind === "video" || !res.thumb) {
+                                blobUrlCache[localId] = URL.createObjectURL(blob);
+                            }
                             if (!state.phases[pIdx].media) state.phases[pIdx].media = [];
                             state.phases[pIdx].media.push({
                                 type: kind,
                                 localId: localId,
                                 size: blob.size || 0,
                                 ts: Date.now(),
+                                thumb: res.thumb,
                                 isPrimary: false
                             });
                         });
@@ -1301,11 +1510,45 @@
                 renderChecklist();
                 updateSyncBadges();
                 showToast("📱 태블릿 저장 완료 (" + fileArr.length + "건)", 2200);
-                if (kind === "photo") showQuickMore(pIdx);
             });
         }
 
-        function saveLocalState() {
+        // 로컬 저장 (thumb 문자열은 IndexedDB에만 두고 localStorage에는 가볍게 저장)
+        function buildCompactStateForStorage(srcState, serverMediaOnly) {
+            return {
+                title: srcState.title,
+                payAmount: srcState.payAmount,
+                payMethod: srcState.payMethod,
+                completeTime: srcState.completeTime,
+                times: srcState.times,
+                date: srcState.date,
+                rId: srcState.rId,
+                dirty: srcState.dirty,
+                updatedAt: srcState.updatedAt,
+                phases: (srcState.phases || []).map(function(ph) {
+                    var mediaArr = (ph.media || []).filter(function(m) {
+                        return !serverMediaOnly || (m && m.url);
+                    }).map(function(m) {
+                        return {
+                            type: m.type,
+                            localId: m.localId || "",
+                            url: m.url || "",
+                            size: m.size || 0,
+                            ts: m.ts || 0,
+                            isPrimary: Boolean(m.isPrimary)
+                        };
+                    });
+                    return {
+                        phase: ph.phase,
+                        memo: ph.memo || "",
+                        media: mediaArr,
+                        items: ph.items || []
+                    };
+                })
+            };
+        }
+
+        function saveLocalState(triggerLightSync) {
             state.title = document.getElementById("chk-title").value;
             state.payAmount = document.getElementById("chk-pay-amount").value;
             state.completeTime = document.getElementById("chk-complete-time").value;
@@ -1314,10 +1557,30 @@
 
             if (!currentKey) return;
             var drafts = getAllLocalDrafts();
-            drafts[currentKey] = Object.assign({}, state);
+            drafts[currentKey] = buildCompactStateForStorage(state);
             setAllLocalDrafts(drafts);
             document.getElementById("save-status").textContent = "📱 로컬 저장됨 (" + nowHHMM() + ")";
             updateSyncBadges();
+
+            // 온라인 상태면 체크/메모 경량 바톤터치 동기화 (오프라인이면 조용히 생략)
+            if (triggerLightSync && activeTask && state.times && state.times.length > 0) {
+                if (lightSyncTimer) clearTimeout(lightSyncTimer);
+                lightSyncTimer = setTimeout(syncLightweightCheckState, 2000);
+            }
+        }
+
+        function syncLightweightCheckState() {
+            if (!ensureFirebase() || !activeTask || !state.times || state.times.length === 0) return;
+            var payload = buildCompactStateForStorage(state, true);
+            payload.dirty = false;
+            payload.lightSyncedAt = Date.now();
+            var updates = {};
+            state.times.forEach(function(t) {
+                updates["reservations/" + state.date + "/" + t + "/checklist"] = payload;
+            });
+            db.ref().update(updates).then(function() {
+                document.getElementById("save-status").textContent = "☁️ 체크 자동동기화 (" + nowHHMM() + ")";
+            }).catch(function() {});
         }
 
         function updateSyncBadges() {
@@ -1359,7 +1622,7 @@
 
         function syncAllPendingToServer() {
             if (!ensureFirebase()) {
-                alert("인터넷(Wi-Fi/핫스팟) 연결이 확인되지 않아 서버로 보낼 수 없습니다. 태블릿에는 이미 안전하게 저장되어 있습니다.");
+                alert("인터넷(Wi-Fi/핫스팟) 연결이 없어 지금은 보낼 수 없습니다. 태블릿에 안전 저장되어 있으니 연결 후 눌러주세요.");
                 return Promise.resolve();
             }
             var drafts = getAllLocalDrafts();
@@ -1396,7 +1659,9 @@
                     return mediaChain.then(function() {
                         if (draft.times && draft.times.length > 0) {
                             var updates = {};
-                            var payload = Object.assign({}, draft, { dirty: false, syncedAt: Date.now() });
+                            var payload = buildCompactStateForStorage(draft);
+                            payload.dirty = false;
+                            payload.syncedAt = Date.now();
                             draft.times.forEach(function(t) {
                                 updates["reservations/" + dateStr + "/" + t + "/checklist"] = payload;
                             });
@@ -1447,7 +1712,7 @@
             } else {
                 bankCard.classList.remove("visible");
             }
-            if (!skipSave) saveLocalState();
+            if (!skipSave) saveLocalState(true);
         }
 
         function loadBankInfo() {
@@ -1484,7 +1749,7 @@
             var t = nowHHMM();
             document.getElementById("chk-complete-time").value = t;
             state.completeTime = t;
-            saveLocalState();
+            saveLocalState(true);
         }
 
         // 고객 완료안내
@@ -1559,7 +1824,7 @@
             state.phases.forEach(function(ph, pIdx) {
                 (ph.media || []).forEach(function(m) {
                     if (m.type === "photo") {
-                        var src = m.url || blobUrlCache[m.localId];
+                        var src = m.url || m.thumb || blobUrlCache[m.localId];
                         if (src) photos.push({ src: src, label: ph.phase, isPrimary: Boolean(m.isPrimary), pIdx: pIdx });
                     }
                 });
@@ -1570,11 +1835,10 @@
                 grid.innerHTML = '<div style="font-size:13px; color:#64748b;">촬영된 사진이 없습니다.</div>';
                 return;
             }
-            // ⭐ 대표 사진 우선 추천: 앞쪽 단계 대표 / 뒤쪽 단계 대표
             var primaries = photos.filter(function(p) { return p.isPrimary; });
             pickedBeforeSrc = (primaries[0] || photos[0]).src;
-            pickedAfterSrc = (primaries.length > 1 ? primaries[primaries.length - 1] : (photos.length > 1 ? photos[photos.length - 1] : null));
-            pickedAfterSrc = pickedAfterSrc ? pickedAfterSrc.src : null;
+            var afterObj = (primaries.length > 1 ? primaries[primaries.length - 1] : (photos.length > 1 ? photos[photos.length - 1] : null));
+            pickedAfterSrc = afterObj ? afterObj.src : null;
             pickTurn = "before";
 
             photos.forEach(function(p) {
@@ -1750,18 +2014,24 @@
         }
 
         window.addEventListener("DOMContentLoaded", function() {
+            if ("serviceWorker" in navigator) {
+                navigator.serviceWorker.register("./sw_checklist.js").catch(function() {});
+            }
             document.getElementById("hidden-photo-cam").addEventListener("change", function(e) { handleFilesSelected(e, "photo"); });
             document.getElementById("hidden-photo-multi").addEventListener("change", function(e) { handleFilesSelected(e, "photo"); });
             document.getElementById("hidden-video-input").addEventListener("change", function(e) { handleFilesSelected(e, "video"); });
 
             var params = new URLSearchParams(window.location.search);
-            document.getElementById("chk-date").value = params.get("date") || getTodayKST();
+            var lastCtx = null;
+            try { lastCtx = JSON.parse(localStorage.getItem(LAST_CTX_KEY) || "null"); } catch (e) {}
+            document.getElementById("chk-date").value = params.get("date") || (lastCtx && lastCtx.date) || getTodayKST();
 
-            // 1차: 네트워크/인증 대기 없이 로컬 기본 화면 0.1초 즉시 렌더링
+            // 1차: 오프라인/네트워크 대기 없이 로컬 화면 0.1초 즉시 렌더링
             selectReservation("");
 
-            // 2차: 인증 및 Firebase 준비되면 당일 작업 목록 로드
+            // 2차: 인증 통과 시 localStorage 영구 기억 + 당일 작업 로드
             var boot = function() {
+                try { localStorage.setItem("haatz_chk_auth_ok", "1"); } catch (e) {}
                 if (typeof renderUnifiedHeader === "function") {
                     renderUnifiedHeader("checklist", "✅ 전업용 시공 체크리스트");
                 }

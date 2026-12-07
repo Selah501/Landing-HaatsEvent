@@ -327,7 +327,8 @@
 </head>
 <body>
     <div id="app" class="page-container view-pc">
-        <script src="auth.js"></script>
+        <script src="./auth.js?v=3"></script>
+<script src="./contact_sync.js?v=1"></script>
         <div id="unified-header"></div>
 
         <!-- 작업지시 탭 -->
@@ -778,6 +779,9 @@
         window.onValue = onValue;
         window.push = push;
         window.increment = increment;
+        if (window.registerContactSyncFirebase) {
+            window.registerContactSyncFirebase({ db, ref, get, set, onValue });
+        }
 
         // Supabase Initialization
         const SUPABASE_URL = 'https://belchthacupzpgxevecx.supabase.co';
@@ -2224,19 +2228,26 @@
 
                 // 현장명, 연락처, 메모
                 const displayTitle = res.title || (res.customerInfo && res.customerInfo.apt) || '이름없음';
-                const originalApt = (res.customerInfo && res.customerInfo.apt) || '';
-                const displayPhone = res.contact_info || (res.customerInfo && res.customerInfo.phone) || '-';
+                const originalApt = (res.customerInfo && res.customerInfo.apt) || displayTitle || '';
+                const displayPhone = res.contact_info || (res.customerInfo && res.customerInfo.phone) || (res.customerInfo && res.customerInfo.contact) || '-';
                 const displayNotes = res.notes || (res.report && res.report.notes) || '-';
+                const savedBadge = (window.getPhoneSavedBadgeHtml && displayPhone !== '-') ? window.getPhoneSavedBadgeHtml(displayPhone) : '';
+                const safeAptArg = originalApt.replace(/'/g, "\\'");
+                const safePhoneArg = String(displayPhone).replace(/'/g, "\\'");
+                const safeNotesArg = String(displayNotes).replace(/'/g, "\\'").replace(/\r?\n/g, ' ');
 
                 tr.innerHTML = `
                     <td>
                         <div style="display:flex; align-items:center; gap:8px;">
                             ${displayTitle}
-                            <button class="btn btn-primary" style="padding:2px 6px; font-size:11px; height:auto; line-height:1;" onclick="editArchiveApt('${res.date}', '${res.slot}', '${originalApt.replace(/'/g, "\\'")}')">수정</button>
+                            <button class="btn btn-primary" style="padding:2px 6px; font-size:11px; height:auto; line-height:1;" onclick="editArchiveApt('${res.date}', '${res.slot}', '${safeAptArg}')">수정</button>
                         </div>
                     </td>
                     <td>${res.date}<br><span style="font-size:12px;color:#aaa;">${res.slot}</span></td>
-                    <td>${displayPhone}</td>
+                    <td>
+                        <div>${displayPhone} ${savedBadge}</div>
+                        ${displayPhone !== '-' ? `<button class="btn" style="margin-top:4px; padding:2px 6px; font-size:11px; height:auto; line-height:1.2; background:#7c3aed; color:#fff; border:none; border-radius:4px; cursor:pointer;" onclick="window.savePhoneContactSmart({ rawApt: '${safeAptArg}', phone: '${safePhoneArg}', notes: '${safeNotesArg}', isConsult: false, sourceLabel: '시공검색' })">👤 주소록</button>` : ''}
+                    </td>
                     <td>${usedProdsHTML || '-'}</td>
                     <td>${displayNotes}</td>
                     <td style="text-align:center;">${photoBtnHTML}</td>
@@ -2532,34 +2543,22 @@
             const task = window.groupedTasks.find(t => t.rId === rId);
             if (!task) return;
             const cInfo = task.data.customerInfo || {};
-            const rawApt = cInfo.apt || "고객";
-            const phone = (cInfo.phone || "").replace(/[^0-9]/g, '');
-            if (!/^01[016789]\d{7,8}$/.test(phone) || /^0100000/.test(phone) || phone === '01020082993') {
-                alert(`⚠️ 연락처(${cInfo.phone || '없음'})가 비정상 또는 누락 상태입니다.\n먼저 '고객정보 / 예약변경'에서 올바른 010 번호를 확인한 뒤 폰에 저장하세요!`);
-                return;
-            }
-            const contactLabel = window.formatPhoneContactLabel(rawApt);
+            const rawApt = cInfo.apt || cInfo.address || "고객";
+            const phone = cInfo.phone || cInfo.contact || "";
             const items = (cInfo.items || []).join(', ') || "신청상품";
             const notes = cInfo.notes || "";
-            
-            const vcard = [
-                "BEGIN:VCARD",
-                "VERSION:3.0",
-                `FN:${contactLabel}`,
-                `TEL;TYPE=CELL:${phone}`,
-                `NOTE:원본주소: ${rawApt} / 신청상품: ${items} / 메모: ${notes}`,
-                "END:VCARD"
-            ].join("\r\n");
-            
-            const blob = new Blob([vcard], { type: "text/vcard;charset=utf-8;" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.setAttribute('download', `${contactLabel}.vcf`);
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            if (window.savePhoneContactSmart) {
+                window.savePhoneContactSmart({
+                    rawApt: rawApt,
+                    phone: phone,
+                    items: items,
+                    notes: notes,
+                    isConsult: false,
+                    sourceLabel: '작업지시서'
+                });
+                return;
+            }
         };
 
         // 음성 보고(Voice Report) 로직

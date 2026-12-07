@@ -1,7 +1,31 @@
 const ADMIN_PWD = "2896";
+const ADMIN_PERSIST_DAYS = 30;
+
+function hasValidAdminAuth() {
+    if (sessionStorage.getItem("adminAuth") === "true") return true;
+    try {
+        const raw = localStorage.getItem("adminAuthPersist");
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.ok === true && parsed.exp && Date.now() < parsed.exp) {
+            sessionStorage.setItem("adminAuth", "true");
+            return true;
+        }
+        localStorage.removeItem("adminAuthPersist");
+    } catch (e) {
+        localStorage.removeItem("adminAuthPersist");
+    }
+    return false;
+}
+
+window.logoutAdminAuth = function() {
+    sessionStorage.removeItem("adminAuth");
+    localStorage.removeItem("adminAuthPersist");
+    location.reload();
+};
 
 function initAdminAuth(onSuccess) {
-    if (sessionStorage.getItem("adminAuth") === "true") {
+    if (hasValidAdminAuth()) {
         if (onSuccess) onSuccess();
         return;
     }
@@ -11,17 +35,31 @@ function initAdminAuth(onSuccess) {
     overlay.style.cssText = "position:fixed; top:0; left:0; width:100%; height:100%; background:#f3f4f6; display:flex; justify-content:center; align-items:center; z-index:2147483647;";
     
     const box = document.createElement("div");
-    box.style.cssText = "background:white; padding:40px; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.1); text-align:center; max-width: 90%; width: 320px;";
+    box.style.cssText = "background:white; padding:36px 28px; border-radius:12px; box-shadow:0 10px 25px rgba(0,0,0,0.1); text-align:center; max-width: 90%; width: 320px;";
     
     const h2 = document.createElement("h2");
     h2.textContent = "🔒 통합 관리자 로그인";
-    h2.style.cssText = "margin-top:0; color:#111827; margin-bottom:24px; font-size: 20px;";
+    h2.style.cssText = "margin-top:0; color:#111827; margin-bottom:20px; font-size: 20px;";
     
     const input = document.createElement("input");
-    input.type = "password";
-    input.placeholder = "비밀번호 입력";
-    input.style.cssText = "padding:12px; font-size:18px; text-align:center; border:2px solid #d1d5db; border-radius:8px; width:100%; box-sizing: border-box; margin-bottom:20px; outline:none;";
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.autocomplete = "off";
+    input.name = "admin_pin_" + Date.now();
+    input.placeholder = "PIN 번호 입력";
+    input.style.cssText = "padding:12px; font-size:18px; text-align:center; border:2px solid #d1d5db; border-radius:8px; width:100%; box-sizing: border-box; margin-bottom:14px; outline:none; -webkit-text-security: disc; letter-spacing: 4px;";
     input.onkeypress = (e) => { if (e.key === 'Enter') checkPwd(); };
+
+    const keepLabel = document.createElement("label");
+    keepLabel.style.cssText = "display:flex; align-items:center; justify-content:center; gap:6px; font-size:13px; color:#374151; margin-bottom:18px; cursor:pointer; user-select:none;";
+    const keepChk = document.createElement("input");
+    keepChk.type = "checkbox";
+    keepChk.checked = true;
+    keepChk.style.cssText = "width:16px; height:16px; cursor:pointer;";
+    const keepText = document.createElement("span");
+    keepText.textContent = `이 기기에서 ${ADMIN_PERSIST_DAYS}일간 로그인 유지`;
+    keepLabel.appendChild(keepChk);
+    keepLabel.appendChild(keepText);
     
     const btn = document.createElement("button");
     btn.textContent = "접속하기";
@@ -31,6 +69,14 @@ function initAdminAuth(onSuccess) {
     function checkPwd() {
         if (input.value === ADMIN_PWD) {
             sessionStorage.setItem("adminAuth", "true");
+            if (keepChk.checked) {
+                localStorage.setItem("adminAuthPersist", JSON.stringify({
+                    ok: true,
+                    exp: Date.now() + ADMIN_PERSIST_DAYS * 24 * 60 * 60 * 1000
+                }));
+            } else {
+                localStorage.removeItem("adminAuthPersist");
+            }
             overlay.style.opacity = '0';
             setTimeout(() => {
                 overlay.remove();
@@ -55,7 +101,7 @@ function initAdminAuth(onSuccess) {
     
     box.appendChild(h2);
     box.appendChild(input);
-    box.appendChild(document.createElement("br"));
+    box.appendChild(keepLabel);
     box.appendChild(btn);
     box.appendChild(cancelBtn);
     overlay.appendChild(box);
@@ -123,6 +169,7 @@ function renderUnifiedHeader(activePageId, pageTitle) {
             </div>
             <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
                 ${navHTML}
+                <button onclick="window.logoutAdminAuth()" title="이 기기의 자동 로그인을 해제하고 잠급니다." style="background:#374151; color:#e5e7eb; border:1px solid #4b5563; border-radius:6px; padding:5px 9px; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap;">🚪 잠금</button>
             </div>
         </div>
     `;

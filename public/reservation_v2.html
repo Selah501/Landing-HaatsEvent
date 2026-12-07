@@ -336,7 +336,8 @@
     </div>
 
     <!-- Firebase SDK -->
-    <script src="./auth.js?v=2"></script>
+    <script src="./auth.js?v=3"></script>
+<script src="./contact_sync.js?v=1"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
         import { getDatabase, ref, onValue, set, get, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -355,6 +356,9 @@
         window.get = get;
         window.update = update;
         window.onValue = onValue;
+        if (window.registerContactSyncFirebase) {
+            window.registerContactSyncFirebase({ db, ref, get, set, onValue });
+        }
 
         // Global State
         window.reservationsDB = {};
@@ -810,6 +814,28 @@
             });
 
             update(ref(db), updates).then(() => {
+                // 기존 상담 리드와 동일 번호가 있으면 자동으로 '시공전환(converted)' 연결하여 중복 방지
+                try {
+                    const normDigits = String(phone || '').replace(/\D/g, '');
+                    if (normDigits.length >= 8) {
+                        get(ref(db, 'consultations')).then(cSnap => {
+                            const cData = cSnap.val() || {};
+                            const cUpdates = {};
+                            for (const [dStr, dailyObj] of Object.entries(cData)) {
+                                for (const [cId, val] of Object.entries(dailyObj || {})) {
+                                    if (!val || val.status === 'converted') continue;
+                                    const cDigits = String(val.phone || '').replace(/\D/g, '');
+                                    if (cDigits === normDigits) {
+                                        cUpdates[`consultations/${dStr}/${cId}/status`] = 'converted';
+                                        cUpdates[`consultations/${dStr}/${cId}/convertedAt`] = Date.now();
+                                        cUpdates[`consultations/${dStr}/${cId}/convertedReservationPath`] = `reservations/${window.selectedDate}/${window.selectedTime}`;
+                                    }
+                                }
+                            }
+                            if (Object.keys(cUpdates).length > 0) update(ref(db), cUpdates);
+                        }).catch(() => {});
+                    }
+                } catch (e) { /* non-blocking */ }
                 const GOOGLE_WEBAPP_URL = "https://script.google.com/macros/s/AKfycby4sFDQcQ8BWX0jLdKZq86Ob3z537xSaHZ7Xl2ecg1k4kLO9Qw0TtMPG8BgUIiiUfekRQ/exec";
                 const discountTag = totalUnitCount >= 2 ? ` (동시할인 -${((totalUnitCount - 1) * 20000).toLocaleString()}원)` : '';
                 const productStr = selectedProducts.length > 0 ? selectedProducts.join(' + ') + discountTag : "미선택";
@@ -1410,28 +1436,20 @@
 
         window.saveToPhoneContacts = function() {
             const apt = document.getElementById('adj-customer-apt').value || "미상";
-            const phone = (document.getElementById('adj-customer-phone').value || "").replace(/[^0-9]/g, '');
+            const phone = document.getElementById('adj-customer-phone').value || "";
             const items = document.getElementById('adj-customer-items').value || "신청제품미상";
             const notes = document.getElementById('adj-customer-notes').value || "";
-            
-            const vcard = [
-                "BEGIN:VCARD",
-                "VERSION:3.0",
-                `FN:${apt}`,
-                `TEL;TYPE=CELL:${phone}`,
-                `NOTE:신청상품: ${items} / 메모: ${notes}`,
-                "END:VCARD"
-            ].join("\r\n");
-            
-            const blob = new Blob([vcard], { type: "text/vcard;charset=utf-8;" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.setAttribute('download', `${apt}.vcf`);
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            if (window.savePhoneContactSmart) {
+                window.savePhoneContactSmart({
+                    rawApt: apt,
+                    phone: phone,
+                    items: items,
+                    notes: notes,
+                    isConsult: false,
+                    sourceLabel: '예약시스템'
+                });
+                return;
+            }
         };
 
         window.closeAdjustModal = function() {

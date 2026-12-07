@@ -193,6 +193,9 @@
             <input type="text" id="consult-search-keyword" placeholder="연락처, 고객명, 문의내용 등 검색..." style="width: 250px; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; box-sizing: border-box;" onkeypress="if(event.key === 'Enter') searchConsultations()">
             <button class="btn" style="background:#2563eb; color:white; padding: 10px 16px; border-radius: 6px; border: none; cursor: pointer; font-weight: bold; width: auto;" onclick="searchConsultations()">단순 검색</button>
             <button class="btn" style="background:#e5e7eb; color:#4b5563; padding: 10px 16px; border-radius: 6px; border: 1px solid #d1d5db; cursor: pointer; font-weight: bold; width: auto;" onclick="document.getElementById('consult-search-keyword').value=''; searchConsultations()">초기화</button>
+            <label style="display:flex; align-items:center; gap:5px; font-size:12px; color:#4b5563; cursor:pointer; margin-left:8px;">
+                <input type="checkbox" id="consult-show-converted" onchange="renderConsultations(window.currentSortBy, window.currentSortDesc)"> 시공전환 완료 포함
+            </label>
         </div>
         <div style="overflow-x: auto;">
             <table>
@@ -596,7 +599,8 @@
 
 
 
-<script src="./auth.js?v=2"></script>
+<script src="./auth.js?v=3"></script>
+<script src="./contact_sync.js?v=1"></script>
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, onValue, set, get, update, push, remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -632,6 +636,15 @@
     window.firebaseDb = db;
     window.firebaseGet = get;
     window.firebaseOnValue = onValue;
+    if (window.registerContactSyncFirebase) {
+        window.registerContactSyncFirebase({ db, ref, get, set, onValue });
+        window.onPhoneSavedMapUpdated(() => {
+            if (document.getElementById('tab-consultations')?.classList.contains('active')) {
+                if (typeof renderCRMGrid === 'function' && window.currentCrmPending) renderCRMGrid(window.currentCrmPending);
+                if (typeof renderConsultations === 'function') renderConsultations(window.currentSortBy, window.currentSortDesc);
+            }
+        });
+    }
 
     window.triggerInjectTestData = function() {
         injectTestData(db, ref, set, push);
@@ -1276,8 +1289,8 @@
     window.openDetailCard = function(id, dateStr, type, customer, phone, contentText) {
         document.getElementById('dcm-id').value = id;
         document.getElementById('dcm-dateStr').value = dateStr;
-        document.getElementById('dcm-customer').textContent = customer;
-        document.getElementById('dcm-phone').textContent = phone;
+        document.getElementById('dcm-customer').value = customer || '';
+        document.getElementById('dcm-phone').value = phone || '';
         document.getElementById('dcm-content').textContent = contentText;
         
         // Load memo
@@ -1287,6 +1300,8 @@
             get(ref(window.firebaseDb, refPath)).then(snapshot => {
                 const data = snapshot.val();
                 document.getElementById('dcm-memo').value = data ? (data.adminMemo || '') : '';
+                if (data && data.apartment) document.getElementById('dcm-customer').value = data.apartment;
+                if (data && data.phone) document.getElementById('dcm-phone').value = data.phone;
                 document.getElementById('detailCardModal').style.display = 'flex';
             });
         });
@@ -1295,15 +1310,33 @@
     window.saveDetailCardMemo = function() {
         const id = document.getElementById('dcm-id').value;
         const dateStr = document.getElementById('dcm-dateStr').value;
+        const newApt = document.getElementById('dcm-customer').value.trim();
+        const newPhone = document.getElementById('dcm-phone').value.trim();
         const newMemo = document.getElementById('dcm-memo').value;
-        const refPath = `consultations/${dateStr}/${id}/adminMemo`;
-        
-        import('https://www.gstatic.com/firebasejs/9.22.1/firebase-database.js').then((dbModule) => {
-            const { ref, set } = dbModule;
-            set(ref(window.firebaseDb, refPath), newMemo).then(() => {
-                alert('메모가 저장되었습니다.');
-                document.getElementById('detailCardModal').style.display = 'none';
-            }).catch(e => alert('저장 실패: ' + e.message));
+        if (!window.checkDbCollisionForAdmin(newApt, newPhone)) return;
+
+        window.firebaseUpdate(window.firebaseRef(window.firebaseDb, `consultations/${dateStr}/${id}`), {
+            apartment: newApt,
+            phone: newPhone,
+            adminMemo: newMemo
+        }).then(() => {
+            alert('고객 정보 및 메모가 저장되었습니다.');
+            document.getElementById('detailCardModal').style.display = 'none';
+        }).catch(e => alert('저장 실패: ' + e.message));
+    };
+
+    window.saveDetailCardPhoneContact = function() {
+        const rawApt = document.getElementById('dcm-customer').value.trim();
+        const phone = document.getElementById('dcm-phone').value.trim();
+        const items = document.getElementById('dcm-content').textContent || '';
+        const notes = document.getElementById('dcm-memo').value || '';
+        window.savePhoneContactSmart({
+            rawApt: rawApt,
+            phone: phone,
+            items: items,
+            notes: notes,
+            isConsult: true,
+            sourceLabel: '팔로우업보드'
         });
     };
     
@@ -1339,8 +1372,8 @@
     window.confirmDetailCardReservation = function() {
         const id = document.getElementById('dcm-id').value;
         const dateStr = document.getElementById('dcm-dateStr').value;
-        const phone = document.getElementById('dcm-phone').textContent;
-        const customer = document.getElementById('dcm-customer').textContent;
+        const phone = document.getElementById('dcm-phone').value;
+        const customer = document.getElementById('dcm-customer').value;
         const items = document.getElementById('dcm-content').textContent;
         const memo = document.getElementById('dcm-memo').value;
         const path = `consultations/${dateStr}/${id}`;
@@ -1375,9 +1408,13 @@
         
         let allItems = [];
         
+        const showConverted = document.getElementById('consult-show-converted')?.checked;
         // V1 및 상담/보류 리드 파싱 (consultations/YYYY-MM-DD/{id})
         for (const [dateStr, dailyData] of Object.entries(window.currentConsultations || {})) {
-            for (const [key, val] of Object.entries(dailyData)) {
+            for (const [key, val] of Object.entries(dailyData || {})) {
+                if (!val) continue;
+                const st = val.status || 'consultation_pending';
+                if (!showConverted && st === 'converted') continue;
                 let contentText = val.eventName || '';
                 let memoText = val.adminMemo || '';
                 if (contentText.startsWith('[AI 통화]') && contentText.length > 20) {
@@ -1394,7 +1431,7 @@
                     customer: val.apartment || '',
                     phone: val.phone || '',
                     content: contentText,
-                    status: val.status || 'consultation_pending',
+                    status: st,
                     adminMemo: memoText
                 });
             }
@@ -1436,6 +1473,7 @@
             
             let statusBadge = `<span style="display:inline-block; padding:3px 8px; border-radius:12px; background:#eee; font-size:12px; color:#555;">대기중</span>`;
             if (item.status === 'hold') statusBadge = `<span style="display:inline-block; padding:3px 8px; border-radius:12px; background:#fff3cd; font-size:12px; color:#856404;">보류됨</span>`;
+            if (item.status === 'converted') statusBadge = `<span style="display:inline-block; padding:3px 8px; border-radius:12px; background:#dcfce7; font-size:12px; color:#15803d; font-weight:bold;">✅ 시공전환</span>`;
             
             // 출처 뱃지 표시 로직
             let sourceBadgeHtml = '';
@@ -1461,24 +1499,33 @@
             const safePhone = (item.phone || '').replace(/'/g, "\\'");
             const safeContent = (item.content || '').replace(/'/g, "\\'");
             
+            const savedBadge = window.getPhoneSavedBadgeHtml ? window.getPhoneSavedBadgeHtml(item.phone) : '';
+            const safeMemoPreview = (item.adminMemo || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('\n').slice(0, 2).join(' / ');
             tr.innerHTML = `
                 <td>
-                    <div style="font-weight:bold; color:#0056b3;">${item.phone}</div>
-                    <div style="font-size:12px; color:#666; margin-top:4px;">${item.customer}</div>
+                    <div style="font-weight:bold; color:#0056b3;">${item.phone || '<span style="color:#ef4444;">번호없음</span>'} ${savedBadge}</div>
+                    <div style="font-size:13px; color:${item.customer ? '#111' : '#9ca3af'}; font-weight:${item.customer ? 'bold' : 'normal'}; margin-top:4px;">${item.customer || '(아파트/동호수 미입력 - 상세보기에서 입력)'}</div>
                 </td>
                 <td>
                     ${sourceBadgeHtml}
                     <div style="font-size:14px; margin-bottom:4px;">${item.content}</div>
+                    ${safeMemoPreview ? `<div style="font-size:11px; color:#6b7280; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:340px;">📝 ${safeMemoPreview}</div>` : ''}
                 </td>
                 <td style="text-align:center;">
                     ${statusBadge}
                     <div style="font-size:11px; color:#999; margin-top:4px;">${displayDate}</div>
                 </td>
                 <td style="text-align:center; vertical-align:middle;">
-                    <button class="btn btn-secondary" style="font-size:13px; padding:6px 12px; background:#6c757d; border-color:#6c757d; color:white; border-radius:4px; cursor:pointer;"
-                        onclick="window.openDetailCard('${safeId}', '${safeDateStr}', '${safeType}', '${safeCustomer}', '${safePhone}', '${safeContent}')">
-                        🔍 상세 보기
-                    </button>
+                    <div style="display:flex; gap:4px; justify-content:center; flex-wrap:wrap;">
+                        <button class="btn btn-secondary" style="font-size:12px; padding:5px 8px; background:#6c757d; border-color:#6c757d; color:white; border-radius:4px; cursor:pointer;"
+                            onclick="window.openDetailCard('${safeId}', '${safeDateStr}', '${safeType}', '${safeCustomer}', '${safePhone}', '${safeContent}')">
+                            🔍 상세
+                        </button>
+                        <button class="btn" style="font-size:12px; padding:5px 8px; background:#8b5cf6; border:none; color:white; border-radius:4px; cursor:pointer; font-weight:bold;"
+                            onclick="window.saveConsultRowContact('${safeCustomer}', '${safePhone}', '${safeContent}')">
+                            👤 주소록
+                        </button>
+                    </div>
                 </td>
             `;
             tbody.appendChild(tr);
@@ -1577,23 +1624,15 @@
         }
     };
 
-    window.uniSaveToPhone = function() {
-        const name = document.getElementById('uni-customer-apt').value || '미상';
-        const phone = (document.getElementById('uni-customer-phone').value || '').replace(/[^0-9]/g, '');
-        const items = document.getElementById('uni-customer-items').value || '신청제품미상';
-        const notes = document.getElementById('uni-customer-notes').value || '';
-        
-        if(!phone) { alert("연락처가 필요합니다."); return; }
-        
-        let vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nTEL;TYPE=CELL:${phone}\nNOTE:신청제품: ${items} / 메모: ${notes}\nEND:VCARD`;
-        let blob = new Blob([vcard], {type: "text/vcard"});
-        let url = URL.createObjectURL(blob);
-        let a = document.createElement('a');
-        a.href = url;
-        a.download = `${name}.vcf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+    window.saveConsultRowContact = function(customer, phone, content) {
+        window.savePhoneContactSmart({
+            rawApt: customer || '',
+            phone: phone || '',
+            items: content || '',
+            notes: '',
+            isConsult: true,
+            sourceLabel: '팔로우업보드'
+        });
     };
 
     window.checkDbCollisionForAdmin = function(aptText, phoneText) {
@@ -1659,7 +1698,9 @@
             status: 'pending',
             type: 'ai_call',
             customerInfo: {
+                apt: customer,
                 address: customer,
+                phone: phone,
                 contact: phone,
                 items: [items],
                 name: "접수 고객",
@@ -1672,8 +1713,35 @@
         
         window.firebaseSet(window.firebaseRef(window.firebaseDb, newPath), resData).then(() => {
             if (oldPath && oldPath !== newPath) {
-                window.firebaseRemove(window.firebaseRef(window.firebaseDb, oldPath));
+                if (oldPath.startsWith('consultations/')) {
+                    window.firebaseUpdate(window.firebaseRef(window.firebaseDb, oldPath), {
+                        status: 'converted',
+                        convertedAt: Date.now(),
+                        convertedReservationPath: newPath
+                    });
+                } else {
+                    window.firebaseRemove(window.firebaseRef(window.firebaseDb, oldPath));
+                }
                 document.getElementById('uni-res-path').value = newPath;
+            }
+            // 동일 전화번호의 대기/보류 상담 리드가 있으면 중복 방지를 위해 시공전환 연결
+            const normDigits = window.normalizePhoneDigits ? window.normalizePhoneDigits(phone) : String(phone || '').replace(/\D/g, '');
+            if (normDigits && normDigits.length >= 8 && window.currentConsultations) {
+                for (const [dStr, dailyData] of Object.entries(window.currentConsultations)) {
+                    for (const [cId, val] of Object.entries(dailyData || {})) {
+                        if (!val || val.status === 'converted') continue;
+                        const cPath = `consultations/${dStr}/${cId}`;
+                        if (cPath === oldPath) continue;
+                        const cDigits = String(val.phone || '').replace(/\D/g, '');
+                        if (cDigits === normDigits) {
+                            window.firebaseUpdate(window.firebaseRef(window.firebaseDb, cPath), {
+                                status: 'converted',
+                                convertedAt: Date.now(),
+                                convertedReservationPath: newPath
+                            });
+                        }
+                    }
+                }
             }
             alert('달력에 예약 등록(대기)이 완료되었습니다.');
         }).catch(e => alert('오류: ' + e.message));
@@ -1682,19 +1750,16 @@
     window.uniSaveToPhone = function() {
         const name = document.getElementById('uni-customer-apt').value;
         const phone = document.getElementById('uni-customer-phone').value;
-        const notes = document.getElementById('uni-customer-items').value;
-        
-        if(!name || !phone) { alert("이름(현장명)과 연락처가 필요합니다."); return; }
-        
-        let vcard = `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nTEL;TYPE=CELL:${phone}\nNOTE:${notes}\nEND:VCARD`;
-        let blob = new Blob([vcard], {type: "text/vcard"});
-        let url = URL.createObjectURL(blob);
-        let a = document.createElement('a');
-        a.href = url;
-        a.download = `${name}.vcf`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
+        const items = document.getElementById('uni-customer-items').value;
+        const notes = document.getElementById('uni-customer-notes').value;
+        window.savePhoneContactSmart({
+            rawApt: name,
+            phone: phone,
+            items: items,
+            notes: notes,
+            isConsult: false,
+            sourceLabel: '예약모달'
+        });
     };
 
     window.uniSendSms = function(type) {
@@ -1755,14 +1820,44 @@
         });
     };
 
-    window.deleteCRMItem = function(key) {
-        if(confirm('이 통화 요약을 [고객외 삭제] 처리하시겠습니까?')) {
+    window.deleteCRMItem = function(key, isExisting) {
+        const msg = isExisting
+            ? '이번 통화 요약 카드만 목록에서 닫으시겠습니까?\n(기존에 저장된 상담 리드·시공 고객 기록은 안전하게 유지됩니다!)'
+            : '이 통화 요약을 [고객외 삭제] 처리하시겠습니까?';
+        if(confirm(msg)) {
             window.firebaseRemove(window.firebaseRef(window.firebaseDb, `crm_pending/${key}`))
                 .catch(e => {
                     console.error("Delete error:", e);
                     window.firebaseSet(window.firebaseRef(window.firebaseDb, `crm_pending/${key}`), null);
                 });
         }
+    };
+
+    window.saveCRMContact = function(key) {
+        const item = (window.currentCrmPending && window.currentCrmPending[key]) || null;
+        if (!item) return;
+        const rawPhone = item.contact_info || '';
+        const rawApt = item.site_info || '';
+        const digits = window.normalizePhoneDigits ? window.normalizePhoneDigits(rawPhone) : String(rawPhone).replace(/\D/g, '');
+        let isRes = false;
+        if (digits && digits.length >= 8 && window.currentReservations) {
+            outer: for (const dayObj of Object.values(window.currentReservations)) {
+                for (const r of Object.values(dayObj || {})) {
+                    if (!r || r.status === 'blocked' || r.status === 'cancelled') continue;
+                    const ci = r.customerInfo || {};
+                    const rDigits = String(ci.phone || ci.contact || r.phone || '').replace(/\D/g, '');
+                    if (rDigits === digits) { isRes = true; break outer; }
+                }
+            }
+        }
+        window.savePhoneContactSmart({
+            rawApt: rawApt,
+            phone: rawPhone,
+            items: item.purchase_info || '',
+            notes: item.summary || '',
+            isConsult: !isRes,
+            sourceLabel: '통화요약'
+        });
     };
 
     window.editCRMItem = function(key) {
@@ -1776,9 +1871,56 @@
         });
     };
 
+    window.composeConsultAptString = function() {
+        const dongho = (document.getElementById('consult-customer-dongho')?.value || '').trim();
+        const aptName = (document.getElementById('consult-customer-apt-name')?.value || '').trim();
+        const region = (document.getElementById('consult-customer-region')?.value || '').trim().replace(/^\[|\]$/g, '');
+        const parts = [dongho, aptName].filter(Boolean).join(' ').trim();
+        const combined = parts + (region ? ` [${region}]` : '');
+        const hiddenEl = document.getElementById('consult-customer-apt');
+        if (hiddenEl) hiddenEl.value = combined.trim();
+        return combined.trim();
+    };
+
+    window.saveConsultModalPhoneContact = function() {
+        const combined = window.composeConsultAptString();
+        const phone = document.getElementById('consult-customer-phone').value;
+        const items = document.getElementById('consult-customer-items').value;
+        const notes = document.getElementById('consult-customer-notes').value;
+        window.savePhoneContactSmart({
+            rawApt: combined,
+            phone: phone,
+            items: items,
+            notes: notes,
+            isConsult: true,
+            sourceLabel: '상담리드등록'
+        });
+    };
+
     window.openConsultModal = function(path, customer, phone, items, memo, isAppend, existingDate, existingId) {
         document.getElementById('consult-res-path').value = path;
-        document.getElementById('consult-customer-apt').value = customer || '';
+        const rawCust = String(customer || '').trim();
+        document.getElementById('consult-customer-apt').value = rawCust;
+
+        // 동호수 / 지역[태그] / 아파트명 자동 분리
+        let region = '';
+        let rest = rawCust;
+        const regMatch = rest.match(/\[([^\]]+)\]/);
+        if (regMatch) {
+            region = regMatch[1].trim();
+            rest = rest.replace(regMatch[0], ' ').trim();
+        }
+        let dongho = '';
+        const unitMatch = rest.match(/(\d{2,4}\s*(?:동|-)\s*\d{2,4}\s*호?)/);
+        if (unitMatch) {
+            dongho = unitMatch[1].trim();
+            rest = rest.replace(unitMatch[0], ' ').trim();
+        }
+        document.getElementById('consult-customer-dongho').value = dongho;
+        // '기타(추정: ...)' 불필요 접두어 자동 정제
+        const cleanNoise = (txt) => String(txt || '').replace(/기타\s*\(\s*추정\s*:\s*/g, '').replace(/추정\s*:\s*/g, '').replace(/\)/g, '').trim();
+        document.getElementById('consult-customer-apt-name').value = cleanNoise(rest);
+        document.getElementById('consult-customer-region').value = region;
         
         let p = phone || '';
         if ((!p || p === '없음' || p.trim() === '') && path) {
@@ -1789,8 +1931,44 @@
             }
         }
         document.getElementById('consult-customer-phone').value = p;
-        document.getElementById('consult-customer-items').value = items || '';
+        const cleanItems = cleanNoise(items);
+        document.getElementById('consult-customer-items').value = cleanItems;
         document.getElementById('consult-customer-notes').value = memo || '';
+
+        // 관심 카테고리 자동 추론
+        const catSelect = document.getElementById('consult-category');
+        if (catSelect) {
+            const hint = `${cleanItems} ${memo || ''}`.toLowerCase();
+            if (hint.includes('환풍기') || hint.includes('힘펠') || hint.includes('제로크') || hint.includes('휴젠뜨')) catSelect.value = '욕실 환기가전';
+            else if (hint.includes('싱크볼') || hint.includes('씽크볼')) catSelect.value = '하츠 씽크볼';
+            else if (hint.includes('수전')) catSelect.value = '하츠 수전빌트인';
+            else if (hint.includes('전기레인지') || hint.includes('인덕션') || hint.includes('하이라이트')) catSelect.value = '하츠 전기레인지';
+            else if (hint.includes('가스레인지') || hint.includes('가스쿡탑')) catSelect.value = '하츠 가스레인지';
+            else if (hint.includes('엘리카')) catSelect.value = '하츠후드 엘리카';
+            else if (hint.includes('플래티늄')) catSelect.value = '하츠후드 플래티늄';
+            else if (hint.includes('데코')) catSelect.value = '하츠후드 데코';
+            else if (hint.includes('후드')) catSelect.value = '하츠후드 시스템';
+            else catSelect.value = '기타카테고리';
+        }
+
+        // 이미 폰 주소록에 저장된 번호인지 확인하여 버튼 상태 반영
+        const phoneBtn = document.getElementById('consult-phone-save-btn');
+        if (phoneBtn) {
+            const savedInfo = window.getPhoneSavedInfo ? window.getPhoneSavedInfo(p) : null;
+            if (savedInfo && savedInfo.label) {
+                phoneBtn.innerHTML = '✅ 폰 주소록 저장됨';
+                phoneBtn.style.background = '#ecfdf5';
+                phoneBtn.style.color = '#047857';
+                phoneBtn.style.border = '1px solid #10b981';
+                phoneBtn.title = `이미 '${savedInfo.label}'(으)로 저장됨 (클릭 시 이름 복사/재저장)`;
+            } else {
+                phoneBtn.innerHTML = '👤 폰 주소록 저장';
+                phoneBtn.style.background = '#7c3aed';
+                phoneBtn.style.color = '#fff';
+                phoneBtn.style.border = 'none';
+                phoneBtn.title = '표준 형식으로 폰 주소록(.vcf)에 저장합니다.';
+            }
+        }
         
         document.getElementById('consult-is-append').value = isAppend ? 'true' : 'false';
         document.getElementById('consult-existing-date').value = existingDate || '';
@@ -1812,7 +1990,7 @@
 
     window.saveConsultLead = function() {
         const path = document.getElementById('consult-res-path').value;
-        const customer = document.getElementById('consult-customer-apt').value;
+        const customer = window.composeConsultAptString();
         const phone = document.getElementById('consult-customer-phone').value;
         const items = document.getElementById('consult-customer-items').value;
         const memo = document.getElementById('consult-customer-notes').value;
@@ -1827,14 +2005,16 @@
                 const ext = snap.val();
                 if (ext) {
                     const newMemo = (ext.adminMemo || '') + "\n\n" + memo;
+                    const updatedApt = customer ? customer : (ext.apartment || '');
                     window.firebaseUpdate(window.firebaseRef(window.firebaseDb, `consultations/${existingDate}/${existingId}`), {
                         adminMemo: newMemo,
+                        apartment: updatedApt,
                         eventName: items ? items : ext.eventName
                     }).then(() => {
                         if (path) {
                             window.firebaseSet(window.firebaseRef(window.firebaseDb, path), null);
                         }
-                        alert('기존 리드 내역에 병합(추가)되었습니다.');
+                        alert('기존 리드 내역에 병합(추가)되었습니다. (현장/아파트 정보 포함)');
                         document.getElementById('consult-modal').style.display = 'none';
                     });
                 }
@@ -2018,11 +2198,12 @@
             let fieldHtml = '';
             fields.forEach(f => {
                 const val = item[f.key];
-                if (f.key === 'contact_info') {
+                    if (f.key === 'contact_info') {
+                    const savedBadge = window.getPhoneSavedBadgeHtml ? window.getPhoneSavedBadgeHtml(val) : '';
                     if (!val || val === 'null' || val.trim() === '' || val === '없음') {
                         fieldHtml += `<div style="margin-bottom:4px;"><span style="color:#6b7280; display:inline-block; width:50px; font-size:12px;">${f.label}</span> <span style="font-size:13px; font-weight:bold; color:#ef4444; text-decoration:underline; cursor:pointer;" onclick="editCRMItem('${key}')">번호 누락 (클릭하여 입력) ✎</span></div>`;
                     } else {
-                        fieldHtml += `<div style="margin-bottom:4px;"><span style="color:#6b7280; display:inline-block; width:50px; font-size:12px;">${f.label}</span> <span style="font-size:13px; font-weight:bold; color:#2563eb; cursor:pointer;" onclick="editCRMItem('${key}')">${val} ✎</span></div>`;
+                        fieldHtml += `<div style="margin-bottom:4px;"><span style="color:#6b7280; display:inline-block; width:50px; font-size:12px;">${f.label}</span> <span style="font-size:13px; font-weight:bold; color:#2563eb; cursor:pointer;" onclick="editCRMItem('${key}')">${val} ✎</span>${savedBadge}</div>`;
                     }
                 } else {
                     if (val && val !== 'null' && val.trim() !== '' && val !== '없음') {
@@ -2038,20 +2219,23 @@
             const safeItems = (item.purchase_info || '').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/\n/g, '\\n').replace(/\r/g, '');
             const safeMemo = (item.summary || '').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/\n/g, '\\n').replace(/\r/g, '');
 
-            // Check if existing lead
+            // Check if existing lead or existing reservation customer
             const rawPhone = (item.contact_info || '').replace(/[^0-9]/g, '');
             let isExisting = false;
             let existingId = '';
             let existingDate = '';
+            let existingApt = '';
             
             if (rawPhone && rawPhone.length >= 8 && window.currentConsultations) {
                 for (const [dStr, dailyData] of Object.entries(window.currentConsultations)) {
-                    for (const [cId, val] of Object.entries(dailyData)) {
+                    for (const [cId, val] of Object.entries(dailyData || {})) {
+                        if (!val || val.status === 'converted') continue;
                         const p = (val.phone || '').replace(/[^0-9]/g, '');
                         if (p === rawPhone) {
                             isExisting = true;
                             existingId = cId;
                             existingDate = dStr;
+                            existingApt = val.apartment || '';
                             break;
                         }
                     }
@@ -2059,15 +2243,53 @@
                 }
             }
 
+            let isExistingRes = false;
+            let resLabel = '';
+            if (!isExisting && rawPhone && rawPhone.length >= 8 && window.currentReservations) {
+                outerRes: for (const [dStr, dayObj] of Object.entries(window.currentReservations)) {
+                    for (const r of Object.values(dayObj || {})) {
+                        if (!r || r.status === 'blocked' || r.status === 'cancelled') continue;
+                        const ci = r.customerInfo || {};
+                        const p = String(ci.phone || ci.contact || r.phone || '').replace(/[^0-9]/g, '');
+                        if (p === rawPhone) {
+                            isExistingRes = true;
+                            resLabel = `${dStr} ${ci.apt || ci.address || ''}`.trim();
+                            break outerRes;
+                        }
+                    }
+                }
+            }
+
+            const historyBadge = (item.history && item.history.length > 0)
+                ? ` <span style="background:#eef2ff; color:#4338ca; padding:2px 6px; border-radius:4px; font-size:11px; font-weight:bold;">📞 누적 ${item.history.length + 1}통</span>`
+                : '';
+
             let badgeHtml = '';
             let consultBtnHtml = '';
             if (isExisting) {
-                badgeHtml = `<span style="background:#3b82f6; color:#fff; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:bold;">🔄 기존 상담고객</span>`;
-                consultBtnHtml = `<button class="btn" style="background:#60a5fa; color:#fff; font-weight:bold; padding:6px 2px; border-radius:6px; border:none; cursor:pointer; font-size:12px; letter-spacing:-0.5px;" onclick="openConsultModal('${safePath}', '${safeCustomer}', '${safePhone}', '${safeItems}', '${safeMemo}', true, '${existingDate}', '${existingId}')">💬 기존상담 추가</button>`;
+                badgeHtml = `<span style="background:#3b82f6; color:#fff; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:bold;">🔄 기존 상담고객</span>${historyBadge}`;
+                const mergedCustomer = safeCustomer || (existingApt || '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                consultBtnHtml = `<button class="btn" title="기존 상담 리드 메모 뒤에 이번 통화 내용을 이어 붙입니다." style="background:#60a5fa; color:#fff; font-weight:bold; padding:6px 2px; border-radius:6px; border:none; cursor:pointer; font-size:12px; letter-spacing:-0.5px;" onclick="openConsultModal('${safePath}', '${mergedCustomer}', '${safePhone}', '${safeItems}', '${safeMemo}', true, '${existingDate}', '${existingId}')">💬 기존상담 추가</button>`;
+            } else if (isExistingRes) {
+                badgeHtml = `<span title="${resLabel}" style="background:#059669; color:#fff; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:bold;">✅ 기존 시공고객</span>${historyBadge}`;
+                consultBtnHtml = `<button class="btn" title="신규 상담 리드(팔로우업 보드)로 등록합니다." style="background:#3b82f6; color:#fff; font-weight:bold; padding:6px 2px; border-radius:6px; border:none; cursor:pointer; font-size:12px; letter-spacing:-0.5px;" onclick="openConsultModal('${safePath}', '${safeCustomer}', '${safePhone}', '${safeItems}', '${safeMemo}', false)">💬 상담 리드등록</button>`;
             } else {
-                badgeHtml = `<span style="background:${catBg}; color:${catColor}; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:bold;">${item.category || '미분류'}</span>`;
-                consultBtnHtml = `<button class="btn" style="background:#3b82f6; color:#fff; font-weight:bold; padding:6px 2px; border-radius:6px; border:none; cursor:pointer; font-size:12px; letter-spacing:-0.5px;" onclick="openConsultModal('${safePath}', '${safeCustomer}', '${safePhone}', '${safeItems}', '${safeMemo}', false)">💬 상담 리드등록</button>`;
+                badgeHtml = `<span style="background:${catBg}; color:${catColor}; padding:4px 8px; border-radius:6px; font-size:12px; font-weight:bold;">${item.category || '미분류'}</span>${historyBadge}`;
+                consultBtnHtml = `<button class="btn" title="신규 상담 리드(팔로우업 보드)로 등록합니다." style="background:#3b82f6; color:#fff; font-weight:bold; padding:6px 2px; border-radius:6px; border:none; cursor:pointer; font-size:12px; letter-spacing:-0.5px;" onclick="openConsultModal('${safePath}', '${safeCustomer}', '${safePhone}', '${safeItems}', '${safeMemo}', false)">💬 상담 리드등록</button>`;
             }
+
+            const hasSavedPhone = window.getPhoneSavedInfo && window.getPhoneSavedInfo(item.contact_info);
+            const contactBtnStyle = hasSavedPhone
+                ? 'background:#ecfdf5; color:#047857; border:1px solid #10b981;'
+                : 'background:#7c3aed; color:#fff; border:none;';
+            const contactBtnText = hasSavedPhone ? '👤 저장됨' : '👤 주소록';
+            const contactBtnTitle = hasSavedPhone
+                ? `이미 폰에 '${hasSavedPhone.label}'(으)로 저장됨 (클릭 시 이름 복사/재저장)`
+                : '표준 연락처 형식으로 폰 주소록(.vcf)에 바로 저장합니다.';
+            const delBtnText = (isExisting || isExistingRes) ? '🗑️ 통화닫기' : '🗑️ 삭제';
+            const delBtnTitle = (isExisting || isExistingRes)
+                ? '이번 통화 요약 카드만 닫히며 기존 상담·시공 기록은 안전하게 유지됩니다.'
+                : '스팸/불필요 통화 요약을 목록에서 삭제합니다.';
 
             const html = `
                 <div style="background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(0,0,0,0.1); display:flex; flex-direction:column;">
@@ -2086,13 +2308,14 @@
                     </div>
                     
                     <div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; margin-bottom:4px;">
-                        <button class="btn" style="background:#c9ff00; color:#000; font-weight:bold; padding:6px 2px; border-radius:6px; border:none; cursor:pointer; font-size:12px; letter-spacing:-0.5px;" onclick="openUnifiedModal('${safePath}', '${safeCustomer}', '${safePhone}', '${safeItems}', '${safeMemo}')">🗓️ 고객시공 예약</button>
+                        <button class="btn" title="날짜·시간을 지정하여 시공 예약(작업지시서)으로 등록합니다." style="background:#c9ff00; color:#000; font-weight:bold; padding:6px 2px; border-radius:6px; border:none; cursor:pointer; font-size:12px; letter-spacing:-0.5px;" onclick="openUnifiedModal('${safePath}', '${safeCustomer}', '${safePhone}', '${safeItems}', '${safeMemo}')">🗓️ 고객시공 예약</button>
                         ${consultBtnHtml}
                     </div>
-                    <div style="display:grid; grid-template-columns: 1.2fr 1fr 1fr; gap:4px;">
-                        <button class="btn" style="background:#8b5cf6; color:#fff; font-weight:bold; padding:6px 2px; border-radius:6px; border:none; cursor:pointer; font-size:11px; letter-spacing:-0.5px;" onclick="alert('사업일정 등록 기능은 예약 시스템 캘린더와 연동 예정입니다. (구현 중)')">🏢 관리자 일정</button>
-                        <button style="background:#f3f4f6; color:#374151; border:none; padding:6px 2px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; letter-spacing:-0.5px;" onclick="alert('카드를 보류 상태로 유지합니다.')">⏳ 보류</button>
-                        <button style="background:#fee2e2; color:#b91c1c; border:none; padding:6px 2px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; letter-spacing:-0.5px;" onclick="deleteCRMItem('${key}')">🗑️ 삭제</button>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap:4px;">
+                        <button class="btn" title="${contactBtnTitle}" style="${contactBtnStyle} font-weight:bold; padding:6px 2px; border-radius:6px; cursor:pointer; font-size:11px; letter-spacing:-0.5px;" onclick="saveCRMContact('${key}')">${contactBtnText}</button>
+                        <button class="btn" title="사업 일정 등록 (예약 캘린더 연동 예정)" style="background:#8b5cf6; color:#fff; font-weight:bold; padding:6px 2px; border-radius:6px; border:none; cursor:pointer; font-size:11px; letter-spacing:-0.5px;" onclick="alert('사업일정 등록 기능은 예약 시스템 캘린더와 연동 예정입니다. (구현 중)')">🏢 일정</button>
+                        <button title="보류 상태로 목록에 유지합니다." style="background:#f3f4f6; color:#374151; border:none; padding:6px 2px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; letter-spacing:-0.5px;" onclick="alert('카드를 보류 상태로 유지합니다.')">⏳ 보류</button>
+                        <button title="${delBtnTitle}" style="background:#fee2e2; color:#b91c1c; border:none; padding:6px 2px; border-radius:6px; font-size:11px; font-weight:bold; cursor:pointer; letter-spacing:-0.5px;" onclick="deleteCRMItem('${key}', ${isExisting || isExistingRes})">${delBtnText}</button>
                     </div>
                 </div>
             `;
@@ -2243,14 +2466,26 @@
                         <option value="하츠 가스레인지">하츠 가스레인지</option>
                         <option value="하츠 수전빌트인">하츠 수전빌트인</option>
                         <option value="하츠 씽크볼">하츠 씽크볼</option>
+                        <option value="욕실 환기가전">욕실 환기가전 (환풍기/힘펠)</option>
                         <option value="하츠 기타빌트인">하츠 기타빌트인</option>
                         <option value="기타카테고리" selected>기타카테고리 / 미정</option>
                     </select>
                 </div>
                 <div>
-                    <label style="font-size:11px; color:#aaa;">고객명 / 현장명 / 아파트</label>
-                    <input type="text" id="consult-customer-apt" style="width:100%; padding:8px; background:#222; border:1px solid #555; color:#fff; border-radius:4px; font-size:14px; font-weight:bold;">
+                    <label style="font-size:11px; color:#aaa;">아파트명 / 고객명</label>
+                    <input type="text" id="consult-customer-apt-name" placeholder="예: 래미안, LH스타힐스" oninput="window.composeConsultAptString()" style="width:100%; padding:8px; background:#222; border:1px solid #555; color:#fff; border-radius:4px; font-size:14px; font-weight:bold; box-sizing:border-box;">
                 </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+                    <div>
+                        <label style="font-size:11px; color:#aaa;">동 / 호수 (알고 있을 때만)</label>
+                        <input type="text" id="consult-customer-dongho" placeholder="예: 109동 202호" oninput="window.composeConsultAptString()" style="width:100%; padding:8px; background:#222; border:1px solid #555; color:#fff; border-radius:4px; font-size:13px; box-sizing:border-box;">
+                    </div>
+                    <div>
+                        <label style="font-size:11px; color:#aaa;">지역 태그 (문자분류용)</label>
+                        <input type="text" id="consult-customer-region" placeholder="예: 내포, 신도시, 천안" oninput="window.composeConsultAptString()" style="width:100%; padding:8px; background:#222; border:1px solid #555; color:#93c5fd; border-radius:4px; font-size:13px; box-sizing:border-box;">
+                    </div>
+                </div>
+                <input type="hidden" id="consult-customer-apt">
                 <div>
                     <label style="font-size:11px; color:#aaa;">연락처 (숫자만)</label>
                     <input type="text" id="consult-customer-phone" style="width:100%; padding:8px; background:#222; border:1px solid #555; color:#10b981; border-radius:4px; font-size:14px;">
@@ -2266,9 +2501,10 @@
             </div>
         </div>
 
-        <div style="display:flex; gap:10px;">
-            <button class="btn" style="flex:1; background:#444; color:#fff; padding:12px; border-radius:6px; border:none; cursor:pointer; font-weight:bold;" onclick="document.getElementById('consult-modal').style.display='none'">닫기</button>
-            <button id="consult-save-btn" class="btn" style="flex:2; background:#3b82f6; color:#fff; padding:12px; border-radius:6px; border:none; cursor:pointer; font-weight:bold; font-size:15px;" onclick="saveConsultLead()">💾 DB 리드 임시저장</button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" style="flex:1; min-width:80px; background:#444; color:#fff; padding:12px; border-radius:6px; border:none; cursor:pointer; font-weight:bold;" onclick="document.getElementById('consult-modal').style.display='none'">닫기</button>
+            <button id="consult-phone-save-btn" class="btn" style="flex:1.4; min-width:120px; background:#7c3aed; color:#fff; padding:12px; border-radius:6px; border:none; cursor:pointer; font-weight:bold; font-size:13px;" onclick="saveConsultModalPhoneContact()">👤 폰 주소록 저장</button>
+            <button id="consult-save-btn" class="btn" style="flex:2; min-width:160px; background:#3b82f6; color:#fff; padding:12px; border-radius:6px; border:none; cursor:pointer; font-weight:bold; font-size:14px;" onclick="saveConsultLead()">💾 DB 리드 임시저장</button>
         </div>
     </div>
 </div>
@@ -2281,22 +2517,29 @@
             <button onclick="document.getElementById('detailCardModal').style.display='none'" style="background:none; border:none; font-size:20px; cursor:pointer; color:#999;">&times;</button>
         </div>
         <div style="padding:20px; max-height:60vh; overflow-y:auto; font-size:14px; line-height:1.6;">
-            <div style="margin-bottom:10px;"><span style="color:#666; width:80px; display:inline-block;">고객명:</span> <strong id="dcm-customer" style="color:#0056b3;"></strong></div>
-            <div style="margin-bottom:10px;"><span style="color:#666; width:80px; display:inline-block;">연락처:</span> <strong id="dcm-phone"></strong></div>
-            <div style="margin-bottom:15px;"><span style="color:#666; width:80px; display:inline-block;">신청내용:</span> <span id="dcm-content"></span></div>
+            <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                <span style="color:#666; width:85px; flex-shrink:0;">현장/아파트:</span>
+                <input type="text" id="dcm-customer" placeholder="예: 109동 202호 LH스타힐스 [내포]" style="flex:1; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; font-weight:bold; color:#0056b3;">
+            </div>
+            <div style="margin-bottom:10px; display:flex; align-items:center; gap:8px;">
+                <span style="color:#666; width:85px; flex-shrink:0;">연락처:</span>
+                <input type="text" id="dcm-phone" placeholder="010-0000-0000" style="flex:1; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; font-weight:bold;">
+            </div>
+            <div style="margin-bottom:15px;"><span style="color:#666; width:85px; display:inline-block;">신청내용:</span> <span id="dcm-content"></span></div>
             
             <div style="background:#f8f9fa; padding:12px; border-radius:8px; border:1px solid #e9ecef; margin-bottom:15px;">
                 <div style="font-size:12px; color:#666; margin-bottom:5px; font-weight:bold;">메모 및 통화 히스토리</div>
-                <textarea id="dcm-memo" style="width:100%; height:150px; border:1px solid #ccc; border-radius:4px; padding:10px; font-size:13px; line-height:1.5; resize:vertical;"></textarea>
+                <textarea id="dcm-memo" style="width:100%; height:150px; border:1px solid #ccc; border-radius:4px; padding:10px; font-size:13px; line-height:1.5; resize:vertical; box-sizing:border-box;"></textarea>
             </div>
             
             <input type="hidden" id="dcm-id">
             <input type="hidden" id="dcm-dateStr">
         </div>
-        <div style="padding:15px 20px; background:#f8f9fa; border-top:1px solid #eee; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-            <div style="display:flex; gap:10px; flex:1; min-width:200px;">
-                <button onclick="window.saveDetailCardMemo()" style="flex:1; background:#007bff; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">💾 메모 저장</button>
-                <button onclick="window.confirmDetailCardReservation()" style="flex:1; background:#28a745; color:white; border:none; padding:10px; border-radius:6px; font-weight:bold; cursor:pointer;">🗓️ 설치예약</button>
+        <div style="padding:15px 20px; background:#f8f9fa; border-top:1px solid #eee; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; flex:1; min-width:240px;">
+                <button onclick="window.saveDetailCardMemo()" style="flex:1; background:#007bff; color:white; border:none; padding:10px 8px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:13px;">💾 정보·메모 저장</button>
+                <button onclick="window.saveDetailCardPhoneContact()" style="flex:1; background:#7c3aed; color:white; border:none; padding:10px 8px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:13px;">👤 주소록 저장</button>
+                <button onclick="window.confirmDetailCardReservation()" style="flex:1; background:#28a745; color:white; border:none; padding:10px 8px; border-radius:6px; font-weight:bold; cursor:pointer; font-size:13px;">🗓️ 설치예약</button>
             </div>
             <div style="display:flex; gap:10px;">
                 <button onclick="window.holdDetailCard()" style="background:#ffc107; color:#333; border:none; padding:10px 15px; border-radius:6px; font-weight:bold; cursor:pointer;">⏳ 보류</button>

@@ -654,6 +654,31 @@
         
         initAdminAuth(() => {
             document.getElementById('unified-header').innerHTML = renderUnifiedHeader('erp', '📊 재무장부');
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('open') === 'purchase') {
+                const ledgerTab = document.querySelector(".tab[onclick*=\"tab-ledger\"]");
+                if (ledgerTab && typeof switchTab === 'function') switchTab('tab-ledger', ledgerTab);
+                setTimeout(() => {
+                    if (typeof window.openTxModal === 'function') {
+                        window.openTxModal();
+                        const expRadio = document.querySelector('input[name="tx-type"][value="expense"]');
+                        if (expRadio) {
+                            expRadio.checked = true;
+                            if (typeof window.updateCategories === 'function') window.updateCategories();
+                            const catSel = document.getElementById('tx-category');
+                            if (catSel) {
+                                for (let i = 0; i < catSel.options.length; i++) {
+                                    if (catSel.options[i].value.includes('매입')) {
+                                        catSel.selectedIndex = i;
+                                        break;
+                                    }
+                                }
+                                if (typeof window.toggleProductSelect === 'function') window.toggleProductSelect();
+                            }
+                        }
+                    }
+                }, 250);
+            }
         });
 
         window.currentLedger = [];
@@ -1532,7 +1557,11 @@
             }).slice(0, 20);
             
             if (filtered.length === 0) {
-                resultsDiv.innerHTML = `<div style="padding:10px; color:#888;">검색 결과가 없습니다.</div>`;
+                resultsDiv.innerHTML = `
+                    <div style="padding:12px; color:#fca5a5; font-size:13px; line-height:1.5;">
+                        ⚠️ 등록되지 않은 상품입니다.<br>
+                        <a href="./product_master.html" target="_blank" style="display:inline-block; margin-top:6px; padding:5px 10px; background:#f97316; color:#fff; border-radius:5px; text-decoration:none; font-weight:bold; font-size:12px;">📦 상품 마스터에서 신규/세트 등록 열기</a>
+                    </div>`;
                 resultsDiv.style.display = 'block';
                 return;
             }

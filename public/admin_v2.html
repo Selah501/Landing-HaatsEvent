@@ -337,10 +337,11 @@
                 <span id="date-display"></span>
             </div>
             
-            <div class="stats-bar">
+            <div class="stats-bar" style="flex-wrap:wrap; align-items:center;">
                 <div>총 일정: <span id="stat-total">0</span>건</div>
                 <div>작업 대기: <span id="stat-pending">0</span>건</div>
                 <div>작업 완료: <span id="stat-completed">0</span>건</div>
+                <button type="button" id="btn-missing-product-reports" onclick="openMissingProductModal()" style="margin-left:auto; padding:6px 12px; border-radius:6px; border:1px solid #f59e0b; background:rgba(245,158,11,0.15); color:#fbbf24; font-weight:bold; cursor:pointer; font-size:13px;">⚠️ 제품·매입 보완 (0건)</button>
             </div>
 
             <div id="schedule-grid" class="schedule-grid">
@@ -1740,7 +1741,12 @@
             }).slice(0, 20); // 최대 20개 표시
             
             if (filtered.length === 0) {
-                resultsDiv.innerHTML = `<div style="padding:10px; color:#888;">검색 결과가 없습니다.</div>`;
+                resultsDiv.innerHTML = `
+                    <div style="padding:12px; color:#fca5a5; font-size:13px; line-height:1.5;">
+                        ⚠️ 등록되지 않은 상품입니다.<br>
+                        <a href="./product_master.html" target="_blank" style="display:inline-block; margin-top:6px; padding:5px 10px; background:#f97316; color:#fff; border-radius:5px; text-decoration:none; font-weight:bold; font-size:12px;">📦 상품 마스터에서 신규/세트 등록 열기</a>
+                        <div style="margin-top:6px; color:#9ca3af; font-size:11px;">※ 아직 등록 전이라면 제품을 비워두고 저장한 뒤, 상단 [⚠️ 제품·매입 보완] 버튼에서 나중에 연결하세요.</div>
+                    </div>`;
                 resultsDiv.style.display = 'block';
                 return;
             }
@@ -1940,6 +1946,7 @@
                 payMethod,
                 payAmount,
                 usedProducts: window.currentSelectedProducts,
+                needsProductMapping: window.currentSelectedProducts.length === 0,
                 totalCost,
                 totalSell,
                 margin,
@@ -2009,6 +2016,9 @@
                 }
                 
                 closeModal();
+                if (typeof window.scanMissingProductReports === 'function') {
+                    window.scanMissingProductReports();
+                }
             } catch(e) {
                 alert('저장 실패: ' + e.message);
             }
@@ -2753,8 +2763,90 @@
             }, 300);
         }
 
+        // 제품·매입 보완 필요 보고서 스캔 (최근 60일 완료건 중 usedProducts 누락건)
+        window._missingProductReports = [];
+        window.scanMissingProductReports = async function() {
+            try {
+                const snap = await get(ref(db, 'reservations'));
+                const allDays = snap.val() || {};
+                const cutoff = new Date();
+                cutoff.setDate(cutoff.getDate() - 60);
+                const cutoffStr = cutoff.toISOString().split('T')[0];
+
+                const foundMap = new Map();
+                Object.keys(allDays).sort().reverse().forEach(dateStr => {
+                    if (dateStr < cutoffStr) return;
+                    const dayObj = allDays[dateStr] || {};
+                    Object.keys(dayObj).forEach(time => {
+                        const slot = dayObj[time];
+                        if (!slot || slot.status !== 'completed' || slot.isTest) return;
+                        const rId = slot.reservationId || time;
+                        if (String(rId).startsWith('TEST_')) return;
+                        const rep = slot.report || {};
+                        const used = rep.usedProducts || [];
+                        const isMissing = rep.needsProductMapping === true || !Array.isArray(used) || used.length === 0;
+                        if (!isMissing) return;
+
+                        const key = `${dateStr}__${rId}`;
+                        if (!foundMap.has(key)) {
+                            const cInfo = slot.customerInfo || {};
+                            const itemsStr = Array.isArray(slot.items) ? slot.items.join(', ') : (slot.items || '');
+                            foundMap.set(key, {
+                                date: dateStr,
+                                rId,
+                                time,
+                                apt: cInfo.apt || '미지정',
+                                items: itemsStr,
+                                payAmount: rep.payAmount || ''
+                            });
+                        }
+                    });
+                });
+
+                window._missingProductReports = Array.from(foundMap.values());
+                const btn = document.getElementById('btn-missing-product-reports');
+                if (btn) {
+                    const cnt = window._missingProductReports.length;
+                    btn.textContent = `⚠️ 제품·매입 보완 (${cnt}건)`;
+                    btn.style.borderColor = cnt > 0 ? '#ef4444' : '#555';
+                    btn.style.background = cnt > 0 ? 'rgba(239,68,68,0.18)' : 'rgba(255,255,255,0.05)';
+                    btn.style.color = cnt > 0 ? '#fca5a5' : '#9ca3af';
+                }
+            } catch (e) {
+                console.warn('scanMissingProductReports error:', e);
+            }
+        };
+
+        window.openMissingProductModal = function() {
+            const modal = document.getElementById('missing-product-modal');
+            const listEl = document.getElementById('missing-product-list');
+            const list = window._missingProductReports || [];
+            if (list.length === 0) {
+                listEl.innerHTML = '<div style="padding:24px; text-align:center; color:#9ca3af;">✅ 최근 60일 내 제품·매입이 누락된 보고서가 없습니다.</div>';
+            } else {
+                listEl.innerHTML = list.map(item => `
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid #333;">
+                        <div>
+                            <div style="font-weight:bold; color:#f8fafc;">${item.date} · ${item.apt}</div>
+                            <div style="font-size:12px; color:#94a3b8; margin-top:2px;">예약품목: ${item.items || '미지정'}${item.payAmount ? ` · 수금 ${Number(item.payAmount).toLocaleString()}원` : ''}</div>
+                        </div>
+                        <button type="button" class="btn btn-primary" style="width:auto; padding:6px 12px; font-size:12px; white-space:nowrap;" onclick="jumpToMissingReport('${item.date}','${item.rId}')">📝 바로 보완</button>
+                    </div>
+                `).join('');
+            }
+            modal.style.display = 'flex';
+        };
+
+        window.jumpToMissingReport = function(dateStr, rId) {
+            document.getElementById('missing-product-modal').style.display = 'none';
+            document.getElementById('date-picker').value = dateStr;
+            window._pendingOpenReportId = rId;
+            loadData();
+        };
+
         // 초기 실행
         loadData();
+        scanMissingProductReports();
 
     </script>
 
@@ -2796,6 +2888,20 @@
             <div id="photo-gallery-container" class="photo-gallery" style="display: flex; gap: 10px; max-height: 70vh; overflow-y: auto; padding-bottom: 10px;">
                 <!-- 이미지 렌더링 영역 -->
             </div>
+        </div>
+    </div>
+
+    <!-- 제품·매입 보완 필요 보고서 모달 -->
+    <div id="missing-product-modal" class="modal-overlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+        <div class="modal" style="max-width:600px; width:100%; max-height:85vh; overflow-y:auto; background:#1c1c1e; border:1px solid #444; border-radius:12px; padding:20px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+                <h3 style="margin:0; color:#fbbf24;">⚠️ 제품·매입 보완 필요 보고서</h3>
+                <button type="button" class="btn btn-secondary" style="width:auto; padding:6px 12px;" onclick="document.getElementById('missing-product-modal').style.display='none'">닫기</button>
+            </div>
+            <div style="font-size:12px; color:#9ca3af; margin-bottom:12px;">
+                상품 마스터에 없어서 비워두고 저장한 완료 보고서입니다. 마스터 등록 후 아래 [📝 바로 보완]을 눌러 정식 제품을 연결하세요.
+            </div>
+            <div id="missing-product-list" style="background:#111; border:1px solid #333; border-radius:8px; overflow:hidden;"></div>
         </div>
     </div>
 

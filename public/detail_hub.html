@@ -1,0 +1,2505 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 상세페이지 통합 스튜디오 — 하츠 충남대리점</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./auth.js"></script>
+    <style>
+        :root {
+            --bg: #0f1117;
+            --card: #181b23;
+            --card-2: #1f2430;
+            --border: #2e3444;
+            --text: #f1f5f9;
+            --muted: #94a3b8;
+            --lime: #c9ff00;
+            --green: #10b981;
+            --amber: #f59e0b;
+            --red: #ef4444;
+            --blue: #3b82f6;
+            --pink: #ec4899;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 16px;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            line-height: 1.5;
+        }
+        .wrap { max-width: 1500px; margin: 0 auto; }
+
+        /* KPI 요약 바 */
+        .kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        @media (max-width: 860px) { .kpi-strip { grid-template-columns: repeat(2, 1fr); } }
+        .kpi-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+        .kpi-val { font-size: 20px; font-weight: 800; margin-top: 3px; }
+
+        /* 탭 바 */
+        .hub-tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 18px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+        }
+        .hub-tab {
+            background: var(--card);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 18px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .hub-tab.active {
+            background: var(--pink);
+            color: #fff;
+            border-color: var(--pink);
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+
+        .panel-box {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 18px;
+            margin-bottom: 18px;
+        }
+        .toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+        }
+        .filter-group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .f-btn {
+            background: var(--card-2);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 6px 12px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .f-btn.active { background: var(--lime); color: #000; border-color: var(--lime); }
+        input.search-input, select.ctrl-sel, input.ctrl-in, textarea.ctrl-in {
+            background: #0b0d12;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 11px;
+            font-size: 13px;
+            outline: none;
+        }
+        input.search-input:focus, select.ctrl-sel:focus, input.ctrl-in:focus {
+            border-color: var(--lime);
+        }
+
+        /* 공통 가격 정책 카드 */
+        .common-policy-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        @media (max-width: 960px) { .common-policy-grid { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 560px) { .common-policy-grid { grid-template-columns: 1fr; } }
+        .cp-item {
+            background: var(--card-2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+        .cp-item label { display: block; font-size: 11px; color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+        .cp-item input { width: 100%; }
+
+        /* 모순 점검 박스 */
+        .audit-box {
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            border-radius: 12px;
+            padding: 12px 14px;
+            margin-bottom: 16px;
+        }
+        .audit-box.clean {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.4);
+        }
+        .audit-item {
+            font-size: 12.5px;
+            padding: 4px 0;
+            border-bottom: 1px dashed rgba(148,163,184,0.2);
+        }
+        .audit-item:last-child { border-bottom: none; }
+
+        /* 테이블 */
+        .table-wrap { overflow-x: auto; }
+        table.hub-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        table.hub-table th {
+            text-align: left;
+            padding: 10px 12px;
+            background: var(--card-2);
+            color: var(--muted);
+            font-weight: 700;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+        table.hub-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(46, 52, 68, 0.55);
+            vertical-align: middle;
+        }
+        table.hub-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+        .prod-thumb {
+            width: 52px;
+            height: 52px;
+            border-radius: 8px;
+            object-fit: cover;
+            background: #0b0d12;
+            border: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+        .prod-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 190px;
+        }
+
+        /* 배지 */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .b-std { background: rgba(59,130,246,0.18); color: #93c5fd; border: 1px solid rgba(59,130,246,0.4); }
+        .b-base { background: rgba(201,255,0,0.16); color: #c9ff00; border: 1px solid rgba(201,255,0,0.4); }
+        .b-ev { background: rgba(236,72,153,0.18); color: #f9a8d4; border: 1px solid rgba(236,72,153,0.4); }
+        .b-leg { background: rgba(148,163,184,0.15); color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
+        .b-live { background: rgba(16,185,129,0.22); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.5); }
+        .b-warn { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+
+        /* 관리자 상태 버튼 + 호버 코멘트 툴팁 */
+        .status-grp {
+            display: inline-flex;
+            gap: 4px;
+            flex-wrap: wrap;
+            position: relative;
+        }
+        .st-btn {
+            position: relative;
+            background: #12151c;
+            color: #94a3b8;
+            border: 1px solid #2e3444;
+            border-radius: 7px;
+            padding: 4px 8px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .st-btn:hover { border-color: #64748b; color: #fff; }
+        .st-btn.on-active { background: rgba(16,185,129,0.22); color: #34d399; border-color: #10b981; }
+        .st-btn.on-pending { background: rgba(245,158,11,0.22); color: #fbbf24; border-color: #f59e0b; }
+        .st-btn.on-paused { background: rgba(239,68,68,0.2); color: #f87171; border-color: #ef4444; }
+
+        .st-wrap { position: relative; display: inline-block; }
+        .st-tooltip {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            min-width: 190px;
+            max-width: 280px;
+            background: #090b10;
+            color: #f8fafc;
+            border: 1px solid var(--lime);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 500;
+            line-height: 1.45;
+            box-shadow: 0 10px 24px rgba(0,0,0,0.55);
+            z-index: 900;
+            white-space: pre-wrap;
+            pointer-events: none;
+        }
+        .st-wrap:hover .st-tooltip { display: block; }
+
+        .prod-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 14px;
+        }
+        .prod-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+        .ver-row {
+            display: grid;
+            grid-template-columns: 1.8fr 1.6fr 1.2fr auto;
+            gap: 10px;
+            align-items: center;
+            background: var(--card-2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+        }
+        @media (max-width: 960px) { .ver-row { grid-template-columns: 1fr; } }
+
+        .act-btn {
+            background: #272d3d;
+            color: #e2e8f0;
+            border: 1px solid #3b4254;
+            border-radius: 7px;
+            padding: 5px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .act-btn:hover { background: #333b4f; }
+        .act-btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+        .act-btn.lime { background: var(--lime); border-color: var(--lime); color: #000; font-weight: 800; }
+
+        .compare-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        @media (max-width: 900px) { .compare-grid { grid-template-columns: 1fr; } }
+        .cmp-col {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .cmp-controls {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .cmp-frame {
+            width: 100%;
+            height: 76vh;
+            min-height: 520px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: #0a0a0a;
+        }
+
+        .modal-bg {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.72);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+        }
+        .modal-bg.open { display: flex; }
+        .modal-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            width: 94vw;
+            max-width: 780px;
+            padding: 22px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.65);
+        }
+        .form-row { margin-bottom: 12px; }
+        .form-row label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 5px; }
+        .form-row input, .form-row select, .form-row textarea { width: 100%; }
+
+        /* 시각적 연결 관계 흐름도 & 요약 카드 */
+        .flow-diagram {
+            display: flex;
+            align-items: stretch;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .flow-node {
+            flex: 1 1 220px;
+            background: var(--card-2);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        .flow-node.n1 { border-color: rgba(59,130,246,0.55); }
+        .flow-node.n2 { border-color: rgba(201,255,0,0.55); }
+        .flow-node.n3 { border-color: rgba(236,72,153,0.55); }
+        .flow-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 900;
+            color: var(--lime);
+            padding: 0 2px;
+        }
+        @media (max-width: 820px) {
+            .flow-arrow { width: 100%; transform: rotate(90deg); padding: 2px 0; }
+        }
+        .summary-cat-title {
+            font-size: 15px;
+            font-weight: 800;
+            margin: 18px 0 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+        }
+        .policy-card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 12px;
+        }
+        .p-sum-card {
+            background: var(--card-2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 13px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .p-sum-card.is-paused { opacity: 0.72; border-style: dashed; }
+        .p-sum-top { display: flex; gap: 10px; align-items: center; }
+        .p-sum-opt {
+            background: #12151c;
+            border: 1px solid #2a3040;
+            border-radius: 8px;
+            padding: 8px 10px;
+            font-size: 12px;
+            color: #cbd5e1;
+            line-height: 1.45;
+        }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div id="header-mount"></div>
+
+    <!-- 상단 핵심 요약 KPI -->
+    <div class="kpi-strip">
+        <div class="kpi-card">
+            <div class="kpi-label">📦 보유 상세 품목 (전체)</div>
+            <div class="kpi-val" id="kpi-using" style="color:var(--green);">-</div>
+            <div id="kpi-using-sub" style="font-size:11px; color:var(--muted); margin-top:2px;">-</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">🟡 승인 대기 · 검토 필요</div>
+            <div class="kpi-val" id="kpi-pending" style="color:var(--amber);">-</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">📣 홍보·제작 모순 점검</div>
+            <div class="kpi-val" id="kpi-audit" style="color:var(--red);">-</div>
+        </div>
+        <div class="kpi-card">
+            <div class="kpi-label">🎬 동영상 탑재 상세</div>
+            <div class="kpi-val" id="kpi-video" style="color:#93c5fd;">-</div>
+        </div>
+    </div>
+
+    <div class="hub-tabs">
+        <button class="hub-tab active" data-tab="cards">🗺️ 정책·연결 요약 카드</button>
+        <button class="hub-tab" data-tab="pricing">📊 상세 표 & 공통정책 편집</button>
+        <button class="hub-tab" data-tab="versions">🧩 제작·버전 현황판 & 상태 관리</button>
+        <button class="hub-tab" data-tab="compare">⚖️ 나란히 비교 뷰 (Side-by-Side)</button>
+    </div>
+
+    <!-- 탭 0 (기본): 대표님 소통용 시각적 정책·연결 요약 카드 -->
+    <div id="tab-cards" class="tab-panel active">
+        <div class="panel-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                    <h2 style="margin:0; font-size:16px;">🔗 상세페이지 · 가격 정책 연결 구조 (원본 1개 → 자동 조립)</h2>
+                    <div style="font-size:12px; color:var(--muted);">📣 홍보부장(가격·모순 감사) ↔ 🎨 제작부장(형식·동영상·연동)이 이 구조로 데이터를 최신 유지합니다.</div>
+                </div>
+            </div>
+            <div class="flow-diagram">
+                <div class="flow-node n1">
+                    <div style="font-weight:800; color:#93c5fd; font-size:13.5px;">① 순수 표준형 (유일 원본)</div>
+                    <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">가격 없음 · 정품컷 + 전후비교 + 스펙 + 🎬 동영상<br><b>→ 여기 1곳만 고치면 아래 모두 자동 반영</b></div>
+                </div>
+                <div class="flow-arrow">➜</div>
+                <div class="flow-node n2">
+                    <div style="font-weight:800; color:var(--lime); font-size:13.5px;">② 상시 기본가격형 (자동 조립)</div>
+                    <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">표준 본체 + <b>순수 기본 시공가</b> + <b>현장 투명 옵션</b><br>→ 상시 카탈로그 · 향후 공식 홈페이지</div>
+                </div>
+                <div class="flow-arrow">➜</div>
+                <div class="flow-node n3">
+                    <div style="font-weight:800; color:#f9a8d4; font-size:13.5px;">③ 지역·단지 이벤트형 (특전 조립)</div>
+                    <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">표준 본체 + <b>행사가 · 동시할인 · 사은품 · 지역옵션</b><br>→ 아파트 전단지 QR · 문자 발송</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3중 가격 정책 연결 열람 & 원클릭 모순 검증 (상단 고정) -->
+        <div class="panel-box" id="triple-policy-panel" style="border-color:rgba(163,230,53,0.4);">
+            <div class="toolbar" style="margin-bottom:10px;">
+                <div>
+                    <h2 style="margin:0 0 3px; font-size:16px;">🔗 3중 가격 정책 편집 · 연결 열람 &amp; 원클릭 모순 검증</h2>
+                    <div style="font-size:12px; color:var(--muted);"><b>공통 정책 → 제품별 정책 → 이벤트별 정책</b>을 상단에서 바로 선택·팝업 편집하고, 지난 이벤트를 복사해 신규 이벤트를 만든 뒤 모순을 검증하세요.</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                    <button class="act-btn" onclick="openEvPolModal('', false)">➕ 빈 신규 이벤트 시작</button>
+                    <button class="act-btn" onclick="startFromArchivedEvent()">📋 지난 이벤트 복사해 시작</button>
+                    <button class="act-btn lime" onclick="runTripleAudit()">🔍 3중 정책 모순 검증</button>
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px; background:var(--card-2); padding:10px 12px; border-radius:10px; border:1px solid var(--border);">
+                <span style="font-size:12px; font-weight:700; color:var(--muted);">📦 제품 선택 흐름:</span>
+                <select class="ctrl-sel" id="tp-cat-sel" onchange="onTpCatChange()" style="min-width:120px;">
+                    <option value="proven">⭐ 시공실적 주력(10종)</option>
+                    <option value="후드">후드 (테라·허리케인 등)</option>
+                    <option value="씽크볼">씽크볼 (8502/8503)</option>
+                    <option value="환풍기">환풍기 (티오람·힘펠)</option>
+                    <option value="건조대">건조대</option>
+                    <option value="all">전체 상세보유 품목</option>
+                </select>
+                <select class="ctrl-sel" id="tp-prod-sel" onchange="renderTriplePolicy()" style="min-width:190px;"></select>
+                <span style="font-size:12px; font-weight:700; color:var(--muted); margin-left:6px;">🎯 이벤트 검색/선택:</span>
+                <input type="text" class="ctrl-in" id="tp-ev-search" placeholder="지난 이벤트·단지명 검색..." oninput="filterTpEvents()" style="width:160px; padding:6px 9px; font-size:12px;">
+                <select class="ctrl-sel" id="tp-ev-sel" onchange="renderTriplePolicy()" style="min-width:230px; flex:1;"></select>
+            </div>
+            <div id="triple-cards-mount" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;"></div>
+            <div id="triple-audit-mount" style="margin-top:12px;"></div>
+        </div>
+
+        <div class="panel-box">
+            <div class="toolbar" style="margin-bottom:10px;">
+                <div>
+                    <h2 style="margin:0; font-size:16px;">🌐 전 품목 공통 가격 정책 카드</h2>
+                    <div style="font-size:12px; color:var(--muted);">모든 제품에 공통 적용되는 기준선입니다. (수정 시 카드에 즉시 반영)</div>
+                </div>
+                <button class="act-btn" onclick="openCommonPolModal()">✏️ 공통 정책 수정 (팝업)</button>
+            </div>
+            <div id="common-cards-mount" class="common-policy-grid"></div>
+        </div>
+
+        <div class="panel-box">
+            <div class="toolbar" style="margin-bottom:6px;">
+                <div>
+                    <h2 style="margin:0; font-size:16px;">📦 품목군별 제품 가격·옵션 요약 카드</h2>
+                    <div style="font-size:12px; color:var(--muted);">운영 중·승인 대기 중인 품목만 깔끔하게 표시합니다. (중단/구형 부품은 기본 숨김)</div>
+                </div>
+                <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); cursor:pointer;">
+                    <input type="checkbox" id="chk-show-paused" onchange="toggleShowPaused(this.checked)"> ⛔ 중단·구형 부품 보기
+                </label>
+            </div>
+            <div id="product-cards-mount"></div>
+        </div>
+    </div>
+
+    <!-- 탭 1: 홍보·운영 가격 요약 & 모순 점검 -->
+    <div id="tab-pricing" class="tab-panel">
+        <!-- 공통 가격 정책 -->
+        <div class="panel-box">
+            <div class="toolbar" style="margin-bottom:10px;">
+                <div>
+                    <h2 style="margin:0 0 3px; font-size:16px;">📣 공통 가격 정책 (홍보부장 기준 · 전 품목 공통)</h2>
+                    <div style="font-size:12px; color:var(--muted);">원가·경쟁사(쿠팡/타업체) 비교에 따라 수시 업데이트되며, 모든 상세·이벤트의 기준선이 됩니다. <span id="cp-updated" style="color:var(--lime);"></span></div>
+                </div>
+                <button class="act-btn lime" onclick="saveCommonPolicy()">💾 공통 정책 저장</button>
+            </div>
+            <div class="common-policy-grid">
+                <div class="cp-item">
+                    <label>동시신청 추가 할인 (1품목당)</label>
+                    <input type="number" class="ctrl-in" id="cp-bundle" value="20000">
+                </div>
+                <div class="cp-item">
+                    <label>부가세(VAT) 표기 원칙</label>
+                    <input type="text" class="ctrl-in" id="cp-vat" value="VAT 포함 (공통 안내 1곳 표기)">
+                </div>
+                <div class="cp-item">
+                    <label>기본가 산정 원칙</label>
+                    <input type="text" class="ctrl-in" id="cp-visit" value="순수 기본 시공가 + 현장 조건별 투명 옵션 분리">
+                </div>
+                <div class="cp-item">
+                    <label>경쟁사(쿠팡)·원가 변동 메모</label>
+                    <input type="text" class="ctrl-in" id="cp-memo" placeholder="예: 쿠팡 대비 설치포함 실속가 유지">
+                </div>
+            </div>
+        </div>
+
+        <!-- 이벤트별 가격 정책 (3중 정책 3단계) -->
+        <div class="panel-box">
+            <div class="toolbar" style="margin-bottom:10px;">
+                <div>
+                    <h2 style="margin:0 0 3px; font-size:16px;">🎯 이벤트별 가격 정책 (3중 정책 3단계 · 기획/수정)</h2>
+                    <div style="font-size:12px; color:var(--muted);">직전 겨울감성1·전단지·시공보고서를 반영해 세팅된 이벤트 정책 초안입니다. 대표님 수정 후 모순 검증을 실행하세요.</div>
+                </div>
+                <button class="act-btn lime" onclick="openEvPolModal('')">➕ 새 이벤트 정책</button>
+            </div>
+            <div id="ev-policy-list"></div>
+        </div>
+
+        <!-- 홍보·제작 모순 자동 점검 결과 -->
+        <div id="audit-mount"></div>
+
+        <!-- 제품별 이미지 포함 요약표 -->
+        <div class="panel-box">
+            <div class="toolbar">
+                <div>
+                    <h2 style="margin:0 0 4px; font-size:17px;">📦 제품별 운영 가격 정책 요약표 (이미지·모순·형식 통합)</h2>
+                    <div style="font-size:12.5px; color:var(--muted);">상태 버튼에 마우스를 올리면 <b>관리자 코멘트</b>가 보입니다. <b>✏️ 정책</b>에서 원가/경쟁사 메모와 옵션 기준을 바로 수정하세요.</div>
+                </div>
+                <div class="filter-group">
+                    <button class="f-btn active" onclick="setPriceFilter('active_dp', this)">상세 보유 전체 (14종)</button>
+                    <button class="f-btn" onclick="setPriceFilter('using_only', this)">🟢 사용 중만</button>
+                    <button class="f-btn" onclick="setPriceFilter('all_active', this)">판매중 전체</button>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="hub-table" id="tbl-prod-pricing">
+                    <thead>
+                        <tr>
+                            <th>제품 이미지 · 모델</th>
+                            <th>순수 기본가 / 정책 메모</th>
+                            <th>현장 주요 옵션 기준</th>
+                            <th>홍보·제작 체크</th>
+                            <th>관리자 상태 (호버 시 코멘트)</th>
+                            <th>관리</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 이벤트별 요약표 -->
+        <div class="panel-box">
+            <div class="toolbar">
+                <div>
+                    <h2 style="margin:0 0 4px; font-size:17px;">🎉 이벤트별 운영 가격 & 상세 링크 요약표</h2>
+                    <div style="font-size:12.5px; color:var(--muted);">진행 중·종료 이벤트의 적용 상품, 행사가, 동시할인, 사은품 및 연결 상세 링크를 요약합니다.</div>
+                </div>
+                <div class="filter-group">
+                    <button class="f-btn active" onclick="setEvFilter('active', this)">진행 중 이벤트만</button>
+                    <button class="f-btn" onclick="setEvFilter('all', this)">전체 이벤트</button>
+                </div>
+            </div>
+            <div class="table-wrap">
+                <table class="hub-table" id="tbl-ev-pricing">
+                    <thead>
+                        <tr>
+                            <th>상태 / 이벤트명</th>
+                            <th>구분 · 상품명</th>
+                            <th>행사가 / 기본가</th>
+                            <th>동시할인 · 사은품</th>
+                            <th>연결된 상세 링크</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 탭 2: 제작·버전 현황판 & 상태 관리 -->
+    <div id="tab-versions" class="tab-panel">
+        <div class="panel-box">
+            <div class="toolbar">
+                <div class="filter-group">
+                    <input type="text" class="search-input" id="ver-search" placeholder="제품명, 모델명, 버전명 검색..." oninput="renderVersions()">
+                    <button class="f-btn active" onclick="setVerFilter('has_dp', this)">상세 보유</button>
+                    <button class="f-btn" onclick="setVerFilter('active_prod', this)">판매중 전체</button>
+                    <label style="display:flex; align-items:center; gap:5px; font-size:12px; color:var(--muted); cursor:pointer; margin-left:6px;">
+                        <input type="checkbox" id="chk-show-paused-ver" onchange="toggleShowPaused(this.checked)"> ⛔ 중단·구형 보기
+                    </label>
+                </div>
+                <div style="font-size:12px; color:var(--muted);">
+                    💡 제작부장 관점: <b>① 순수 표준형</b>을 본체로 두고 <b>② 기본가격형 / ③ 이벤트형</b>을 연결·파생하세요.
+                </div>
+            </div>
+            <div id="versions-mount"></div>
+        </div>
+    </div>
+
+    <!-- 탭 3: 나란히 비교 뷰 -->
+    <div id="tab-compare" class="tab-panel">
+        <div class="panel-box" style="padding:12px 16px; margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <span style="font-size:13px; font-weight:700;">⚖️ 좌/우 화면에 서로 다른 제품이나 같은 제품의 다른 버전(순수 표준형 vs 상시 기본가 vs 이벤트)을 나란히 띄워 비교하세요.</span>
+                <button class="act-btn lime" onclick="syncCompare()">🔄 양쪽 새로고침</button>
+            </div>
+        </div>
+        <div class="compare-grid">
+            <div class="cmp-col">
+                <div style="font-size:13px; font-weight:800; color:var(--lime);">◀ 왼쪽 비교 화면 (A)</div>
+                <div class="cmp-controls">
+                    <select class="ctrl-sel" id="cmp-prod-a" onchange="onCmpProdChange('a')"></select>
+                    <select class="ctrl-sel" id="cmp-ver-a" onchange="loadCmpFrame('a')"></select>
+                    <select class="ctrl-sel" id="cmp-mode-a" onchange="loadCmpFrame('a')">
+                        <option value="">버전 기본 모드</option>
+                        <option value="base">상시 기본가격 조립 (?mode=base)</option>
+                    </select>
+                    <select class="ctrl-sel" id="cmp-ev-a" onchange="loadCmpFrame('a')"></select>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; background:var(--card-2); border:1px solid var(--border); border-radius:8px; padding:7px 9px;">
+                    <select class="ctrl-sel" id="cmp-qtype-a" style="padding:5px 7px; font-size:12px;">
+                        <option value="standard">① 표준</option>
+                        <option value="base_price">② 기본가</option>
+                        <option value="event">③ 이벤트</option>
+                        <option value="legacy">④ 구형</option>
+                    </select>
+                    <select class="ctrl-sel" id="cmp-qst-a" style="padding:5px 7px; font-size:12px;">
+                        <option value="active">🟢 사용중</option>
+                        <option value="pending_approval">🟡 승인중</option>
+                        <option value="paused">⛔ 중단</option>
+                    </select>
+                    <input type="text" class="ctrl-in" id="cmp-qname-a" placeholder="버전 이름..." style="flex:1; min-width:130px; padding:5px 8px; font-size:12px;">
+                    <button type="button" class="act-btn lime" style="padding:5px 9px; font-size:11.5px;" onclick="saveCmpQuick('a')">💾 즉시반영</button>
+                </div>
+                <iframe class="cmp-frame" id="cmp-frame-a" src="about:blank"></iframe>
+            </div>
+            <div class="cmp-col">
+                <div style="font-size:13px; font-weight:800; color:#f9a8d4;">▶ 오른쪽 비교 화면 (B)</div>
+                <div class="cmp-controls">
+                    <select class="ctrl-sel" id="cmp-prod-b" onchange="onCmpProdChange('b')"></select>
+                    <select class="ctrl-sel" id="cmp-ver-b" onchange="loadCmpFrame('b')"></select>
+                    <select class="ctrl-sel" id="cmp-mode-b" onchange="loadCmpFrame('b')">
+                        <option value="">버전 기본 모드</option>
+                        <option value="base">상시 기본가격 조립 (?mode=base)</option>
+                    </select>
+                    <select class="ctrl-sel" id="cmp-ev-b" onchange="loadCmpFrame('b')"></select>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; background:var(--card-2); border:1px solid var(--border); border-radius:8px; padding:7px 9px;">
+                    <select class="ctrl-sel" id="cmp-qtype-b" style="padding:5px 7px; font-size:12px;">
+                        <option value="standard">① 표준</option>
+                        <option value="base_price">② 기본가</option>
+                        <option value="event">③ 이벤트</option>
+                        <option value="legacy">④ 구형</option>
+                    </select>
+                    <select class="ctrl-sel" id="cmp-qst-b" style="padding:5px 7px; font-size:12px;">
+                        <option value="active">🟢 사용중</option>
+                        <option value="pending_approval">🟡 승인중</option>
+                        <option value="paused">⛔ 중단</option>
+                    </select>
+                    <input type="text" class="ctrl-in" id="cmp-qname-b" placeholder="버전 이름..." style="flex:1; min-width:130px; padding:5px 8px; font-size:12px;">
+                    <button type="button" class="act-btn lime" style="padding:5px 9px; font-size:11.5px;" onclick="saveCmpQuick('b')">💾 즉시반영</button>
+                </div>
+                <iframe class="cmp-frame" id="cmp-frame-b" src="about:blank"></iframe>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 버전 설정/코멘트/동영상/파생 모달 -->
+<div class="modal-bg" id="ver-modal">
+    <div class="modal-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0; font-size:16px;" id="vm-title">⚙️ 상세페이지 버전 설정</h3>
+            <button class="act-btn" onclick="closeVerModal()">✕ 닫기</button>
+        </div>
+        <input type="hidden" id="vm-prod-id">
+        <input type="hidden" id="vm-ver-id">
+        <input type="hidden" id="vm-mode" value="edit">
+
+        <div class="form-row">
+            <label>버전 제목 (관리자용 구분명)</label>
+            <input type="text" class="ctrl-in" id="vm-label">
+        </div>
+        <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+                <label>버전 유형 (Role)</label>
+                <select class="ctrl-sel" id="vm-type">
+                    <option value="standard">① 순수 표준형 (유일 원본·가격없음)</option>
+                    <option value="base_price">② 상시 기본가격형 (본체 상속+기본가)</option>
+                    <option value="event">③ 이벤트·행사 변형</option>
+                    <option value="legacy">④ 구형/보관용 (Legacy)</option>
+                </select>
+            </div>
+            <div>
+                <label>관리자 운영 상태</label>
+                <select class="ctrl-sel" id="vm-status">
+                    <option value="active">🟢 사용 중</option>
+                    <option value="pending_approval">🟡 사용 승인 중</option>
+                    <option value="paused">⛔ 사용 중단</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+                <label>상속할 원본 본체 (파생형일 때)</label>
+                <select class="ctrl-sel" id="vm-base-id"></select>
+            </div>
+            <div>
+                <label>독립 HTML 사용 여부</label>
+                <select class="ctrl-sel" id="vm-indep">
+                    <option value="false">원본 본체 자동 상속 (추천)</option>
+                    <option value="true">독립 HTML 직접 유지</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <label>관리자 코멘트 (상태 버튼 마우스 오버 시 표시 · 고객 비노출)</label>
+            <textarea class="ctrl-in" id="vm-comment" rows="2" placeholder="예: 내포 기준 소화기 포함 특가 버전 / 12월 아산용으로 가격 인하 예정"></textarea>
+        </div>
+        <div class="form-row">
+            <label>현장 옵션 안내 문구 (선택 입력 — 비워두면 품목 기본 안내 자동 표시)</label>
+            <input type="text" class="ctrl-in" id="vm-opt-note" placeholder="예: 소화기 이설(+2만원) / 전동댐퍼 동시(+5만원대)">
+        </div>
+        <div class="form-row" style="border-top:1px solid var(--border); padding-top:12px; margin-top:12px;">
+            <label>🎬 동영상 URL (유튜브 링크 또는 MP4 직접 파일 URL)</label>
+            <input type="text" class="ctrl-in" id="vm-video-url" placeholder="https://youtu.be/... 또는 https://.../video.mp4">
+        </div>
+        <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+                <label>동영상 노출 방식</label>
+                <select class="ctrl-sel" id="vm-video-mode">
+                    <option value="accordion">접기/펼치기 (기본 간결형)</option>
+                    <option value="open">처음부터 펼침</option>
+                    <option value="hidden">아예 숨김 (고객 못 풀게 잠금)</option>
+                </select>
+            </div>
+            <div>
+                <label>동영상 버튼 제목</label>
+                <input type="text" class="ctrl-in" id="vm-video-title" placeholder="🎬 제품·시공 영상 보기">
+            </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+            <button class="act-btn" onclick="closeVerModal()">취소</button>
+            <button class="act-btn lime" onclick="saveVerModal()">💾 저장하기</button>
+        </div>
+    </div>
+</div>
+
+<!-- 업그레이드 히스토리 모달 -->
+<div class="modal-bg" id="hist-modal">
+    <div class="modal-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+            <h3 style="margin:0; font-size:16px;" id="hm-title">📜 업그레이드 히스토리</h3>
+            <button class="act-btn" onclick="closeHistModal()">✕ 닫기</button>
+        </div>
+        <input type="hidden" id="hm-prod-id">
+        <input type="hidden" id="hm-ver-id">
+        <div id="hm-list" style="margin-bottom:14px;"></div>
+        <div class="form-row" style="border-top:1px solid var(--border); padding-top:12px;">
+            <label>새 히스토리(업그레이드/변경 사유 2~3줄 요약 추가)</label>
+            <textarea class="ctrl-in" id="hm-new-summary" rows="2" placeholder="예: 8503 방음 신형 추가에 따라 기존 8502 페이지와 통합 운영함"></textarea>
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button class="act-btn" onclick="closeHistModal()">닫기</button>
+            <button class="act-btn lime" onclick="addHistEntry()">➕ 이력 추가</button>
+        </div>
+    </div>
+</div>
+
+<!-- ① 공통 가격 정책 대형 팝업 모달 -->
+<div class="modal-bg" id="common-pol-modal">
+    <div class="modal-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0; font-size:17px;">🌐 ① 공통 가격 정책 편집 (전 품목 기준)</h3>
+            <button class="act-btn" onclick="closeCommonPolModal()">✕ 닫기</button>
+        </div>
+        <div class="form-row">
+            <label>1. 결제 / VAT 원칙</label>
+            <input type="text" class="ctrl-in" id="cpm-vat" placeholder="예: 가격표시는 VAT 포함, 카드결제 환영 · 무이자 카드할부 지원">
+        </div>
+        <div class="form-row">
+            <label>2. 기본가 / 출장 원칙</label>
+            <input type="text" class="ctrl-in" id="cpm-visit" placeholder="예: 순수 기본 시공가 + 현장 특수 조건 투명 옵션 분리">
+        </div>
+        <div class="form-row">
+            <label>3. 경쟁사 기준</label>
+            <input type="text" class="ctrl-in" id="cpm-memo" placeholder="예: 쿠팡/타업체 단품+별도 설치비 대비 정품 + 전문기사 책임시공">
+        </div>
+        <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+                <label>4. 기존고객 우대 할인</label>
+                <input type="text" class="ctrl-in" id="cpm-returning" placeholder="예: 검토중">
+            </div>
+            <div>
+                <label>기본 동시신청 추가할인 (원/품목)</label>
+                <input type="number" class="ctrl-in" id="cpm-bundle" value="20000">
+            </div>
+        </div>
+        <div class="form-row">
+            <label>변경 사유 메모 (이력 자동 기록)</label>
+            <input type="text" class="ctrl-in" id="cpm-hist-note" placeholder="예: 기존고객 우대 할인 기준 수정">
+        </div>
+        <div id="cpm-history-box" style="margin-top:10px; max-height:130px; overflow-y:auto;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+            <button class="act-btn" onclick="closeCommonPolModal()">취소</button>
+            <button class="act-btn lime" onclick="saveCommonPolModal()">💾 공통 정책 저장</button>
+        </div>
+    </div>
+</div>
+
+<!-- ② 제품별 가격 정책 대형 팝업 모달 -->
+<div class="modal-bg" id="pol-modal">
+    <div class="modal-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0; font-size:17px;" id="pm-title">📦 ② 제품별 가격 정책 편집</h3>
+            <button class="act-btn" onclick="closePolModal()">✕ 닫기</button>
+        </div>
+        <div class="form-row" style="display:grid; grid-template-columns:160px 1fr; gap:10px; background:var(--card-2); padding:10px; border-radius:10px; border:1px solid var(--border);">
+            <div>
+                <label>카테고리 선택 흐름</label>
+                <select class="ctrl-sel" id="pm-cat-sel" onchange="onPmCatChange()">
+                    <option value="proven">⭐ 시공실적 주력</option>
+                    <option value="후드">후드</option>
+                    <option value="씽크볼">씽크볼</option>
+                    <option value="환풍기">환풍기</option>
+                    <option value="건조대">건조대</option>
+                    <option value="all">전체 상품</option>
+                </select>
+            </div>
+            <div>
+                <label>적용 제품 선택 (변경 시 해당 제품 정책 로드)</label>
+                <select class="ctrl-sel" id="pm-prod-sel" onchange="onPmProdSelect()"></select>
+            </div>
+        </div>
+        <input type="hidden" id="pm-prod-id">
+        <div class="form-row" style="display:grid; grid-template-columns:2fr 1fr; gap:10px;">
+            <div>
+                <label>구입가격 (원가 내역)</label>
+                <input type="text" class="ctrl-in" id="pm-purchase" placeholder="예: 8502 260,000원, 8503 230,000원, 배수구 40,000원, 폭포수전 60,000원">
+            </div>
+            <div>
+                <label>시공소요 시간</label>
+                <input type="text" class="ctrl-in" id="pm-duration" placeholder="예: 3시간">
+            </div>
+        </div>
+        <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;">
+            <div>
+                <label>상시 기본가 (원, sell_total)</label>
+                <input type="number" class="ctrl-in" id="pm-sell">
+            </div>
+            <div>
+                <label>정상 비교가 (원)</label>
+                <input type="number" class="ctrl-in" id="pm-compare" placeholder="600000">
+            </div>
+            <div>
+                <label>경쟁사 참고 메모</label>
+                <input type="text" class="ctrl-in" id="pm-comp" placeholder="예: 쿠팡 단품+별도설치 대비">
+            </div>
+        </div>
+        <div class="form-row">
+            <label>포함 · 별도 옵션 기준 (기본포함 / 내포행사 포함 / 별도 옵션)</label>
+            <textarea class="ctrl-in" id="pm-opt" rows="2" placeholder="예: 기본포함: ... / 내포행사 포함: ... / 별도 옵션: ..."></textarea>
+        </div>
+        <div class="form-row">
+            <label>시공보고서 반영 / 기획 메모</label>
+            <textarea class="ctrl-in" id="pm-reason" rows="2" placeholder="예: 2026-09 시공보고서 교훈 및 특가 반영 메모"></textarea>
+        </div>
+        <div class="form-row">
+            <label>변경 사유 메모 (이력 자동 기록)</label>
+            <input type="text" class="ctrl-in" id="pm-hist-note" placeholder="예: 구입가격 및 시공소요시간 최신화">
+        </div>
+        <label style="display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--lime); cursor:pointer;">
+            <input type="checkbox" id="pm-sync-sb"> 체크 시 Supabase 상품 기본 판매가(sell_total)도 함께 즉시 변경
+        </label>
+        <div id="pm-history-box" style="margin-top:10px; max-height:120px; overflow-y:auto;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+            <button class="act-btn" onclick="closePolModal()">취소</button>
+            <button class="act-btn lime" onclick="savePolModal()">💾 제품 정책 저장</button>
+        </div>
+    </div>
+</div>
+
+<!-- ③ 이벤트별 가격 정책 대형 팝업 모달 -->
+<div class="modal-bg" id="ev-pol-modal">
+    <div class="modal-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0; font-size:17px;" id="epm-heading">🎯 ③ 이벤트별 가격 정책 편집</h3>
+            <button class="act-btn" onclick="closeEvPolModal()">✕ 닫기</button>
+        </div>
+        <div class="form-row" style="display:flex; gap:8px; align-items:center; background:var(--card-2); padding:10px; border-radius:10px; border:1px solid var(--border);">
+            <span style="font-size:12px; font-weight:700; color:var(--muted); white-space:nowrap;">📋 지난 이벤트 참조·복사:</span>
+            <select class="ctrl-sel" id="epm-copy-src" style="flex:1;"></select>
+            <button type="button" class="act-btn" onclick="applyCopySourceInModal()">내용 불러와 복사</button>
+        </div>
+        <input type="hidden" id="epm-id">
+        <div class="form-row">
+            <label>이벤트 정책명 (제목)</label>
+            <input type="text" class="ctrl-in" id="epm-title" placeholder="예: [신규 기획] 내포 겨울감성 2 이벤트 — 사각씽크볼 8503 ❄️">
+        </div>
+        <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+                <label>대상 지역 / 단지</label>
+                <input type="text" class="ctrl-in" id="epm-area" placeholder="예: 내포신도시 인근 아파트">
+            </div>
+            <div>
+                <label>접수 기간 안내</label>
+                <input type="text" class="ctrl-in" id="epm-period" placeholder="예: 26.12.08 ~ 12.17 (10일간)">
+            </div>
+        </div>
+        <div class="form-row" style="background:rgba(163,230,53,0.06); border:1px solid rgba(163,230,53,0.28); border-radius:10px; padding:12px;">
+            <div style="font-size:12px; font-weight:800; color:var(--lime); margin-bottom:8px;">💰 이벤트 가격 공식: 메인상품 기본가 대비 0000원 OFF · 추가상품 기본가</div>
+            <div style="display:grid; grid-template-columns:2fr 1fr 1fr 1fr; gap:8px;">
+                <div>
+                    <label>메인상품 선택</label>
+                    <select class="ctrl-sel" id="epm-prod" onchange="onEpmMainProdChange()"></select>
+                </div>
+                <div>
+                    <label>상시 기본가 (원)</label>
+                    <input type="number" class="ctrl-in" id="epm-base" oninput="recalcEpmSale()">
+                </div>
+                <div>
+                    <label>기본가 대비 OFF (원)</label>
+                    <input type="number" class="ctrl-in" id="epm-off" oninput="recalcEpmSale()" placeholder="10000">
+                </div>
+                <div>
+                    <label>최종 행사가 (자동)</label>
+                    <input type="number" class="ctrl-in" id="epm-sale" style="color:var(--lime); font-weight:800;">
+                </div>
+            </div>
+            <div style="margin-top:8px;">
+                <label>추가상품 (기본가 적용 대상 — 콤마로 구분)</label>
+                <input type="text" class="ctrl-in" id="epm-addon" placeholder="예: 테라, 허리케인, 티오람 미니, 힘펠 대형 제로크 MD-N : 기본가">
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
+                <div>
+                    <label>이벤트 추가시공할인 (추가상품 함께 시 품목당)</label>
+                    <input type="number" class="ctrl-in" id="epm-bundle" value="20000">
+                </div>
+                <div>
+                    <label>기존고객 추가 할인 (메인상품 추가할인)</label>
+                    <input type="number" class="ctrl-in" id="epm-ret-disc" value="10000">
+                </div>
+            </div>
+        </div>
+        <div class="form-row">
+            <label>포함 혜택 / 현장 구성</label>
+            <textarea class="ctrl-in" id="epm-benefits" rows="2"></textarea>
+        </div>
+        <div class="form-row" style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <div>
+                <label>사은품 / 증정 기준</label>
+                <input type="text" class="ctrl-in" id="epm-gift">
+            </div>
+            <div>
+                <label>결제 / VAT 안내</label>
+                <input type="text" class="ctrl-in" id="epm-pay">
+            </div>
+        </div>
+        <div class="form-row">
+            <label>기획 근거 / 변경 메모</label>
+            <textarea class="ctrl-in" id="epm-memo" rows="2"></textarea>
+        </div>
+        <div class="form-row">
+            <label>변경 사유 메모 (이력 자동 기록)</label>
+            <input type="text" class="ctrl-in" id="epm-hist-note" placeholder="예: 지난 이벤트 참조해 겨울감성 2 특가 확정">
+        </div>
+        <div id="epm-readonly-banner" style="display:none; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.45); color:#fde68a; border-radius:10px; padding:10px 12px; font-size:12.5px; margin-bottom:12px;">
+            🔒 <b>종료된 이벤트 아카이브(읽기 전용)</b>입니다. 지난 이벤트는 수정할 수 없으며, 아래 <b>[📋 이 내용 복사해 새 이벤트 시작]</b> 버튼으로 새 이벤트를 만드실 수 있습니다.
+        </div>
+        <div id="epm-history-box" style="margin-top:10px; max-height:120px; overflow-y:auto;"></div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
+            <button class="act-btn" onclick="closeEvPolModal()">닫기</button>
+            <button class="act-btn" id="epm-copy-btn" style="display:none; border-color:var(--lime); color:var(--lime);" onclick="switchReadOnlyToCopy()">📋 이 내용 복사해 새 이벤트 시작</button>
+            <button class="act-btn lime" id="epm-save-btn" onclick="saveEvPolModal()">💾 이벤트 정책 저장</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://belchthacupzpgxevecx.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_weMvIv-69PgtXwzGlgweLg_NEJfOACN';
+const FIREBASE_BASE = 'https://flyer-event-page-2026-default-rtdb.firebaseio.com';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+let allProducts = [];
+let allEvents = [];
+let pricingPolicies = { common: {}, byProduct: {} };
+let liveUsageMap = {};
+let priceFilter = 'active_dp';
+let evFilter = 'active';
+let verFilter = 'has_dp';
+let showPaused = false;
+
+function toggleShowPaused(val) {
+    showPaused = !!val;
+    const c1 = document.getElementById('chk-show-paused');
+    const c2 = document.getElementById('chk-show-paused-ver');
+    if (c1) c1.checked = showPaused;
+    if (c2) c2.checked = showPaused;
+    renderSummaryCards();
+    renderVersions();
+    initCompareSelectors();
+}
+
+function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function inferType(dp) {
+    if (dp.type) return dp.type;
+    const id = String(dp.id || '');
+    const t = String(dp.title || '');
+    if (id.includes('lego') || t.includes('기본 상세페이지')) return 'standard';
+    if (t.includes('Legacy') || dp.content || dp.is_external_link) return 'legacy';
+    if (id.startsWith('v1_')) return 'event';
+    return 'standard';
+}
+
+function inferStatus(dp) {
+    return dp.admin_status || 'active';
+}
+
+function extractThumbUrl(prod) {
+    if (prod.image_url) return prod.image_url;
+    const dps = prod.detail_pages || [];
+    for (const dp of dps) {
+        const html = dp.html || '';
+        const m = html.match(/<img[^>]+src=["']([^"']+)["']/i);
+        if (m && m[1]) return m[1];
+    }
+    const urls = prod.detail_urls || [];
+    for (const u of urls) {
+        if (u && /\.(png|jpe?g|webp|gif)(\?.*)?$/i.test(u)) return u;
+    }
+    return '';
+}
+
+function typeBadge(t) {
+    if (t === 'standard') return '<span class="badge b-std">① 순수 표준형</span>';
+    if (t === 'base_price') return '<span class="badge b-base">② 상시 기본가격형</span>';
+    if (t === 'event') return '<span class="badge b-ev">③ 이벤트 변형</span>';
+    return '<span class="badge b-leg">④ 구형/보관</span>';
+}
+
+function getOptionHintText(prod, dp) {
+    const pol = (pricingPolicies.byProduct || {})[prod.id];
+    if (pol && pol.option_summary) return pol.option_summary;
+    if (dp && dp.option_note) return dp.option_note;
+    const n = String(prod.name || '');
+    if (/후드|허리케인|테라/i.test(n)) {
+        return '소화기 이설(+20,000원 / 미설치 0원) · 전동댐퍼(동시 +5만원대 / 단독 88,000원)';
+    }
+    if (/씽크볼|싱크볼/i.test(n)) {
+        return '기본설치·수전·배수구 포함 / 특수타공·식세기분기 별도';
+    }
+    if (/티오람|제로크|환풍기/i.test(n)) {
+        return '전동댐퍼 포함 / 아크릴마감판·배선증설 현장별 옵션';
+    }
+    return '기본 설치비 기준 (현장 특수 조건 별도)';
+}
+
+function auditProduct(prod) {
+    const issues = [];
+    const dps = prod.detail_pages || [];
+    const activeDps = dps.filter(dp => inferStatus(dp) !== 'paused' && inferType(dp) !== 'legacy');
+    if (prod.is_active && dps.length > 0 && activeDps.length === 0) {
+        issues.push('사용 중/승인 중 상세페이지가 없음');
+    }
+    const sell = (prod.prices && prod.prices.sell_total) ? Number(prod.prices.sell_total) : 0;
+    activeDps.forEach(dp => {
+        if ((dp.type === 'base_price' || dp.type === 'event') && dp.base_version_id && !dp.is_independent) {
+            const base = dps.find(x => x.id === dp.base_version_id);
+            if (!base || inferStatus(base) === 'paused') {
+                issues.push(`[제작] "${dp.title || dp.id}"의 원본 본체가 없거나 중단됨`);
+            }
+        }
+        const html = dp.html || '';
+        if (sell > 0 && html && inferType(dp) === 'standard') {
+            const priceHits = html.match(/[1-9][0-9]{1,2},000원/g) || [];
+            const diff = priceHits.filter(txt => {
+                const n = Number(txt.replace(/[^0-9]/g, ''));
+                return n >= 100000 && n !== sell;
+            });
+            if (diff.length > 0) {
+                issues.push(`[홍보 모순] 표준형 본문에 DB가격(${sell.toLocaleString()}원)과 다른 금액(${diff[0]}) 표기`);
+            }
+        }
+    });
+    const thumb = extractThumbUrl(prod);
+    if (dps.length > 0 && !thumb) issues.push('[제작] 대표 이미지 없음');
+    const hasVideo = dps.some(dp => dp.video && dp.video.url && dp.video.mode !== 'hidden');
+    return { issues, hasVideo, thumb };
+}
+
+function renderStatusButtons(prodId, dp) {
+    const st = inferStatus(dp);
+    const comment = (dp.admin_comment || '').trim();
+    const tipText = comment ? `💬 코멘트: ${comment}` : '등록된 코멘트 없음 (⚙️ 설정에서 입력 가능)';
+    const mkBtn = (code, label, cls) => `
+        <div class="st-wrap">
+            <button type="button" class="st-btn ${st === code ? cls : ''}" onclick="quickSetStatus('${prodId}', '${dp.id}', '${code}')">${label}</button>
+            <div class="st-tooltip">${escapeHtml(tipText)}</div>
+        </div>`;
+    return `<div class="status-grp">
+        ${mkBtn('active', '🟢 사용 중', 'on-active')}
+        ${mkBtn('pending_approval', '🟡 사용 승인 중', 'on-pending')}
+        ${mkBtn('paused', '⛔ 사용 중단', 'on-paused')}
+    </div>`;
+}
+
+async function initHub() {
+    document.getElementById('header-mount').innerHTML = renderUnifiedHeader('detail_hub', '🎨 상세페이지 통합 스튜디오');
+    document.querySelectorAll('.hub-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.hub-tab').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+        });
+    });
+    await loadAllData();
+}
+
+async function loadAllData() {
+    const [pRes, eRes, polRes] = await Promise.all([
+        sb.from('products').select('id,name,model,is_active,is_set,prices,detail_pages,detail_urls').order('name'),
+        fetch(`${FIREBASE_BASE}/events.json`).then(r => r.json()).catch(() => ({})),
+        fetch(`${FIREBASE_BASE}/pricingPolicies.json`).then(r => r.json()).catch(() => ({}))
+    ]);
+    if (pRes.error) {
+        console.error('Supabase products load error:', pRes.error);
+        alert('상품 DB 로드 오류: ' + pRes.error.message);
+    }
+    allProducts = pRes.data || [];
+    const evObj = eRes || {};
+    allEvents = Array.isArray(evObj) ? evObj.filter(Boolean) : Object.values(evObj).filter(Boolean);
+    pricingPolicies = (polRes && typeof polRes === 'object') ? polRes : { common: {}, byProduct: {}, byEvent: {} };
+    if (!pricingPolicies.common) pricingPolicies.common = {};
+    if (!pricingPolicies.byProduct) pricingPolicies.byProduct = {};
+    if (!pricingPolicies.byEvent) pricingPolicies.byEvent = {};
+
+    const c = pricingPolicies.common;
+    if (c.bundleDiscount !== undefined) document.getElementById('cp-bundle').value = c.bundleDiscount;
+    if (c.vatRule) document.getElementById('cp-vat').value = c.vatRule;
+    if (c.visitRule) document.getElementById('cp-visit').value = c.visitRule;
+    if (c.marketMemo) document.getElementById('cp-memo').value = c.marketMemo;
+    document.getElementById('cp-updated').textContent = c.updatedAt ? `(최근 저장: ${c.updatedAt.slice(0,16).replace('T',' ')})` : '';
+
+    liveUsageMap = {};
+    allEvents.forEach(ev => {
+        if (ev.status === 'ended') return;
+        const items = [...(ev.mainProducts || []), ...(ev.addonProducts || [])];
+        items.forEach(it => {
+            const link = String(it.customLink || it.detailLink || '');
+            const m = link.match(/version=([^&]+)/);
+            const verId = m ? m[1] : '';
+            if (it.id && verId) {
+                const key = `${it.id}__${verId}`;
+                if (!liveUsageMap[key]) liveUsageMap[key] = [];
+                liveUsageMap[key].push(ev.title || ev.id);
+            }
+        });
+    });
+
+    renderKpiAndAudit();
+    renderSummaryCards();
+    initTriplePolicySelectors();
+    renderTriplePolicy();
+    renderEventPolicies();
+    renderPricingTables();
+    renderVersions();
+    initCompareSelectors();
+}
+
+function renderSummaryCards() {
+    const c = pricingPolicies.common || {};
+    const commonMount = document.getElementById('common-cards-mount');
+    if (commonMount) {
+        const cards = [
+            { icon: '🎁', title: '동시신청 추가 할인', val: `${Number(c.bundleDiscount || 20000).toLocaleString()}원 / 품목`, desc: '메인 외 추가 품목 동시 신청 시 즉시 할인' },
+            { icon: '🧾', title: '부가세(VAT) 기준', val: c.vatRule || 'VAT 포함 (공통 1곳 표기)', desc: '페이지 단순화를 위해 공통 결제 안내에 일원화' },
+            { icon: '🏷️', title: '기본가 산정 원칙', val: '순수 기본가 + 투명 옵션', desc: c.visitRule || '가장 가벼운 순수 시공가 + 현장 조건별 옵션 분리' },
+            { icon: '📊', title: '경쟁사·원가 메모', val: '수시 업데이트 기준', desc: c.marketMemo || '쿠팡/타업체 대비 정품+책임시공 실속 유지' }
+        ];
+        commonMount.innerHTML = cards.map(x => `<div class="cp-item">
+            <div style="font-size:12px; color:var(--muted); font-weight:700;">${x.icon} ${escapeHtml(x.title)}</div>
+            <div style="font-size:15px; font-weight:800; color:var(--lime); margin:4px 0;">${escapeHtml(x.val)}</div>
+            <div style="font-size:11.5px; color:#cbd5e1;">${escapeHtml(x.desc)}</div>
+        </div>`).join('');
+    }
+
+    const prodMount = document.getElementById('product-cards-mount');
+    if (!prodMount) return;
+    const dpProds = allProducts.filter(p => p.detail_pages && p.detail_pages.length > 0);
+    const groups = [
+        { title: '🍳 주방후드', match: p => /후드|허리케인|테라|아일랜드/i.test(p.name || '') },
+        { title: '🚰 씽크볼 · 수전', match: p => /씽크볼|싱크볼|수전/i.test(p.name || '') },
+        { title: '🌀 욕실환풍기 · 복합환풍기', match: p => /제로크|환풍기|티오람/i.test(p.name || '') },
+        { title: '👕 전동빨래건조대 · 기타', match: p => true }
+    ];
+    const usedIds = new Set();
+    let html = '';
+    groups.forEach(g => {
+        const items = dpProds.filter(p => !usedIds.has(p.id) && g.match(p));
+        items.forEach(p => usedIds.add(p.id));
+        const visibleItems = items.filter(p => {
+            if (showPaused) return true;
+            const dps = p.detail_pages || [];
+            return dps.some(dp => inferStatus(dp) !== 'paused' && inferType(dp) !== 'legacy');
+        });
+        if (!visibleItems.length) return;
+        html += `<div class="summary-cat-title">${g.title} <span class="badge b-leg">${visibleItems.length}종</span></div><div class="policy-card-grid">`;
+        visibleItems.forEach(p => {
+            const dps = p.detail_pages || [];
+            const primary = dps.find(dp => inferStatus(dp) === 'active' && inferType(dp) !== 'legacy')
+                || dps.find(dp => inferStatus(dp) === 'pending_approval')
+                || dps[0];
+            const st = primary ? inferStatus(primary) : 'paused';
+            const stBadge = st === 'active' ? '<span class="badge b-live">🟢 사용 중</span>'
+                : (st === 'pending_approval' ? '<span class="badge b-ev">🟡 승인 대기</span>' : '<span class="badge b-leg">⛔ 중단/구형</span>');
+            const sell = (p.prices && p.prices.sell_total) ? `${Number(p.prices.sell_total).toLocaleString()}원` : '가격미정';
+            const au = auditProduct(p);
+            const thumb = au.thumb
+                ? `<img class="prod-thumb" src="${escapeHtml(au.thumb)}" alt="">`
+                : `<div class="prod-thumb" style="display:flex;align-items:center;justify-content:center;font-size:18px;">📦</div>`;
+            const pol = (pricingPolicies.byProduct || {})[p.id] || {};
+            const optText = getOptionHintText(p, primary);
+            const liveUrl = primary ? `./product.html?id=${p.id}&version=${primary.id}${inferType(primary) === 'base_price' ? '' : '&mode=base'}` : '#';
+            const histCnt = (primary && Array.isArray(primary.history)) ? primary.history.length : 0;
+            html += `<div class="p-sum-card ${st === 'paused' ? 'is-paused' : ''}">
+                <div class="p-sum-top">
+                    ${thumb}
+                    <div style="flex:1; min-width:0;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                            <b style="font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(p.name)}</b>
+                            ${stBadge}
+                        </div>
+                        <div style="font-size:11.5px; color:var(--muted);">${escapeHtml(p.model || '')} · 보유 ${dps.length}버전</div>
+                        <div style="font-size:16px; font-weight:800; color:var(--lime); margin-top:2px;">${sell} <small style="font-size:11px; color:var(--muted); font-weight:600;">(DB 기본가)</small></div>
+                    </div>
+                </div>
+                <div class="p-sum-opt"><b>↳ 현장 옵션:</b> ${escapeHtml(optText)}</div>
+                ${pol.reason_note ? `<div style="font-size:11.5px; color:#93c5fd;">📝 ${escapeHtml(pol.reason_note)}</div>` : ''}
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:auto; padding-top:4px;">
+                    <span>${au.issues.length ? `<span class="badge b-warn">⚠️ 모순 ${au.issues.length}</span>` : '<span class="badge b-live">✅ 정상</span>'}</span>
+                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                        ${primary ? `<button class="act-btn" onclick="openHistModal('${p.id}', '${primary.id}')">📜 이력${histCnt ? `(${histCnt})` : ''}</button>` : ''}
+                        <a class="act-btn" href="${liveUrl}" target="_blank">👁️ 보기</a>
+                        <button class="act-btn primary" onclick="openPolModal('${p.id}')">✏️ 정책</button>
+                    </div>
+                </div>
+            </div>`;
+        });
+        html += '</div>';
+    });
+    prodMount.innerHTML = html;
+}
+
+function renderKpiAndAudit() {
+    const dpProds = allProducts.filter(p => p.detail_pages && p.detail_pages.length > 0);
+    let usingCnt = 0;
+    let pendingCnt = 0;
+    let pausedCnt = 0;
+    let videoCnt = 0;
+    const allIssues = [];
+
+    dpProds.forEach(p => {
+        const dps = p.detail_pages || [];
+        const hasActive = dps.some(dp => inferStatus(dp) === 'active' && inferType(dp) !== 'legacy');
+        const hasPending = dps.some(dp => inferStatus(dp) === 'pending_approval');
+        if (hasActive) usingCnt++;
+        else if (hasPending) pendingCnt++;
+        else pausedCnt++;
+        if (hasPending) { /* count pending versions across products too */ }
+        const au = auditProduct(p);
+        if (au.hasVideo) videoCnt++;
+        au.issues.forEach(msg => allIssues.push({ name: p.name, msg }));
+    });
+
+    document.getElementById('kpi-using').textContent = `${dpProds.length}개 품목`;
+    const subEl = document.getElementById('kpi-using-sub');
+    if (subEl) subEl.textContent = `🟢 사용중 ${usingCnt} · 🟡 승인대기 ${pendingCnt} · ⛔ 구형/정비 ${pausedCnt}`;
+    document.getElementById('kpi-pending').textContent = `${pendingCnt}개 품목`;
+    document.getElementById('kpi-audit').textContent = allIssues.length ? `${allIssues.length}건 확인 필요` : '0건 (정상)';
+    document.getElementById('kpi-audit').style.color = allIssues.length ? 'var(--red)' : 'var(--green)';
+    document.getElementById('kpi-video').textContent = `${videoCnt}개 품목`;
+
+    const auditMount = document.getElementById('audit-mount');
+    if (allIssues.length === 0) {
+        auditMount.innerHTML = `<div class="audit-box clean"><b>✅ 홍보부장 · 제작부장 합동 점검 통과:</b> 사용 중인 상세페이지와 DB 기본가격 간 모순이나 본체 누락이 발견되지 않았습니다.</div>`;
+    } else {
+        auditMount.innerHTML = `<div class="audit-box">
+            <div style="font-weight:800; font-size:13.5px; color:#fca5a5; margin-bottom:6px;">⚠️ 홍보·제작 모순 점검 알림 (${allIssues.length}건)</div>
+            ${allIssues.map(it => `<div class="audit-item"><b>[${escapeHtml(it.name)}]</b> ${escapeHtml(it.msg)}</div>`).join('')}
+        </div>`;
+    }
+}
+
+async function saveCommonPolicy() {
+    const common = {
+        bundleDiscount: Number(document.getElementById('cp-bundle').value || 20000),
+        vatRule: document.getElementById('cp-vat').value.trim(),
+        visitRule: document.getElementById('cp-visit').value.trim(),
+        marketMemo: document.getElementById('cp-memo').value.trim(),
+        updatedAt: new Date().toISOString()
+    };
+    const res = await fetch(`${FIREBASE_BASE}/pricingPolicies/common.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(common)
+    });
+    if (!res.ok) { alert('공통 정책 저장 실패'); return; }
+    pricingPolicies.common = common;
+    document.getElementById('cp-updated').textContent = `(저장됨: ${common.updatedAt.slice(0,16).replace('T',' ')})`;
+    renderSummaryCards();
+    alert('공통 가격 정책이 저장되었습니다.');
+}
+
+function setPriceFilter(f, btn) {
+    priceFilter = f;
+    btn.parentElement.querySelectorAll('.f-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderPricingTables();
+}
+
+function setEvFilter(f, btn) {
+    evFilter = f;
+    btn.parentElement.querySelectorAll('.f-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderPricingTables();
+}
+
+function setVerFilter(f, btn) {
+    verFilter = f;
+    btn.parentElement.querySelectorAll('.f-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderVersions();
+}
+
+function renderPricingTables() {
+    const tbody = document.querySelector('#tbl-prod-pricing tbody');
+    let list = allProducts;
+    if (priceFilter === 'active_dp') {
+        list = allProducts.filter(p => p.detail_pages && p.detail_pages.length > 0);
+    } else if (priceFilter === 'using_only') {
+        list = allProducts.filter(p => (p.detail_pages || []).some(dp => inferStatus(dp) === 'active' && inferType(dp) !== 'legacy'));
+    } else if (priceFilter === 'all_active') {
+        list = allProducts.filter(p => p.is_active);
+    }
+
+    tbody.innerHTML = list.map(p => {
+        const dps = p.detail_pages || [];
+        const primary = dps.find(dp => inferStatus(dp) === 'active' && inferType(dp) !== 'legacy') || dps[0];
+        const sell = (p.prices && p.prices.sell_total) ? `${Number(p.prices.sell_total).toLocaleString()}원` : '-';
+        const au = auditProduct(p);
+        const pol = (pricingPolicies.byProduct || {})[p.id] || {};
+        const thumbHtml = au.thumb
+            ? `<img class="prod-thumb" src="${escapeHtml(au.thumb)}" alt="">`
+            : `<div class="prod-thumb" style="display:flex;align-items:center;justify-content:center;font-size:18px;">📦</div>`;
+        const compMemo = pol.competitor_note ? `<div style="font-size:11px; color:#93c5fd; margin-top:2px;">🏷️ ${escapeHtml(pol.competitor_note)}</div>` : '';
+        const auditBadge = au.issues.length
+            ? `<span class="badge b-warn" title="${escapeHtml(au.issues.join('\n'))}">⚠️ 모순 ${au.issues.length}</span>`
+            : `<span class="badge b-live">✅ 정책·형식 일치</span>`;
+        const vidBadge = au.hasVideo ? '<span class="badge b-std">🎬 영상</span>' : '<span class="badge b-leg">영상미등록</span>';
+
+        if (!primary) {
+            return `<tr>
+                <td><div class="prod-cell">${thumbHtml}<div><b>${escapeHtml(p.name)}</b><br><small style="color:var(--muted)">${escapeHtml(p.model || '')}</small></div></div></td>
+                <td><b>${sell}</b>${compMemo}</td>
+                <td style="font-size:12px; color:var(--muted);">${escapeHtml(getOptionHintText(p, null))}</td>
+                <td><span class="badge b-leg">상세 미등록</span></td>
+                <td>-</td>
+                <td><button class="act-btn" onclick="openPolModal('${p.id}')">✏️ 정책</button></td>
+            </tr>`;
+        }
+        const t = inferType(primary);
+        const liveUrl = `./product.html?id=${p.id}&version=${primary.id}${t === 'base_price' ? '' : '&mode=base'}`;
+        return `<tr>
+            <td><div class="prod-cell">${thumbHtml}<div><b>${escapeHtml(p.name)}</b><br><small style="color:var(--muted)">${escapeHtml(p.model || '')}</small><div style="margin-top:3px;">${typeBadge(t)}</div></div></div></td>
+            <td><b style="color:var(--lime); font-size:14px;">${sell}</b>${compMemo}</td>
+            <td style="font-size:12px; color:#cbd5e1; max-width:260px;">${escapeHtml(getOptionHintText(p, primary))}</td>
+            <td><div style="display:flex; gap:4px; flex-wrap:wrap;">${auditBadge} ${vidBadge}</div></td>
+            <td>${renderStatusButtons(p.id, primary)}</td>
+            <td>
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <a class="act-btn" href="${liveUrl}" target="_blank">🔗 기본가뷰</a>
+                    <button class="act-btn" onclick="openPolModal('${p.id}')">✏️ 정책</button>
+                </div>
+            </td>
+        </tr>`;
+    }).join('') || '<tr><td colspan="6" style="text-align:center; color:var(--muted);">표시할 상품이 없습니다.</td></tr>';
+
+    const evBody = document.querySelector('#tbl-ev-pricing tbody');
+    const evList = allEvents.filter(ev => evFilter === 'all' || ev.status !== 'ended');
+    const rows = [];
+    evList.forEach(ev => {
+        const items = [
+            ...(ev.mainProducts || []).map(x => ({ ...x, _grp: '메인' })),
+            ...(ev.addonProducts || []).map(x => ({ ...x, _grp: '추가' }))
+        ];
+        items.forEach(it => {
+            const prod = allProducts.find(p => String(p.id) === String(it.id));
+            const pName = (prod && prod.name) || it.name || it.id;
+            const baseP = prod && prod.prices && prod.prices.sell_total ? `${Number(prod.prices.sell_total).toLocaleString()}원` : '-';
+            const evP = (it.customPrice || it.price) ? `${Number(it.customPrice || it.price).toLocaleString()}원` : `기본가 (${baseP})`;
+            const link = it.customLink || it.detailLink || '-';
+            const statusBadge = ev.status === 'active'
+                ? '<span class="badge b-live">진행중</span>'
+                : '<span class="badge b-leg">종료</span>';
+            rows.push(`<tr>
+                <td>${statusBadge} <b>${escapeHtml(ev.title || ev.id)}</b></td>
+                <td><span class="badge b-ev">${it._grp}</span> ${escapeHtml(pName)}</td>
+                <td><b>${evP}</b></td>
+                <td style="font-size:12px; color:var(--muted);">동시할인: ${ev.bundleDiscount ? Number(ev.bundleDiscount).toLocaleString() + '원' : '-'} ${ev.gift ? ' / 사은품: ' + escapeHtml(ev.gift) : ''}</td>
+                <td style="font-size:11.5px;">${link !== '-' ? `<a class="act-btn" href="${escapeHtml(link)}" target="_blank">🔗 열기</a>` : '-'}</td>
+            </tr>`);
+        });
+    });
+    evBody.innerHTML = rows.join('') || '<tr><td colspan="5" style="text-align:center; color:var(--muted);">이벤트 데이터가 없습니다.</td></tr>';
+}
+
+function renderVersions() {
+    const q = (document.getElementById('ver-search').value || '').trim().toLowerCase();
+    const mount = document.getElementById('versions-mount');
+    let list = allProducts.filter(p => {
+        if (verFilter === 'has_dp') return p.detail_pages && p.detail_pages.length > 0;
+        return p.is_active;
+    });
+    if (q) {
+        list = list.filter(p =>
+            (p.name || '').toLowerCase().includes(q) ||
+            (p.model || '').toLowerCase().includes(q) ||
+            (p.detail_pages || []).some(dp => (dp.title || '').toLowerCase().includes(q))
+        );
+    }
+
+    mount.innerHTML = list.map(p => {
+        const dpsAll = p.detail_pages || [];
+        const dps = showPaused ? dpsAll : dpsAll.filter(dp => inferStatus(dp) !== 'paused' && inferType(dp) !== 'legacy');
+        if (!showPaused && verFilter === 'has_dp' && dps.length === 0) return '';
+        const sell = (p.prices && p.prices.sell_total) ? `${Number(p.prices.sell_total).toLocaleString()}원` : '가격미정';
+        const rowsHtml = dps.map(dp => {
+            const t = inferType(dp);
+            const liveEvs = liveUsageMap[`${p.id}__${dp.id}`] || [];
+            const liveBadge = liveEvs.length ? `<span class="badge b-live" title="${escapeHtml(liveEvs.join(', '))}">🟢 이벤트 사용중 (${liveEvs.length})</span>` : '';
+            const vidIcon = (dp.video && dp.video.url && dp.video.mode !== 'hidden') ? `<span class="badge b-std">🎬 영상(${dp.video.mode || 'accordion'})</span>` : '';
+            const inheritBadge = dp.base_version_id ? `<span class="badge b-leg">↳ 원본연동</span>` : '';
+            const safeTitle = escapeHtml(dp.title || dp.id);
+            const histCnt = Array.isArray(dp.history) ? dp.history.length : 0;
+            const mkTypeBtn = (code, label) => `<button type="button" class="st-btn ${t === code ? 'on-active' : ''}" style="padding:3px 6px; font-size:11px;" onclick="quickSetType('${p.id}', '${dp.id}', '${code}')">${label}</button>`;
+            return `<div class="ver-row">
+                <div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:5px;">
+                        ${typeBadge(t)} ${liveBadge} ${vidIcon} ${inheritBadge}
+                    </div>
+                    <div style="display:flex; gap:5px; align-items:center; margin-bottom:4px;">
+                        <input type="text" class="ctrl-in" id="ver-title-${p.id}-${dp.id}" value="${safeTitle}" style="flex:1; padding:5px 8px; font-size:12.5px; font-weight:700;">
+                        <button type="button" class="act-btn" style="padding:5px 8px; font-size:11.5px;" onclick="quickRename('${p.id}', '${dp.id}')">이름저장</button>
+                    </div>
+                    <div style="display:flex; gap:4px; flex-wrap:wrap; align-items:center;">
+                        <span style="font-size:11px; color:var(--muted);">유형전환:</span>
+                        ${mkTypeBtn('standard', '① 표준')}
+                        ${mkTypeBtn('base_price', '② 기본가')}
+                        ${mkTypeBtn('event', '③ 이벤트')}
+                        ${mkTypeBtn('legacy', '④ 구형')}
+                    </div>
+                </div>
+                <div>${renderStatusButtons(p.id, dp)}</div>
+                <div style="font-size:12px; color:#cbd5e1;">${dp.admin_comment ? '💬 ' + escapeHtml(dp.admin_comment) : '<span style="color:var(--muted);">코멘트 없음</span>'}</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end;">
+                    <button class="act-btn" onclick="openHistModal('${p.id}', '${dp.id}')">📜 이력${histCnt ? `(${histCnt})` : ''}</button>
+                    <a class="act-btn" href="./product.html?id=${p.id}&version=${dp.id}" target="_blank">👁️ 보기</a>
+                    <button class="act-btn" onclick="openVerModal('${p.id}', '${dp.id}', 'edit')">⚙️ 설정</button>
+                    <button class="act-btn primary" onclick="openVerModal('${p.id}', '${dp.id}', 'clone')">📋 복제/파생</button>
+                </div>
+            </div>`;
+        }).join('') || '<div style="font-size:12.5px; color:var(--muted);">표시할 상세페이지가 없습니다.</div>';
+
+        return `<div class="prod-card">
+            <div class="prod-head">
+                <div>
+                    <span style="font-size:16px; font-weight:800;">${escapeHtml(p.name)}</span>
+                    <span style="font-size:12px; color:var(--muted); margin-left:8px;">${escapeHtml(p.model || '')} · 기본가 <b style="color:var(--lime);">${sell}</b></span>
+                </div>
+                <div style="font-size:12px; color:var(--muted);">표시 버전 ${dps.length} / 전체 ${dpsAll.length}개</div>
+            </div>
+            ${rowsHtml}
+        </div>`;
+    }).join('');
+}
+
+async function quickSetStatus(prodId, verId, newStatus) {
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    if (!prod || !Array.isArray(prod.detail_pages)) return;
+    const nextPages = prod.detail_pages.map(dp => {
+        if (String(dp.id) === String(verId)) {
+            return { ...dp, admin_status: newStatus, type: inferType(dp) };
+        }
+        return dp;
+    });
+    const { error } = await sb.from('products').update({ detail_pages: nextPages }).eq('id', prodId);
+    if (error) {
+        alert('상태 저장 오류: ' + error.message);
+        return;
+    }
+    prod.detail_pages = nextPages;
+    renderKpiAndAudit();
+    renderSummaryCards();
+    renderPricingTables();
+    renderVersions();
+}
+
+function openVerModal(prodId, verId, mode) {
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    if (!prod) return;
+    const dp = (prod.detail_pages || []).find(d => String(d.id) === String(verId));
+    if (!dp) return;
+
+    document.getElementById('vm-prod-id').value = prodId;
+    document.getElementById('vm-ver-id').value = verId;
+    document.getElementById('vm-mode').value = mode;
+    document.getElementById('vm-title').textContent = mode === 'clone' ? `📋 복제/파생 생성 (${prod.name})` : `⚙️ 버전 설정 (${prod.name})`;
+    document.getElementById('vm-label').value = mode === 'clone' ? `${dp.title || dp.id} (파생본)` : (dp.title || '');
+    document.getElementById('vm-type').value = mode === 'clone' ? 'base_price' : inferType(dp);
+    document.getElementById('vm-status').value = mode === 'clone' ? 'pending_approval' : inferStatus(dp);
+    document.getElementById('vm-comment').value = dp.admin_comment || '';
+    document.getElementById('vm-opt-note').value = dp.option_note || '';
+    document.getElementById('vm-indep').value = dp.is_independent ? 'true' : 'false';
+
+    const baseSel = document.getElementById('vm-base-id');
+    baseSel.innerHTML = '<option value="">선택 안 함 (자체 HTML 사용)</option>' +
+        (prod.detail_pages || []).map(x => `<option value="${escapeHtml(x.id)}">${escapeHtml(x.title || x.id)}</option>`).join('');
+    baseSel.value = mode === 'clone' ? dp.id : (dp.base_version_id || '');
+
+    const vid = dp.video || {};
+    document.getElementById('vm-video-url').value = vid.url || '';
+    document.getElementById('vm-video-mode').value = vid.mode || 'accordion';
+    document.getElementById('vm-video-title').value = vid.title || '🎬 제품·시공 영상 보기';
+
+    document.getElementById('ver-modal').classList.add('open');
+}
+
+function closeVerModal() { document.getElementById('ver-modal').classList.remove('open'); }
+
+async function saveVerModal() {
+    const prodId = document.getElementById('vm-prod-id').value;
+    const verId = document.getElementById('vm-ver-id').value;
+    const mode = document.getElementById('vm-mode').value;
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    if (!prod) return;
+
+    const patch = {
+        title: document.getElementById('vm-label').value.trim() || '상세페이지',
+        type: document.getElementById('vm-type').value,
+        admin_status: document.getElementById('vm-status').value,
+        admin_comment: document.getElementById('vm-comment').value.trim(),
+        option_note: document.getElementById('vm-opt-note').value.trim(),
+        base_version_id: document.getElementById('vm-base-id').value,
+        is_independent: document.getElementById('vm-indep').value === 'true',
+        video: {
+            url: document.getElementById('vm-video-url').value.trim(),
+            mode: document.getElementById('vm-video-mode').value,
+            title: document.getElementById('vm-video-title').value.trim() || '🎬 제품·시공 영상 보기'
+        }
+    };
+
+    let nextPages = [...(prod.detail_pages || [])];
+    if (mode === 'clone') {
+        const src = nextPages.find(d => String(d.id) === String(verId)) || {};
+        const newId = `v_${patch.type}_${Date.now().toString().slice(-6)}`;
+        nextPages.push({
+            ...src,
+            ...patch,
+            id: newId,
+            html: patch.is_independent ? (src.html || '') : '',
+            createdAt: new Date().toISOString()
+        });
+    } else {
+        nextPages = nextPages.map(d => String(d.id) === String(verId) ? { ...d, ...patch } : d);
+    }
+
+    const { error } = await sb.from('products').update({ detail_pages: nextPages }).eq('id', prodId);
+    if (error) { alert('저장 오류: ' + error.message); return; }
+    prod.detail_pages = nextPages;
+    closeVerModal();
+    renderKpiAndAudit();
+    renderSummaryCards();
+    initTriplePolicySelectors();
+    renderTriplePolicy();
+    renderEventPolicies();
+    renderPricingTables();
+    renderVersions();
+    initCompareSelectors();
+}
+
+function applyPrefixToTitle(title, newType) {
+    const map = { standard: '[표준]', base_price: '[기본가]', event: '[이벤트]', legacy: '[구형/중단]' };
+    const clean = String(title || '').replace(/^\[(표준|기본가|이벤트|구형\/중단|구형)\]\s*/, '').trim();
+    return `${map[newType] || '[표준]'} ${clean}`;
+}
+
+async function quickSetType(prodId, verId, newType) {
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    if (!prod || !Array.isArray(prod.detail_pages)) return;
+    const nextPages = prod.detail_pages.map(dp => {
+        if (String(dp.id) === String(verId)) {
+            return { ...dp, type: newType, title: applyPrefixToTitle(dp.title || dp.id, newType) };
+        }
+        return dp;
+    });
+    const { error } = await sb.from('products').update({ detail_pages: nextPages }).eq('id', prodId);
+    if (error) { alert('유형 변경 오류: ' + error.message); return; }
+    prod.detail_pages = nextPages;
+    renderKpiAndAudit();
+    renderSummaryCards();
+    initTriplePolicySelectors();
+    renderTriplePolicy();
+    renderEventPolicies();
+    renderPricingTables();
+    renderVersions();
+    initCompareSelectors();
+}
+
+async function quickRename(prodId, verId) {
+    const inp = document.getElementById(`ver-title-${prodId}-${verId}`);
+    if (!inp) return;
+    const newTitle = inp.value.trim();
+    if (!newTitle) return;
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    if (!prod || !Array.isArray(prod.detail_pages)) return;
+    const nextPages = prod.detail_pages.map(dp => String(dp.id) === String(verId) ? { ...dp, title: newTitle } : dp);
+    const { error } = await sb.from('products').update({ detail_pages: nextPages }).eq('id', prodId);
+    if (error) { alert('이름 저장 오류: ' + error.message); return; }
+    prod.detail_pages = nextPages;
+    renderPricingTables();
+    renderVersions();
+    initCompareSelectors();
+}
+
+function openHistModal(prodId, verId) {
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    const dp = prod && (prod.detail_pages || []).find(d => String(d.id) === String(verId));
+    if (!dp) return;
+    document.getElementById('hm-prod-id').value = prodId;
+    document.getElementById('hm-ver-id').value = verId;
+    document.getElementById('hm-title').textContent = `📜 업그레이드 히스토리 — ${prod.name}`;
+    document.getElementById('hm-new-summary').value = '';
+    const hist = Array.isArray(dp.history) ? dp.history : [];
+    const listEl = document.getElementById('hm-list');
+    if (!hist.length) {
+        listEl.innerHTML = '<div style="font-size:12.5px; color:var(--muted); padding:8px 0;">아직 기록된 업그레이드 히스토리가 없습니다.</div>';
+    } else {
+        listEl.innerHTML = hist.map(h => `<div style="background:var(--card-2); border:1px solid var(--border); border-radius:8px; padding:9px 11px; margin-bottom:8px;">
+            <div style="font-size:11px; color:var(--lime); font-weight:700; margin-bottom:3px;">📅 ${escapeHtml(h.date || '')}</div>
+            <div style="font-size:12.5px; color:#e2e8f0; line-height:1.5;">${escapeHtml(h.summary || '')}</div>
+        </div>`).join('');
+    }
+    document.getElementById('hist-modal').classList.add('open');
+}
+
+function closeHistModal() { document.getElementById('hist-modal').classList.remove('open'); }
+
+async function addHistEntry() {
+    const prodId = document.getElementById('hm-prod-id').value;
+    const verId = document.getElementById('hm-ver-id').value;
+    const summary = document.getElementById('hm-new-summary').value.trim();
+    if (!summary) { alert('히스토리 요약 내용을 입력해 주세요.'); return; }
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    if (!prod || !Array.isArray(prod.detail_pages)) return;
+    const today = new Date().toISOString().slice(0, 10);
+    const nextPages = prod.detail_pages.map(dp => {
+        if (String(dp.id) === String(verId)) {
+            const prev = Array.isArray(dp.history) ? dp.history : [];
+            return { ...dp, history: [{ date: today, summary }, ...prev] };
+        }
+        return dp;
+    });
+    const { error } = await sb.from('products').update({ detail_pages: nextPages }).eq('id', prodId);
+    if (error) { alert('히스토리 저장 오류: ' + error.message); return; }
+    prod.detail_pages = nextPages;
+    openHistModal(prodId, verId);
+    renderSummaryCards();
+    renderVersions();
+}
+
+const PROVEN_PRODUCT_IDS = [
+    '3b2b8c08-8991-8123-9599-f2b8e6ee4b71', // 테라
+    '3b7b8c08-8991-81d4-9788-fc8014b4b82e', // 허리케인
+    '3b7b8c08-8991-8139-8f1f-c70092ac231b', // 허리케인 스노우
+    '3b7b8c08-8991-812a-b2c9-cb8e3a56d33c', // 허리케인 도어
+    '3b2b8c08-8991-81dd-99f7-f4046d96de2a', // 사각씽크볼 8502/8503 세트
+    '3b2b8c08-8991-81d8-8edc-faf02acddde4', // 티오람 미니
+    '5979816f-c7df-41fc-ab78-50bab6fa2b60', // 티오람G (G600)
+    'a4655410-1015-4b74-9c29-42272c4151c5', // 힘펠 중형 플렉스 댐퍼
+    '6dcd84ca-9d35-4e25-840d-96d82ee80371', // 힘펠 대형 제로크 MD-N
+    '3b7b8c08-8991-81f7-9bb0-cdd01c764f16'  // 전동식 빨래 건조대-하츠
+];
+
+function inferProdCat(p) {
+    const nm = (p && p.name) || '';
+    if (/후드|허리케인|테라|아일랜드/i.test(nm)) return '후드';
+    if (/씽크볼|싱크볼|수전/i.test(nm)) return '씽크볼';
+    if (/제로크|환풍기|티오람|플렉스/i.test(nm)) return '환풍기';
+    if (/건조대/i.test(nm)) return '건조대';
+    return '기타';
+}
+
+function getFilteredProductsForPolicy(cat) {
+    if (cat === 'proven') {
+        const list = allProducts.filter(p => PROVEN_PRODUCT_IDS.includes(String(p.id)));
+        return list.length ? list : allProducts.filter(p => p.detail_pages && p.detail_pages.length > 0);
+    }
+    if (cat === 'all') return allProducts.filter(p => (p.detail_pages && p.detail_pages.length > 0) || p.is_active);
+    return allProducts.filter(p => inferProdCat(p) === cat && (PROVEN_PRODUCT_IDS.includes(String(p.id)) || p.is_active));
+}
+
+function renderPolicyHistoryHtml(hist) {
+    const arr = Array.isArray(hist) ? hist : [];
+    if (!arr.length) return '<div style="font-size:11.5px; color:var(--muted);">아직 기록된 정책 변경 이력이 없습니다.</div>';
+    return '<div style="font-size:11.5px; font-weight:700; color:var(--muted); margin-bottom:4px;">📜 정책 변경 히스토리</div>' +
+        arr.slice().reverse().slice(0, 8).map(h => `<div style="background:#0b0d12; border:1px solid var(--border); border-radius:6px; padding:5px 8px; margin-bottom:4px; font-size:11.5px;">
+            <span style="color:var(--lime); font-weight:700;">${escapeHtml((h.at || '').slice(0, 16).replace('T', ' '))}</span> — ${escapeHtml(h.summary || '')}
+        </div>`).join('');
+}
+
+function openCommonPolModal() {
+    const c = pricingPolicies.common || {};
+    document.getElementById('cpm-vat').value = c.vatRule || '';
+    document.getElementById('cpm-visit').value = c.visitRule || c.basePriceRule || '';
+    document.getElementById('cpm-memo').value = c.marketMemo || '';
+    document.getElementById('cpm-returning').value = c.returningCustomerNote || '검토중';
+    document.getElementById('cpm-bundle').value = c.bundleDiscount !== undefined ? c.bundleDiscount : 20000;
+    document.getElementById('cpm-hist-note').value = '';
+    document.getElementById('cpm-history-box').innerHTML = renderPolicyHistoryHtml(c.history);
+    document.getElementById('common-pol-modal').classList.add('open');
+}
+function closeCommonPolModal() { document.getElementById('common-pol-modal').classList.remove('open'); }
+
+async function saveCommonPolModal() {
+    const prev = pricingPolicies.common || {};
+    const hist = Array.isArray(prev.history) ? [...prev.history] : [];
+    const now = new Date().toISOString();
+    const note = document.getElementById('cpm-hist-note').value.trim() || '공통 가격 정책 수정';
+    hist.push({ at: now, summary: note });
+    const common = {
+        ...prev,
+        vatRule: document.getElementById('cpm-vat').value.trim(),
+        visitRule: document.getElementById('cpm-visit').value.trim(),
+        basePriceRule: document.getElementById('cpm-visit').value.trim(),
+        marketMemo: document.getElementById('cpm-memo').value.trim(),
+        returningCustomerNote: document.getElementById('cpm-returning').value.trim() || '검토중',
+        bundleDiscount: Number(document.getElementById('cpm-bundle').value || 20000),
+        updatedAt: now,
+        history: hist.slice(-30)
+    };
+    const res = await fetch(`${FIREBASE_BASE}/pricingPolicies/common.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(common)
+    });
+    if (!res.ok) { alert('공통 정책 저장 실패'); return; }
+    pricingPolicies.common = common;
+    if (document.getElementById('cp-bundle')) document.getElementById('cp-bundle').value = common.bundleDiscount;
+    if (document.getElementById('cp-vat')) document.getElementById('cp-vat').value = common.vatRule;
+    if (document.getElementById('cp-visit')) document.getElementById('cp-visit').value = common.visitRule;
+    if (document.getElementById('cp-memo')) document.getElementById('cp-memo').value = common.marketMemo;
+    closeCommonPolModal();
+    renderSummaryCards();
+    renderTriplePolicy();
+    runTripleAudit();
+}
+
+function fillPmProdSelect(cat, selectedProdId) {
+    const list = getFilteredProductsForPolicy(cat);
+    const sel = document.getElementById('pm-prod-sel');
+    sel.innerHTML = list.map(p => `<option value="${escapeHtml(p.id)}">[${inferProdCat(p)}] ${escapeHtml(p.name)}</option>`).join('');
+    if (selectedProdId && list.some(p => String(p.id) === String(selectedProdId))) {
+        sel.value = selectedProdId;
+    } else if (list.length) {
+        sel.value = list[0].id;
+    }
+}
+
+function onPmCatChange() {
+    const cat = document.getElementById('pm-cat-sel').value;
+    fillPmProdSelect(cat, null);
+    onPmProdSelect();
+}
+
+function onPmProdSelect() {
+    const prodId = document.getElementById('pm-prod-sel').value;
+    if (prodId) loadProdIntoPolModal(prodId);
+}
+
+function loadProdIntoPolModal(prodId) {
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    if (!prod) return;
+    const pol = (pricingPolicies.byProduct || {})[prodId] || {};
+    document.getElementById('pm-prod-id').value = prodId;
+    document.getElementById('pm-title').textContent = `📦 ② 제품별 가격 정책 편집 — ${prod.name}`;
+    document.getElementById('pm-purchase').value = pol.purchase_breakdown || (prod.prices && prod.prices.purchase ? `매입가 ${Number(prod.prices.purchase).toLocaleString()}원` : '');
+    document.getElementById('pm-duration').value = pol.install_duration || '';
+    document.getElementById('pm-sell').value = pol.sell_total_snapshot || (prod.prices && prod.prices.sell_total) || 0;
+    document.getElementById('pm-compare').value = pol.compare_price || 0;
+    document.getElementById('pm-comp').value = pol.competitor_note || '';
+    document.getElementById('pm-opt').value = pol.option_summary || getOptionHintText(prod, null);
+    document.getElementById('pm-reason').value = pol.reason_note || '';
+    document.getElementById('pm-hist-note').value = '';
+    document.getElementById('pm-sync-sb').checked = false;
+    document.getElementById('pm-history-box').innerHTML = renderPolicyHistoryHtml(pol.history);
+}
+
+function openPolModal(prodId) {
+    const targetId = prodId || (document.getElementById('tp-prod-sel') && document.getElementById('tp-prod-sel').value) || PROVEN_PRODUCT_IDS[4];
+    const isProven = PROVEN_PRODUCT_IDS.includes(String(targetId));
+    document.getElementById('pm-cat-sel').value = isProven ? 'proven' : 'all';
+    fillPmProdSelect(isProven ? 'proven' : 'all', targetId);
+    loadProdIntoPolModal(targetId);
+    document.getElementById('pol-modal').classList.add('open');
+}
+
+function closePolModal() { document.getElementById('pol-modal').classList.remove('open'); }
+
+async function savePolModal() {
+    const prodId = document.getElementById('pm-prod-id').value;
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    if (!prod) return;
+    const prev = (pricingPolicies.byProduct || {})[prodId] || {};
+    const hist = Array.isArray(prev.history) ? [...prev.history] : [];
+    const now = new Date().toISOString();
+    const sellVal = Number(document.getElementById('pm-sell').value || 0);
+    const note = document.getElementById('pm-hist-note').value.trim() || `${prod.name} 제품 정책 수정 (기본가 ${sellVal.toLocaleString()}원)`;
+    hist.push({ at: now, summary: note });
+
+    const entry = {
+        ...prev,
+        category: inferProdCat(prod),
+        product_name: prod.name,
+        purchase_breakdown: document.getElementById('pm-purchase').value.trim(),
+        install_duration: document.getElementById('pm-duration').value.trim(),
+        sell_total_snapshot: sellVal,
+        compare_price: Number(document.getElementById('pm-compare').value || 0),
+        competitor_note: document.getElementById('pm-comp').value.trim(),
+        option_summary: document.getElementById('pm-opt').value.trim(),
+        reason_note: document.getElementById('pm-reason').value.trim(),
+        updatedAt: now,
+        history: hist.slice(-30)
+    };
+    const res = await fetch(`${FIREBASE_BASE}/pricingPolicies/byProduct/${encodeURIComponent(prodId)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry)
+    });
+    if (!res.ok) { alert('제품 정책 저장 실패'); return; }
+    pricingPolicies.byProduct[prodId] = entry;
+
+    if (document.getElementById('pm-sync-sb').checked) {
+        const nextPrices = { ...(prod.prices || {}), sell_total: sellVal };
+        const { error } = await sb.from('products').update({ prices: nextPrices }).eq('id', prodId);
+        if (error) { alert('Supabase 가격 업데이트 오류: ' + error.message); return; }
+        prod.prices = nextPrices;
+    }
+
+    closePolModal();
+    renderKpiAndAudit();
+    renderSummaryCards();
+    renderTriplePolicy();
+    renderPricingTables();
+    runTripleAudit();
+}
+
+function initCompareSelectors() {
+    const dpProds = allProducts.filter(p => {
+        const dps = p.detail_pages || [];
+        if (!dps.length) return false;
+        return showPaused || dps.some(dp => inferStatus(dp) !== 'paused' && inferType(dp) !== 'legacy');
+    });
+    const evOpts = '<option value="">이벤트 미연결</option>' +
+        allEvents.filter(e => e.status !== 'ended').map(e => `<option value="${escapeHtml(e.id)}">${escapeHtml(e.title || e.id)}</option>`).join('');
+
+    ['a', 'b'].forEach((side, idx) => {
+        const pSel = document.getElementById('cmp-prod-' + side);
+        pSel.innerHTML = dpProds.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+        if (dpProds.length > idx) pSel.value = dpProds[idx].id;
+        else if (dpProds.length) pSel.value = dpProds[0].id;
+        document.getElementById('cmp-ev-' + side).innerHTML = evOpts;
+        onCmpProdChange(side);
+    });
+}
+
+function onCmpProdChange(side) {
+    const prodId = document.getElementById('cmp-prod-' + side).value;
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    const vSel = document.getElementById('cmp-ver-' + side);
+    const prevVer = vSel.value;
+    const dpsAll = (prod && prod.detail_pages) || [];
+    const dps = showPaused ? dpsAll : dpsAll.filter(dp => inferStatus(dp) !== 'paused' && inferType(dp) !== 'legacy');
+    const tLabel = { standard: '표준', base_price: '기본가', event: '이벤트', legacy: '구형' };
+    const sLabel = { active: '🟢', pending_approval: '🟡', paused: '⛔' };
+    vSel.innerHTML = dps.map(dp => {
+        const t = inferType(dp);
+        const s = inferStatus(dp);
+        return `<option value="${escapeHtml(dp.id)}">[${tLabel[t] || t}·${sLabel[s] || ''}] ${escapeHtml(dp.title || dp.id)}</option>`;
+    }).join('');
+    if (prevVer && dps.some(d => String(d.id) === String(prevVer))) vSel.value = prevVer;
+    loadCmpFrame(side);
+}
+
+function loadCmpFrame(side) {
+    const prodId = document.getElementById('cmp-prod-' + side).value;
+    const verId = document.getElementById('cmp-ver-' + side).value;
+    const mode = document.getElementById('cmp-mode-' + side).value;
+    const evId = document.getElementById('cmp-ev-' + side).value;
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    const dp = prod && (prod.detail_pages || []).find(d => String(d.id) === String(verId));
+    if (dp) {
+        const qt = document.getElementById('cmp-qtype-' + side);
+        const qs = document.getElementById('cmp-qst-' + side);
+        const qn = document.getElementById('cmp-qname-' + side);
+        if (qt) qt.value = inferType(dp);
+        if (qs) qs.value = inferStatus(dp);
+        if (qn) qn.value = dp.title || '';
+    }
+    if (!prodId || !verId) return;
+    let url = `./product.html?id=${encodeURIComponent(prodId)}&version=${encodeURIComponent(verId)}`;
+    if (mode) url += `&mode=${encodeURIComponent(mode)}`;
+    if (evId) url += `&event=${encodeURIComponent(evId)}`;
+    document.getElementById('cmp-frame-' + side).src = url;
+}
+
+async function saveCmpQuick(side) {
+    const prodId = document.getElementById('cmp-prod-' + side).value;
+    const verId = document.getElementById('cmp-ver-' + side).value;
+    const newType = document.getElementById('cmp-qtype-' + side).value;
+    const newSt = document.getElementById('cmp-qst-' + side).value;
+    const rawTitle = document.getElementById('cmp-qname-' + side).value.trim();
+    const newTitle = applyPrefixToTitle(rawTitle || verId, newType);
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    if (!prod || !Array.isArray(prod.detail_pages)) return;
+    const nextPages = prod.detail_pages.map(dp => String(dp.id) === String(verId)
+        ? { ...dp, type: newType, admin_status: newSt, title: newTitle }
+        : dp);
+    const { error } = await sb.from('products').update({ detail_pages: nextPages }).eq('id', prodId);
+    if (error) { alert('즉시 반영 오류: ' + error.message); return; }
+    prod.detail_pages = nextPages;
+    renderKpiAndAudit();
+    renderSummaryCards();
+    renderPricingTables();
+    renderVersions();
+    onCmpProdChange(side);
+}
+
+function syncCompare() { loadCmpFrame('a'); loadCmpFrame('b'); }
+
+function renderEventPolicies() {
+    const mount = document.getElementById('ev-policy-list');
+    if (!mount) return;
+    const byEv = pricingPolicies.byEvent || {};
+    const list = Object.values(byEv).filter(Boolean);
+    if (!list.length) {
+        mount.innerHTML = '<div style="font-size:12.5px; color:var(--muted);">등록된 이벤트별 가격 정책이 없습니다.</div>';
+        return;
+    }
+    mount.innerHTML = list.map(ev => {
+        const saleTxt = ev.salePrice ? `${Number(ev.salePrice).toLocaleString()}원` : '-';
+        const baseTxt = ev.basePrice ? `${Number(ev.basePrice).toLocaleString()}원` : '-';
+        const offTxt = ev.mainOffAmount ? `(-${Number(ev.mainOffAmount).toLocaleString()}원 OFF)` : '(기본가 동일)';
+        const bundleTxt = ev.bundleDiscount ? `${Number(ev.bundleDiscount).toLocaleString()}원` : '0원';
+        const retTxt = ev.returningDiscount ? `${Number(ev.returningDiscount).toLocaleString()}원` : '0원';
+        return `<div class="cp-item" style="margin-bottom:10px; border-color:rgba(163,230,53,0.35);">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+                <div>
+                    <span class="badge b-ev">③ 이벤트 정책</span>
+                    <b style="font-size:14.5px; margin-left:6px;">${escapeHtml(ev.title || ev.id)}</b>
+                    <span style="font-size:12px; color:var(--muted); margin-left:8px;">${escapeHtml(ev.targetArea || '')} · ${escapeHtml(ev.periodText || '')}</span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                    <button class="act-btn" onclick="openEvPolModal('${escapeHtml(ev.id)}', true)">📋 복사생성</button>
+                    <button class="act-btn" onclick="openEvPolModal('${escapeHtml(ev.id)}', false)">✏️ 수정</button>
+                    <button class="act-btn lime" onclick="selectAndAuditTriple('${escapeHtml(ev.mainProductId || '')}','${escapeHtml(ev.id)}')">🔍 모순 검증</button>
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px; margin-top:10px; font-size:12px;">
+                <div><span style="color:var(--muted);">메인(${escapeHtml(ev.mainProductName || '')}):</span> <b style="color:var(--lime); font-size:13.5px;">${saleTxt}</b> <span style="color:#93c5fd;">${offTxt}</span> <span style="text-decoration:line-through; color:var(--muted);">${baseTxt}</span></div>
+                <div><span style="color:var(--muted);">추가시공할인:</span> <b>품목당 ${bundleTxt}</b> · <span style="color:var(--muted);">기존고객:</span> <b>메인 ${retTxt}</b></div>
+                <div><span style="color:var(--muted);">사은품/결제:</span> ${escapeHtml(ev.gifts || '-')}</div>
+            </div>
+            <div style="font-size:12px; color:#cbd5e1; margin-top:6px;"><b>추가상품(기본가):</b> ${escapeHtml(ev.addonProductsText || ev.addonSummary || '-')}</div>
+            <div style="font-size:11.5px; color:var(--muted); margin-top:4px;"><b>포함혜택:</b> ${escapeHtml(ev.includedBenefits || '-')}</div>
+            ${ev.memo ? `<div style="font-size:11.5px; color:#93c5fd; margin-top:4px;">💡 ${escapeHtml(ev.memo)}</div>` : ''}
+        </div>`;
+    }).join('');
+}
+
+function onEpmMainProdChange() {
+    const prodId = document.getElementById('epm-prod').value;
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    const pPol = (pricingPolicies.byProduct || {})[prodId] || {};
+    const base = pPol.sell_total_snapshot || (prod && prod.prices && prod.prices.sell_total) || 0;
+    document.getElementById('epm-base').value = base;
+    recalcEpmSale();
+}
+
+function recalcEpmSale() {
+    const base = Number(document.getElementById('epm-base').value || 0);
+    const off = Number(document.getElementById('epm-off').value || 0);
+    document.getElementById('epm-sale').value = Math.max(0, base - off);
+}
+
+function populateEvModalFields(ev, isCopy) {
+    const prodSel = document.getElementById('epm-prod');
+    if (ev.mainProductId) prodSel.value = ev.mainProductId;
+    document.getElementById('epm-title').value = isCopy ? `${ev.title || ''} (복사본)` : (ev.title || '');
+    document.getElementById('epm-area').value = ev.targetArea || '';
+    document.getElementById('epm-period').value = ev.periodText || '';
+    document.getElementById('epm-base').value = ev.basePrice || 0;
+    const offVal = ev.mainOffAmount !== undefined ? ev.mainOffAmount : Math.max(0, Number(ev.basePrice || 0) - Number(ev.salePrice || 0));
+    document.getElementById('epm-off').value = offVal;
+    document.getElementById('epm-sale').value = ev.salePrice || Math.max(0, Number(ev.basePrice || 0) - offVal);
+    document.getElementById('epm-bundle').value = ev.bundleDiscount !== undefined ? ev.bundleDiscount : 20000;
+    document.getElementById('epm-ret-disc').value = ev.returningDiscount !== undefined ? ev.returningDiscount : 10000;
+    document.getElementById('epm-benefits').value = ev.includedBenefits || '';
+    document.getElementById('epm-gift').value = ev.gifts || '';
+    document.getElementById('epm-pay').value = ev.paymentNote || (pricingPolicies.common || {}).vatRule || '';
+    document.getElementById('epm-addon').value = ev.addonProductsText || ev.addonSummary || '';
+    document.getElementById('epm-memo').value = ev.memo || '';
+}
+
+function applyCopySourceInModal() {
+    const srcId = document.getElementById('epm-copy-src').value;
+    if (!srcId) return;
+    const ev = (pricingPolicies.byEvent || {})[srcId];
+    if (!ev) return;
+    populateEvModalFields(ev, true);
+}
+
+function copySelectedEvPolicy() {
+    const val = (document.getElementById('tp-ev-sel') || {}).value || '';
+    if (!val || val.startsWith('live:')) {
+        openEvPolModal('', false);
+        return;
+    }
+    openEvPolModal(val, true);
+}
+
+function startFromArchivedEvent() {
+    const val = (document.getElementById('tp-ev-sel') || {}).value || '';
+    const byEv = pricingPolicies.byEvent || {};
+    if (val && !val.startsWith('live:') && byEv[val]) {
+        openEvPolModal(val, true);
+        return;
+    }
+    const firstEnded = Object.values(byEv).find(e => e && e.status === 'ended') || Object.values(byEv)[0];
+    openEvPolModal(firstEnded ? firstEnded.id : '', true);
+}
+
+function switchReadOnlyToCopy() {
+    const id = document.getElementById('epm-id').value;
+    openEvPolModal(id, true);
+}
+
+function openEvPolModal(evId, isCopy = false) {
+    const byEv = pricingPolicies.byEvent || {};
+    const ev = evId ? (byEv[evId] || {}) : {};
+    const isReadOnly = !isCopy && ev.status === 'ended';
+    const prodSel = document.getElementById('epm-prod');
+    const dpProds = getFilteredProductsForPolicy('proven');
+    prodSel.innerHTML = dpProds.map(p => `<option value="${escapeHtml(p.id)}">[${inferProdCat(p)}] ${escapeHtml(p.name)}</option>`).join('');
+
+    const copySel = document.getElementById('epm-copy-src');
+    copySel.innerHTML = '<option value="">-- 복사할 지난/기존 이벤트 정책 선택 --</option>' +
+        Object.values(byEv).filter(Boolean).map(e => `<option value="${escapeHtml(e.id)}">${e.status === 'ended' ? '🔒 [종료] ' : '🟢 '}${escapeHtml(e.title || e.id)}</option>`).join('');
+
+    const newId = 'ev_custom_' + Date.now();
+    document.getElementById('epm-id').value = (ev.id && !isCopy) ? ev.id : newId;
+    document.getElementById('epm-heading').textContent = isReadOnly
+        ? `🔒 종료된 이벤트 보기 (읽기 전용) — ${ev.title || ev.id}`
+        : ((ev.id && !isCopy)
+            ? `🎯 ③ 이벤트 정책 수정 — ${ev.title || ev.id}`
+            : (isCopy ? `📋 지난 이벤트 복사해 새 이벤트 시작` : '🎯 ③ 빈 신규 이벤트 가격 정책 작성'));
+
+    document.getElementById('epm-readonly-banner').style.display = isReadOnly ? 'block' : 'none';
+    document.getElementById('epm-save-btn').style.display = isReadOnly ? 'none' : 'inline-flex';
+    document.getElementById('epm-copy-btn').style.display = isReadOnly ? 'inline-flex' : 'none';
+    document.querySelectorAll('#ev-pol-modal input, #ev-pol-modal select, #ev-pol-modal textarea').forEach(el => {
+        if (el.id === 'epm-copy-src') el.disabled = isReadOnly;
+        else el.disabled = isReadOnly;
+    });
+
+    if (ev.id) {
+        populateEvModalFields(ev, isCopy);
+    } else {
+        document.getElementById('epm-title').value = '';
+        document.getElementById('epm-area').value = '내포신도시 인근 아파트';
+        document.getElementById('epm-period').value = '';
+        onEpmMainProdChange();
+        document.getElementById('epm-off').value = 10000;
+        recalcEpmSale();
+        document.getElementById('epm-bundle').value = 20000;
+        document.getElementById('epm-ret-disc').value = 10000;
+        document.getElementById('epm-benefits').value = '';
+        document.getElementById('epm-gift').value = '';
+        document.getElementById('epm-pay').value = (pricingPolicies.common || {}).vatRule || '';
+        document.getElementById('epm-addon').value = '테라, 허리케인, 티오람 미니, 힘펠 대형 제로크 MD-N : 기본가';
+        document.getElementById('epm-memo').value = '';
+    }
+    document.getElementById('epm-hist-note').value = '';
+    document.getElementById('epm-history-box').innerHTML = isCopy ? '' : renderPolicyHistoryHtml(ev.history);
+    document.getElementById('ev-pol-modal').classList.add('open');
+}
+
+function closeEvPolModal() { document.getElementById('ev-pol-modal').classList.remove('open'); }
+
+async function saveEvPolModal() {
+    const id = document.getElementById('epm-id').value.trim();
+    const prodId = document.getElementById('epm-prod').value;
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    const prev = (pricingPolicies.byEvent || {})[id] || {};
+    const hist = Array.isArray(prev.history) ? [...prev.history] : [];
+    const now = new Date().toISOString();
+    const saleVal = Number(document.getElementById('epm-sale').value || 0);
+    const note = document.getElementById('epm-hist-note').value.trim() || `${document.getElementById('epm-title').value.trim() || id} 저장 (행사가 ${saleVal.toLocaleString()}원)`;
+    hist.push({ at: now, summary: note });
+
+    const entry = {
+        ...prev,
+        id,
+        title: document.getElementById('epm-title').value.trim(),
+        status: (prev.status && prev.status !== 'ended') ? prev.status : 'planning',
+        targetArea: document.getElementById('epm-area').value.trim(),
+        periodText: document.getElementById('epm-period').value.trim(),
+        mainProductId: prodId,
+        mainProductName: prod ? prod.name : '',
+        basePrice: Number(document.getElementById('epm-base').value || 0),
+        mainOffAmount: Number(document.getElementById('epm-off').value || 0),
+        salePrice: saleVal,
+        addonProductsText: document.getElementById('epm-addon').value.trim(),
+        addonSummary: document.getElementById('epm-addon').value.trim(),
+        bundleDiscount: Number(document.getElementById('epm-bundle').value || 0),
+        returningDiscount: Number(document.getElementById('epm-ret-disc').value || 0),
+        includedBenefits: document.getElementById('epm-benefits').value.trim(),
+        gifts: document.getElementById('epm-gift').value.trim(),
+        paymentNote: document.getElementById('epm-pay').value.trim(),
+        memo: document.getElementById('epm-memo').value.trim(),
+        updatedAt: now,
+        history: hist.slice(-30)
+    };
+    const res = await fetch(`${FIREBASE_BASE}/pricingPolicies/byEvent/${encodeURIComponent(id)}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(entry)
+    });
+    if (!res.ok) { alert('이벤트 정책 저장 실패'); return; }
+    pricingPolicies.byEvent[id] = entry;
+    closeEvPolModal();
+    initTriplePolicySelectors();
+    document.getElementById('tp-ev-sel').value = id;
+    renderTriplePolicy();
+    renderEventPolicies();
+    runTripleAudit();
+}
+
+function onTpCatChange() {
+    const cat = (document.getElementById('tp-cat-sel') || {}).value || 'proven';
+    const prodSel = document.getElementById('tp-prod-sel');
+    if (!prodSel) return;
+    const list = getFilteredProductsForPolicy(cat);
+    const prev = prodSel.value;
+    prodSel.innerHTML = list.map(p => `<option value="${escapeHtml(p.id)}">[${inferProdCat(p)}] ${escapeHtml(p.name)}</option>`).join('');
+    const sinkId = '3b2b8c08-8991-81dd-99f7-f4046d96de2a';
+    if (prev && list.some(p => String(p.id) === String(prev))) prodSel.value = prev;
+    else if (list.some(p => String(p.id) === sinkId)) prodSel.value = sinkId;
+    renderTriplePolicy();
+}
+
+function filterTpEvents() {
+    const q = ((document.getElementById('tp-ev-search') || {}).value || '').trim().toLowerCase();
+    const evSel = document.getElementById('tp-ev-sel');
+    if (!evSel) return;
+    const prevE = evSel.value;
+    const evPolicies = Object.values(pricingPolicies.byEvent || {}).filter(Boolean)
+        .filter(e => !q || `${e.title || ''} ${e.targetArea || ''} ${e.memo || ''}`.toLowerCase().includes(q));
+    const activePols = evPolicies.filter(e => e.status !== 'ended');
+    const endedPols = evPolicies.filter(e => e.status === 'ended');
+    const liveEvs = allEvents.filter(ev => ev.status === 'active')
+        .filter(ev => !q || `${ev.title || ''} ${ev.targetApt || ''}`.toLowerCase().includes(q));
+
+    let html = '';
+    if (activePols.length) {
+        html += `<optgroup label="🟢 기획 · 진행 중 이벤트 (수정 가능)">` +
+            activePols.map(e => `<option value="${escapeHtml(e.id)}">🟢 ${escapeHtml(e.title || e.id)}</option>`).join('') + `</optgroup>`;
+    }
+    if (endedPols.length) {
+        html += `<optgroup label="🔒 종료된 지난 이벤트 (읽기 전용 · 복사용)">` +
+            endedPols.map(e => `<option value="${escapeHtml(e.id)}">🔒 ${escapeHtml(e.title || e.id)}</option>`).join('') + `</optgroup>`;
+    }
+    if (liveEvs.length) {
+        html += `<optgroup label="⚡ 라이브 운영 중 이벤트 (/events)">` +
+            liveEvs.map(ev => `<option value="live:${escapeHtml(ev.id)}">⚡ ${escapeHtml(ev.title || ev.id)}</option>`).join('') + `</optgroup>`;
+    }
+    evSel.innerHTML = html || '<option value="">검색 결과 없음</option>';
+    if (prevE && Array.from(evSel.options).some(o => o.value === prevE)) evSel.value = prevE;
+    else if (Array.from(evSel.options).some(o => o.value === 'ev_winter2_sink8503_202612')) evSel.value = 'ev_winter2_sink8503_202612';
+    renderTriplePolicy();
+}
+
+function initTriplePolicySelectors() {
+    onTpCatChange();
+    filterTpEvents();
+}
+
+function selectAndAuditTriple(prodId, evPolicyId) {
+    document.querySelectorAll('.hub-tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    const sumBtn = document.querySelector('.hub-tab[data-tab="cards"]');
+    if (sumBtn) sumBtn.classList.add('active');
+    const sumTab = document.getElementById('tab-cards');
+    if (sumTab) sumTab.classList.add('active');
+    if (prodId) document.getElementById('tp-prod-sel').value = prodId;
+    if (evPolicyId) document.getElementById('tp-ev-sel').value = evPolicyId;
+    renderTriplePolicy();
+    runTripleAudit();
+    document.getElementById('triple-policy-panel').scrollIntoView({ behavior: 'smooth' });
+}
+
+function getSelectedEventPolicyOrLive() {
+    const val = (document.getElementById('tp-ev-sel') || {}).value || '';
+    if (val.startsWith('live:')) {
+        const liveId = val.slice(5);
+        const ev = allEvents.find(x => String(x.id) === String(liveId));
+        if (!ev) return null;
+        const m = (ev.mainProducts && ev.mainProducts[0]) || {};
+        return {
+            _isLive: true,
+            id: ev.id,
+            title: ev.title,
+            targetArea: ev.targetApt || '',
+            periodText: ev.periodText || '',
+            mainProductId: m.id || '',
+            basePrice: m.basePrice || 0,
+            salePrice: m.salePrice || m.customPrice || 0,
+            bundleDiscount: ev.bundleDiscount || 0,
+            includedBenefits: ev.reservationNotice || '',
+            gifts: ev.gift || '',
+            paymentNote: '',
+            customLink: m.customLink || '',
+            heroTitle: ev.heroTitle || ''
+        };
+    }
+    return (pricingPolicies.byEvent || {})[val] || null;
+}
+
+function renderTriplePolicy() {
+    const mount = document.getElementById('triple-cards-mount');
+    if (!mount) return;
+    const prodId = document.getElementById('tp-prod-sel').value;
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    const c = pricingPolicies.common || {};
+    const pPol = (pricingPolicies.byProduct || {})[prodId] || {};
+    const ePol = getSelectedEventPolicyOrLive();
+
+    const card1 = `<div class="cp-item" style="border-color:rgba(96,165,250,0.4);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="badge b-std">① 공통 가격 정책</span>
+            <button class="act-btn" style="padding:4px 10px; font-size:11.5px;" onclick="openCommonPolModal()">✏️ 편집 (팝업)</button>
+        </div>
+        <div style="font-size:12.5px; line-height:1.55;">
+            <div>1. <b>결제/VAT:</b> ${escapeHtml(c.vatRule || '미입력')}</div>
+            <div>2. <b>기본가/출장:</b> ${escapeHtml(c.visitRule || c.basePriceRule || '미입력')}</div>
+            <div>3. <b>경쟁사 기준:</b> ${escapeHtml(c.marketMemo || '미입력')}</div>
+            <div>4. <b>기존고객 우대:</b> <span style="color:var(--lime);">${escapeHtml(c.returningCustomerNote || '검토중')}</span></div>
+        </div>
+    </div>`;
+
+    const dbSell = pPol.sell_total_snapshot || (prod && prod.prices && prod.prices.sell_total) || 0;
+    const card2 = `<div class="cp-item" style="border-color:rgba(245,158,11,0.4);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span class="badge b-base">② 제품별 가격 정책</span>
+            ${prod ? `<button class="act-btn" style="padding:4px 10px; font-size:11.5px;" onclick="openPolModal('${escapeHtml(prod.id)}')">✏️ 편집 (팝업)</button>` : ''}
+        </div>
+        <div style="font-size:12.5px; line-height:1.55;">
+            <div>• <b>품목:</b> ${escapeHtml(prod ? prod.name : '-')} · <b>시공소요:</b> ${escapeHtml(pPol.install_duration || '미입력')}</div>
+            <div>• <b>상시 기본가:</b> <b style="color:var(--lime);">${dbSell ? Number(dbSell).toLocaleString() + '원' : '미설정'}</b> ${pPol.compare_price ? `(비교가 ${Number(pPol.compare_price).toLocaleString()}원)` : ''}</div>
+            <div>• <b>구입가격:</b> ${escapeHtml(pPol.purchase_breakdown || '미입력')}</div>
+            <div>• <b>옵션기준:</b> ${escapeHtml(pPol.option_summary || '미입력')}</div>
+            ${pPol.reason_note ? `<div style="color:#93c5fd; font-size:11.5px; margin-top:3px;">📝 ${escapeHtml(pPol.reason_note)}</div>` : ''}
+        </div>
+    </div>`;
+
+    const isEndedEv = ePol && !ePol._isLive && ePol.status === 'ended';
+    const card3 = ePol ? `<div class="cp-item" style="border-color:${isEndedEv ? 'rgba(148,163,184,0.35)' : 'rgba(163,230,53,0.45)'};">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:6px; flex-wrap:wrap;">
+            <span class="badge b-ev">③ 이벤트별 정책 ${isEndedEv ? '🔒 종료' : (ePol._isLive ? '⚡ 라이브' : '🟢 기획·진행')}</span>
+            <div style="display:flex; gap:4px;">
+                ${!ePol._isLive ? (isEndedEv
+                    ? `<button class="act-btn" style="padding:4px 8px; font-size:11px;" onclick="openEvPolModal('${escapeHtml(ePol.id)}', false)">👁️ 보기</button>
+                       <button class="act-btn lime" style="padding:4px 8px; font-size:11px;" onclick="openEvPolModal('${escapeHtml(ePol.id)}', true)">📋 복사시작</button>`
+                    : `<button class="act-btn" style="padding:4px 10px; font-size:11.5px;" onclick="openEvPolModal('${escapeHtml(ePol.id)}', false)">✏️ 편집 (팝업)</button>`)
+                : ''}
+            </div>
+        </div>
+        <div style="font-size:12.5px; line-height:1.55;">
+            <div>• <b>이벤트:</b> ${escapeHtml(ePol.title || '-')}</div>
+            <div>• <b>이벤트 가격:</b> <b style="color:var(--lime);">${ePol.salePrice ? Number(ePol.salePrice).toLocaleString() + '원' : '-'}</b> (기본가 대비 ${ePol.mainOffAmount ? Number(ePol.mainOffAmount).toLocaleString() + '원 OFF' : '0원 OFF'})</div>
+            <div>• <b>추가상품:</b> ${escapeHtml(ePol.addonProductsText || ePol.addonSummary || '-')}</div>
+            <div>• <b>추가시공/기존고객:</b> 품목당 ${Number(ePol.bundleDiscount || 0).toLocaleString()}원 / 기존고객 ${Number(ePol.returningDiscount || 0).toLocaleString()}원</div>
+        </div>
+    </div>` : `<div class="cp-item"><div style="color:var(--muted); font-size:12px;">선택된 이벤트 정책이 없습니다.</div></div>`;
+
+    mount.innerHTML = card1 + card2 + card3;
+}
+
+function runTripleAudit() {
+    const mount = document.getElementById('triple-audit-mount');
+    if (!mount) return;
+    const prodId = document.getElementById('tp-prod-sel').value;
+    const prod = allProducts.find(p => String(p.id) === String(prodId));
+    const c = pricingPolicies.common || {};
+    const pPol = (pricingPolicies.byProduct || {})[prodId] || {};
+    const ePol = getSelectedEventPolicyOrLive();
+
+    if (!prod || !ePol) {
+        mount.innerHTML = '<div class="audit-box">검증할 제품과 이벤트 정책을 선택해 주세요.</div>';
+        return;
+    }
+
+    const checks = [];
+    const dps = prod.detail_pages || [];
+    const stdDp = dps.find(dp => inferType(dp) === 'standard' && inferStatus(dp) !== 'paused');
+
+    // 1. 표준 본체 존재 여부
+    if (!stdDp) {
+        checks.push({ ok: false, title: '표준 본체 누락', msg: '사용 중인 ① 순수 표준형 본체가 없어 이벤트 상세가 상속할 원본이 없습니다.' });
+    } else {
+        checks.push({ ok: true, title: '표준 본체 연결 가능', msg: `상속 본체 "${stdDp.title}" 활성 상태 확인됨.` });
+    }
+
+    // 2. 중단된 구형 링크 연결 검사
+    if (ePol._isLive && ePol.customLink) {
+        const m = String(ePol.customLink).match(/version=([^&]+)/);
+        const linkedVer = m ? dps.find(dp => dp.id === m[1]) : null;
+        if (linkedVer && inferStatus(linkedVer) === 'paused') {
+            checks.push({ ok: false, title: '⛔ 중단된 구형 상세 링크 연결됨', msg: `라이브 이벤트가 중단 처리된 "${linkedVer.title}"를 가리키고 있습니다. 표준 본체 상속 링크로 교체 필요.` });
+        }
+    }
+
+    // 3. 본문 내 옛날 가격 하드코딩 잔존 검사
+    if (stdDp && stdDp.html) {
+        const plain = stdDp.html.replace(/<[^>]+>/g, ' ');
+        const priceMatches = plain.match(/\d{2,3},\d{3}원|\d{2}만원/g) || [];
+        if (priceMatches.length > 0) {
+            checks.push({ ok: false, title: '표준 본문 내 가격 문구 잔존', msg: `표준 본문에서 금액 표현(${priceMatches.slice(0, 3).join(', ')})이 감지되었습니다. 가격 배너와 충돌할 수 있습니다.` });
+        } else {
+            checks.push({ ok: true, title: '표준 본문 가격 하드코딩 0%', msg: '본문에 고정 가격이 없어 이벤트 특가 변경 시 모순 위험이 없습니다.' });
+        }
+
+        // 4. 8502/8503 모델 일치 검사 (씽크볼 등 복수 모델)
+        if (/8503/.test(prod.name || '') || /8503/.test(ePol.title || '')) {
+            const has8503 = plain.includes('8503');
+            if (!has8503) {
+                checks.push({ ok: false, title: '신형 모델(8503) 본문 누락', msg: '제품명/이벤트는 8503을 포함하나 표준 본문에 8503 표기가 없습니다.' });
+            } else {
+                checks.push({ ok: true, title: '모델 표기 일치(8502/8503)', msg: '표준 본문 내 신형 8503 모델 표기가 확인되었습니다.' });
+            }
+            if (ePol._isLive && ePol.heroTitle && ePol.heroTitle.includes('8502') && !ePol.heroTitle.includes('8503')) {
+                checks.push({ ok: false, title: '이벤트 배너 구모델(8502 단독) 표기', msg: '라이브 이벤트 문구에 8502만 표기되어 있습니다. 8503 신형 병기로 통일 권장.' });
+            }
+        }
+    }
+
+    // 5. 동시할인 공통정책 일치 검사
+    const commonBundle = Number(c.bundleDiscount || 0);
+    const evBundle = Number(ePol.bundleDiscount || 0);
+    if (commonBundle > 0 && evBundle !== commonBundle) {
+        checks.push({ ok: false, title: '동시할인 금액 불일치', msg: `공통 정책(${commonBundle.toLocaleString()}원)과 이벤트 정책(${evBundle ? evBundle.toLocaleString() + '원' : '미기재'})이 다릅니다.` });
+    } else {
+        checks.push({ ok: true, title: '동시할인 공통정책 일치', msg: `동시신청 추가 할인 ${commonBundle.toLocaleString()}원 기준이 일치합니다.` });
+    }
+
+    // 6. 행사가 vs DB 기본가 비교 안내
+    const dbSell = (prod.prices && Number(prod.prices.sell_total)) || 0;
+    const evSale = Number(ePol.salePrice || 0);
+    if (evSale > 0 && dbSell > 0) {
+        if (evSale > dbSell) {
+            checks.push({ ok: false, title: '행사가가 기본가보다 높음', msg: `이벤트 특가(${evSale.toLocaleString()}원)가 DB 기본가(${dbSell.toLocaleString()}원)보다 높습니다.` });
+        } else {
+            const diff = dbSell - evSale;
+            checks.push({ ok: true, title: '행사가·기본가 정상 관계', msg: `DB 기본가(${dbSell.toLocaleString()}원) 대비 이벤트 특가(${evSale.toLocaleString()}원, ${diff.toLocaleString()}원 인하) 정상.` });
+        }
+    }
+
+    // 7. 제품 옵션 기준 & VAT 안내 체크
+    if (!pPol.option_summary) {
+        checks.push({ ok: false, title: '제품별 옵션 기준 미입력', msg: '② 제품별 정책의 현장 옵션 기준이 비어 있습니다.' });
+    } else {
+        checks.push({ ok: true, title: '제품 옵션 기준 연결됨', msg: pPol.option_summary });
+    }
+
+    // 8. 연결된 이벤트 상세페이지 버전 확인 (상속 여부 & 정책 ID 연결)
+    const evVer = dps.find(dp => inferType(dp) === 'event' && inferStatus(dp) !== 'paused' && (!ePol.id || dp.event_policy_id === ePol.id))
+        || dps.find(dp => inferType(dp) === 'event' && inferStatus(dp) !== 'paused');
+    let previewUrl = '';
+    if (evVer) {
+        const inheritsStd = !evVer.is_independent && evVer.base_version_id;
+        checks.push({
+            ok: !!inheritsStd,
+            title: inheritsStd ? '이벤트 상세 본체 상속 연결됨' : '이벤트 상세 독립 HTML 주의',
+            msg: inheritsStd
+                ? `"${evVer.title}"가 표준 본체(${evVer.base_version_id})를 자동 상속합니다.`
+                : `"${evVer.title}"가 표준 본체를 상속하지 않습니다.`
+        });
+        previewUrl = `./product.html?id=${encodeURIComponent(prod.id)}&version=${encodeURIComponent(evVer.id)}&mode=event`;
+    } else if (!ePol._isLive) {
+        checks.push({ ok: false, title: '이벤트 상세 버전 미생성', msg: '이 이벤트 정책에 연결된 활성 이벤트 상세 버전이 아직 없습니다.' });
+    }
+
+    const failCnt = checks.filter(x => !x.ok).length;
+    mount.innerHTML = `<div class="audit-box ${failCnt === 0 ? 'clean' : ''}">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <div style="font-weight:800; font-size:13.5px; color:${failCnt === 0 ? 'var(--green)' : '#fca5a5'};">
+                ${failCnt === 0 ? '✅ 3중 가격 정책 모순 검증 완벽 통과! (0건)' : `⚠️ 3중 정책 모순·확인 필요 항목 ${failCnt}건 발견`}
+            </div>
+            ${previewUrl ? `<a class="act-btn lime" href="${previewUrl}" target="_blank">🔗 이벤트 상세페이지 열기</a>` : ''}
+        </div>
+        ${checks.map(ch => `<div class="audit-item" style="color:${ch.ok ? '#a7f3d0' : '#fecaca'};">
+            ${ch.ok ? '✅' : '❌'} <b>${escapeHtml(ch.title)}:</b> ${escapeHtml(ch.msg)}
+        </div>`).join('')}
+    </div>`;
+}
+
+initAdminAuth(initHub);
+</script>
+</body>
+</html>

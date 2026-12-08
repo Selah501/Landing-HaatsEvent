@@ -376,6 +376,13 @@
             </select>
         </div>
         <div class="form-group">
+            <label>🎨 상세스튜디오 연결 정책 (가격·할인·사은품 배너 자동 연동)</label>
+            <select id="ev-eventPolicyId" class="form-control" style="width: 100%; padding: 10px; border: 1px solid #8b5cf6; background: #faf5ff; border-radius: 6px; margin-bottom: 6px;">
+                <option value="">연결 안함 (직접 입력/기본 문구만 사용)</option>
+            </select>
+            <div style="font-size: 11.5px; color: #6d28d9; margin-bottom: 12px;">※ 상세스튜디오에서 만든 이벤트 정책을 연결하면 랜딩 → 상세페이지 가격·할인 배너가 하나로 통일됩니다.</div>
+        </div>
+        <div class="form-group">
             <label>가격 표시 문구 (리스트에 보일 문구)</label>
             <input type="text" id="ev-price">
         </div>
@@ -737,6 +744,7 @@
             const data = snapshot.val();
             if(data) {
                 window.currentData = data.events || [];
+                window.pricingPolicies = data.pricingPolicies || { common: {}, byProduct: {}, byEvent: {} };
                 window.currentManagers = data.managers || [];
                 window.currentConsultations = data.consultations || {};
                 window.currentCrmPending = data.crm_pending || {};
@@ -904,6 +912,11 @@
                 const m = window.currentProducts.find(x => x.id === p.id);
                 return m ? m.name : `(ID:${(p.id||'').substring(0,6)}..)`;
             }).join(', ');
+            const byEvMap = (window.pricingPolicies && window.pricingPolicies.byEvent) || {};
+            const linkedPol = ev.eventPolicyId ? byEvMap[ev.eventPolicyId] : null;
+            const polBadge = ev.eventPolicyId
+                ? `<div style="margin-top:4px;"><span style="display:inline-block; background:#ede9fe; color:#5b21b6; font-size:11px; font-weight:700; padding:2px 7px; border-radius:999px;">🎨 정책: ${linkedPol ? (linkedPol.title || ev.eventPolicyId) : ev.eventPolicyId}</span></div>`
+                : '';
             tbody.innerHTML += `
                 <tr style="${meta.rowBg}">
                     <td data-label="상태">
@@ -915,7 +928,7 @@
                             <option value="ended" ${st === 'ended' ? 'selected' : ''}>종료</option>
                         </select>
                     </td>
-                    <td data-label="현장명"><strong>${ev.title}</strong></td>
+                    <td data-label="현장명"><strong>${ev.title}</strong>${polBadge}</td>
                     <td data-label="이벤트 기간">${ev.periodText || '-'}</td>
                     <td data-label="메인 상품" style="font-size: 13px;">${mainNames || '-'}</td>
                     <td data-label="같이 바꾸면 좋은 상품" style="font-size: 13px; color: #6b7280;">${addonNames || '-'}</td>
@@ -990,6 +1003,7 @@
             periodText: periodText,
             heroTitle: document.getElementById('ev-heroTitle').value || '',
             managerId: managerId,
+            eventPolicyId: document.getElementById('ev-eventPolicyId') ? (document.getElementById('ev-eventPolicyId').value || '') : '',
             mainProducts: window._editMainProds || [],
             addonProducts: window._editAddonProds || [],
             status: index >= 0 ? (window.currentData[index].status || 'active') : 'planning'
@@ -1071,6 +1085,19 @@
             managerSelect.innerHTML = '<option value="">선택 안함</option>';
             window.currentManagers.forEach(mgr => {
                 managerSelect.innerHTML += `<option value="${mgr.id}" ${ev.managerId === mgr.id ? 'selected' : ''}>${mgr.name} (${mgr.phone})</option>`;
+            });
+        }
+
+        // 상세스튜디오 이벤트 정책 세팅
+        const polSelect = document.getElementById('ev-eventPolicyId');
+        if (polSelect) {
+            const byEv = (window.pricingPolicies && window.pricingPolicies.byEvent) || {};
+            polSelect.innerHTML = '<option value="">연결 안함 (직접 입력/기본 문구만 사용)</option>';
+            Object.entries(byEv).forEach(([pid, pol]) => {
+                if (!pol) return;
+                const endedTag = pol.status === 'ended' ? '[종료] ' : '';
+                const priceTag = pol.salePrice ? ` (${Number(pol.salePrice).toLocaleString()}원)` : '';
+                polSelect.innerHTML += `<option value="${pid}" ${ev.eventPolicyId === pid ? 'selected' : ''}>${endedTag}${pol.title || pid}${priceTag}</option>`;
             });
         }
 
@@ -1170,7 +1197,11 @@
                 defaultPrice = prod.prices.sell_total;
             }
             if (prod.detail_pages && prod.detail_pages.length > 0) {
-                defaultLink = `./product.html?id=${pId}&version=${prod.detail_pages[0].id}`;
+                const stdPage = prod.detail_pages.find(dp => dp.admin_status !== 'paused' && dp.type === 'standard')
+                    || prod.detail_pages.find(dp => dp.admin_status !== 'paused')
+                    || prod.detail_pages[0];
+                const modeQs = (stdPage && stdPage.type === 'standard') ? '&mode=event' : '';
+                defaultLink = `./product.html?id=${pId}&version=${stdPage.id}${modeQs}`;
             } else if (prod.detail_urls && prod.detail_urls.length > 0) {
                 defaultLink = prod.detail_urls[0];
             }
@@ -1193,15 +1224,15 @@
         const seenUrls = new Set();
         if (prod && prod.detail_pages && prod.detail_pages.length > 0) {
             prod.detail_pages.forEach(dp => {
-                const url = `./product.html?id=${pId}&version=${dp.id}`;
+                if (dp.admin_status === 'paused' || dp.type === 'legacy') return;
+                const modeQs = (dp.type === 'standard') ? '&mode=event' : '';
+                const url = `./product.html?id=${pId}&version=${dp.id}${modeQs}`;
                 if (!seenUrls.has(url)) {
                     seenUrls.add(url);
                     let displayTitle = dp.title;
-                    if (displayTitle.includes("Legacy")) {
-                        displayTitle = "구형 병합본";
-                    }
                     let dateStr = dp.created_at ? new Date(dp.created_at).toLocaleDateString('ko-KR', {year:'2-digit', month:'2-digit', day:'2-digit'}).replace(/\.\s/g, '.').replace(/\.$/, '') : '';
-                    linkOptions += `<option value="${url}">📄 ${displayTitle} ${dateStr ? `(${dateStr})` : ''}</option>`;
+                    const tag = dp.type === 'standard' ? '⭐ ' : '📄 ';
+                    linkOptions += `<option value="${url}">${tag}${displayTitle} ${dateStr ? `(${dateStr})` : ''}</option>`;
                 }
             });
         }

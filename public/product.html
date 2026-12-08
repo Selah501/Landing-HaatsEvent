@@ -399,13 +399,14 @@
         }
         .dp-b2-list {
             margin: 0;
-            padding-left: 18px;
+            padding-left: 0;
+            list-style: none;
             font-size: var(--dp-body-sz);
             color: var(--dp-sub);
             line-height: 1.7;
         }
         .dp-b2-list li {
-            margin-bottom: 5px;
+            margin-bottom: 6px;
         }
         .dp-ci-footer {
             background: var(--dp-card);
@@ -507,6 +508,198 @@
             color: #000;
             border-color: var(--color-interactive-lime);
         }
+
+        /* 동적 조립 가격/이벤트 오버레이 & 동영상 모듈 (v2.5) */
+        .dp-overlay-card {
+            max-width: 772px;
+            margin: 14px auto 0;
+            padding: 14px 16px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #1b1d24 0%, #121318 100%);
+            border: 1px solid rgba(201, 255, 0, 0.35);
+            color: #f8fafc;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+        }
+        body.page-theme-light .dp-overlay-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
+            border: 1.5px solid #0f172a;
+            color: #0f172a;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+        }
+        .dp-ov-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .dp-ov-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background: #c9ff00;
+            color: #0a0a0a;
+        }
+        .dp-ov-price {
+            font-size: 20px;
+            font-weight: 800;
+            color: #c9ff00;
+        }
+        body.page-theme-light .dp-ov-price {
+            color: #e11d48;
+        }
+        .dp-ov-opts {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed rgba(148, 163, 184, 0.35);
+            font-size: 12.5px;
+            line-height: 1.55;
+            color: #cbd5e1;
+        }
+        body.page-theme-light .dp-ov-opts {
+            color: #334155;
+        }
+        .dp-ov-event {
+            background: linear-gradient(145deg, #171923 0%, #0f172a 60%, #1a2412 100%);
+            border: 1.5px solid #c9ff00;
+            padding: 18px 18px 16px;
+            box-shadow: 0 12px 30px rgba(201, 255, 0, 0.12), 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+        body.page-theme-light .dp-ov-event {
+            background: linear-gradient(145deg, #ffffff 0%, #f8fafc 60%, #f7fee7 100%);
+            border: 2px solid #65a30d;
+            box-shadow: 0 10px 26px rgba(101, 163, 13, 0.14);
+        }
+        .dp-ov-ev-price-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .dp-ov-strike {
+            font-size: 14px;
+            color: #94a3b8;
+            text-decoration: line-through;
+            margin-right: 6px;
+        }
+        .dp-ov-save-pill {
+            display: inline-block;
+            background: linear-gradient(90deg, #ef4444, #f97316);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+        .dp-ov-ev-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .dp-ov-ev-chip {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 8px 10px;
+            font-size: 12px;
+            line-height: 1.45;
+            color: #e2e8f0;
+        }
+        body.page-theme-light .dp-ov-ev-chip {
+            background: rgba(15, 23, 42, 0.04);
+            border-color: rgba(15, 23, 42, 0.12);
+            color: #1e293b;
+        }
+        .dp-video-card {
+            margin: 14px 14px 4px;
+            border-radius: 14px;
+            background: #161618;
+            border: 1px solid #2c2c30;
+            overflow: hidden;
+        }
+        body.page-theme-light .dp-video-card {
+            background: #ffffff;
+            border-color: #cbd5e1;
+        }
+        .dp-video-acc-btn {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 13px 16px;
+            background: transparent;
+            border: none;
+            color: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: left;
+        }
+        .dp-video-body {
+            padding: 0 14px 14px;
+        }
+        .dp-video-frame {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border: none;
+            border-radius: 10px;
+            background: #000;
+        }
+        /* 같은 레벨(스탠다드) 상호 이동 바 */
+        .dp-sibling-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            margin: 12px 14px 0;
+            padding: 10px 12px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid #cbd5e1;
+            border-radius: 12px;
+            color: #0f172a;
+        }
+        body:not(.page-theme-light) .dp-sibling-bar {
+            background: #1c1c1e;
+            border-color: #2c2c30;
+            color: #f4f4f5;
+        }
+        .dp-sib-lbl {
+            font-size: 12px;
+            font-weight: 800;
+            opacity: 0.78;
+            margin-right: 4px;
+        }
+        .dp-sib-btn {
+            display: inline-block;
+            text-decoration: none;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #0f172a;
+        }
+        body:not(.page-theme-light) .dp-sib-btn {
+            background: #27272a;
+            border-color: #3f3f46;
+            color: #f4f4f5;
+        }
+        .dp-sib-btn.active {
+            background: #0f766e;
+            color: #ffffff;
+            border-color: #0f766e;
+        }
+        .fab-btn.fab-close-mode {
+            background: #0f172a;
+            border: 2px solid #334155;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
+        }
     </style>
 </head>
 <body>
@@ -558,8 +751,15 @@
         const container = document.getElementById('content-container');
         const titleEl = document.getElementById('page-title');
         const fabBackBtn = document.getElementById('fab-back-btn');
-        if (fabBackBtn && returnEventId) {
-            fabBackBtn.textContent = '← 내 아파트 이벤트로 돌아가기';
+        const headerBackBtn = document.querySelector('header .back-btn');
+        if (returnEventId) {
+            if (fabBackBtn) fabBackBtn.textContent = '← 내 아파트 이벤트로 돌아가기';
+        } else {
+            if (headerBackBtn) headerBackBtn.style.display = 'none';
+            if (fabBackBtn) {
+                fabBackBtn.textContent = '✕ 닫기';
+                fabBackBtn.classList.add('fab-close-mode');
+            }
         }
 
         function goBack() {
@@ -567,11 +767,39 @@
                 window.location.href = `./index.html?event=${encodeURIComponent(returnEventId)}`;
                 return;
             }
-            if (window.history.length > 1) {
-                window.history.back();
-            } else {
-                window.location.href = './index.html';
+            window.close();
+            setTimeout(() => {
+                if (window.history.length > 1) {
+                    window.history.back();
+                }
+            }, 150);
+        }
+
+        function buildSiblingNavHtml(currentId) {
+            const HURRICANE_FAMILY = [
+                { id: '118e014b-10dd-44e3-81a5-48e26eec3e20', label: '무도어' },
+                { id: '3b7b8c08-8991-812a-b2c9-cb8e3a56d33c', label: '도어' },
+                { id: '3b7b8c08-8991-8139-8f1f-c70092ac231b', label: '스노우' },
+                { id: '3b7b8c08-8991-81d4-9788-fc8014b4b82e', label: '일반 (HRH-90S)' }
+            ];
+            const TERRA_ID = '3b2b8c08-8991-8123-9599-f2b8e6ee4b71';
+            let items = null;
+            let barTitle = '🔄 같은 레벨 다른 제품:';
+            if (HURRICANE_FAMILY.some(x => x.id === currentId)) {
+                items = HURRICANE_FAMILY;
+            } else if (currentId === TERRA_ID) {
+                barTitle = '🔄 대체 가능 스탠다드 제품:';
+                items = [{ id: TERRA_ID, label: '테라' }, ...HURRICANE_FAMILY];
             }
+            if (!items) return '';
+            const makeUrl = (id) => {
+                const p = new URLSearchParams();
+                p.set('id', id);
+                if (returnEventId) p.set('event', returnEventId);
+                if (urlParams.get('mode')) p.set('mode', urlParams.get('mode'));
+                return `./product.html?${p.toString()}`;
+            };
+            return `<nav class="dp-sibling-bar" aria-label="동일 레벨 제품 이동"><span class="dp-sib-lbl">${barTitle}</span>${items.map(it => `<a class="dp-sib-btn ${it.id === currentId ? 'active' : ''}" href="${makeUrl(it.id)}">${it.label}</a>`).join('')}</nav>`;
         }
 
         async function loadProductDetails() {
@@ -587,15 +815,137 @@
             }
 
             const targetVersionId = urlParams.get('version');
+            const modeParam = urlParams.get('mode') || '';
+            const FIREBASE_RTDB = 'https://flyer-event-page-2026-default-rtdb.firebaseio.com';
+
+            let eventData = null;
+            let commonPolicy = null;
+            let prodPolicy = null;
+            let byEventPolicies = {};
+            const policyFetches = [
+                fetch(`${FIREBASE_RTDB}/pricingPolicies/common.json`).then(r => r.ok ? r.json() : null).catch(() => null),
+                (targetIds.length === 1)
+                    ? fetch(`${FIREBASE_RTDB}/pricingPolicies/byProduct/${encodeURIComponent(targetIds[0])}.json`).then(r => r.ok ? r.json() : null).catch(() => null)
+                    : Promise.resolve(null),
+                fetch(`${FIREBASE_RTDB}/pricingPolicies/byEvent.json`).then(r => r.ok ? r.json() : null).catch(() => null),
+                returnEventId
+                    ? fetch(`${FIREBASE_RTDB}/events.json`).then(r => r.ok ? r.json() : null).catch(() => null)
+                    : Promise.resolve(null)
+            ];
+            const [cpRes, ppRes, beRes, evRes] = await Promise.all(policyFetches);
+            commonPolicy = cpRes || null;
+            prodPolicy = ppRes || null;
+            byEventPolicies = (beRes && typeof beRes === 'object') ? beRes : {};
+            if (evRes && returnEventId) {
+                const evList = Array.isArray(evRes) ? evRes.filter(Boolean) : Object.values(evRes).filter(Boolean);
+                eventData = evList.find(e => String(e.id) === String(returnEventId)) || null;
+            }
+
+            const toVideoEmbedHtml = (videoCfg) => {
+                if (!videoCfg || !videoCfg.url) return '';
+                const mode = videoCfg.mode || 'accordion';
+                if (mode === 'hidden') return '';
+                const url = String(videoCfg.url).trim();
+                const title = videoCfg.title || '🎬 제품·시공 영상 보기';
+                let mediaHtml = '';
+                const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+                if (ytMatch) {
+                    mediaHtml = `<iframe class="dp-video-frame" src="https://www.youtube.com/embed/${ytMatch[1]}" allowfullscreen loading="lazy"></iframe>`;
+                } else {
+                    mediaHtml = `<video class="dp-video-frame" src="${url}" controls playsinline preload="metadata"></video>`;
+                }
+                if (mode === 'open') {
+                    return `<div class="dp-video-card"><div style="padding:12px 16px 8px; font-size:14px; font-weight:700;">${title}</div><div class="dp-video-body">${mediaHtml}</div></div>`;
+                }
+                return `<div class="dp-video-card"><button type="button" class="dp-video-acc-btn" onclick="const b=this.nextElementSibling; const open=b.style.display!=='none'; b.style.display=open?'none':'block'; this.querySelector('.dp-v-arrow').textContent=open?'▼ 펼치기':'▲ 접기';"><span>${title}</span><span class="dp-v-arrow" style="font-size:12px; opacity:0.8;">▼ 펼치기</span></button><div class="dp-video-body" style="display:none;">${mediaHtml}</div></div>`;
+            };
+
+            const buildPriceOverlay = (data, targetPage) => {
+                const evPolIdHint = urlParams.get('eventPolicy') || (eventData && eventData.eventPolicyId) || (targetPage && targetPage.event_policy_id) || '';
+                let effectiveMode = modeParam || (targetPage && targetPage.type === 'base_price' ? 'base' : (targetPage && targetPage.type === 'event' ? 'event' : ''));
+                if (!effectiveMode && (eventData || evPolIdHint)) effectiveMode = 'event';
+                if (!effectiveMode) return '';
+
+                if (effectiveMode === 'event' && (eventData || evPolIdHint)) {
+                    const evPolId = evPolIdHint;
+                    const evPol = (evPolId && byEventPolicies[evPolId]) ? byEventPolicies[evPolId] : null;
+                    const allEvProds = eventData ? [...(eventData.mainProducts || []), ...(eventData.addonProducts || [])] : [];
+                    const matched = allEvProds.find(ep => String(ep.id) === String(data.id));
+                    const evPrice = (matched && Number(matched.salePrice || matched.customPrice || matched.price))
+                        || (evPol && Number(evPol.salePrice))
+                        || ((data.prices && data.prices.sell_total) || 0);
+                    const comparePrice = (matched && Number(matched.basePrice))
+                        || (evPol && Number(evPol.basePrice))
+                        || (prodPolicy && Number(prodPolicy.compare_price))
+                        || ((data.prices && data.prices.sell_total) || 0);
+                    const evTitle = (eventData && eventData.title) || (evPol && evPol.title) || '겨울감성 특별 이벤트';
+                    const bDisc = (eventData && eventData.bundleDiscount) || (evPol && evPol.bundleDiscount) || (commonPolicy && commonPolicy.bundleDiscount) || 0;
+                    const retDisc = (evPol && Number(evPol.returningDiscount)) || 0;
+                    const giftNote = (eventData && eventData.gift) || (evPol && evPol.gifts) || '';
+                    const incNote = (evPol && evPol.includedBenefits) || (targetPage && targetPage.option_note) || (prodPolicy && prodPolicy.option_summary) || '';
+                    const payNote = (evPol && evPol.paymentNote) || (commonPolicy && commonPolicy.vatRule) || 'VAT 포함';
+                    const saveAmt = (comparePrice > evPrice && evPrice > 0) ? (comparePrice - evPrice) : 0;
+                    const priceText = evPrice ? `${Number(evPrice).toLocaleString()}원` : '별도 문의';
+
+                    const chips = [];
+                    if (bDisc) chips.push(`<div class="dp-ov-ev-chip">🎁 <b>동시신청 추가할인</b><br>추가 품목당 <b style="color:#c9ff00;">${Number(bDisc).toLocaleString()}원</b> 즉시할인</div>`);
+                    if (retDisc) chips.push(`<div class="dp-ov-ev-chip">💎 <b>기존고객 추가우대</b><br>메인 상품 <b style="color:#c9ff00;">${Number(retDisc).toLocaleString()}원</b> 추가할인</div>`);
+                    if (incNote) chips.push(`<div class="dp-ov-ev-chip">✨ <b>행사 포함·시공 안내</b><br>${incNote}</div>`);
+                    if (giftNote) chips.push(`<div class="dp-ov-ev-chip">🎉 <b>사은품 증정</b><br>${giftNote}</div>`);
+
+                    return `<div class="dp-overlay-card dp-ov-event">
+                        <div class="dp-ov-head">
+                            <span class="dp-ov-badge">❄️ ${evTitle}</span>
+                            ${saveAmt > 0 ? `<span class="dp-ov-save-pill">🔥 ${Number(saveAmt).toLocaleString()}원 즉시 할인</span>` : ''}
+                        </div>
+                        <div class="dp-ov-ev-price-row">
+                            <div>
+                                ${comparePrice > evPrice ? `<span class="dp-ov-strike">${Number(comparePrice).toLocaleString()}원</span>` : ''}
+                                <span class="dp-ov-price" style="font-size:24px;">${priceText}</span>
+                            </div>
+                            <span style="font-size:11.5px; opacity:0.85; font-weight:600;">${payNote}</span>
+                        </div>
+                        ${chips.length ? `<div class="dp-ov-ev-grid">${chips.join('')}</div>` : ''}
+                    </div>`;
+                }
+
+                if (effectiveMode === 'base') {
+                    const basePrice = (data.prices && data.prices.sell_total) ? Number(data.prices.sell_total) : 0;
+                    const priceText = basePrice ? `${basePrice.toLocaleString()}원` : '별도 상담';
+                    const isHood = /후드|허리케인|테라/i.test(data.name || '');
+                    const optHint = (targetPage && targetPage.option_note)
+                        ? targetPage.option_note
+                        : ((prodPolicy && prodPolicy.option_summary)
+                            ? `• <b>현장 투명 옵션:</b> ${prodPolicy.option_summary}`
+                            : (isHood
+                                ? '• <b>현장 투명 옵션:</b> 자동확산식 소화기 이설(+20,000원, 미설치 현장 0원) · 전동댐퍼 교체(동시 시공 +5만원대 / 단독 방문 88,000원)'
+                                : '• 기본 설치비 및 기존 제품 철거·폐가전 수거 포함 기준 (현장 특수 타공·배선 등 추가 시 사전 안내)'));
+                    const bDisc = (commonPolicy && commonPolicy.bundleDiscount) ? ` · 동시신청 추가 품목당 ${Number(commonPolicy.bundleDiscount).toLocaleString()}원 할인` : '';
+                    return `<div class="dp-overlay-card"><div class="dp-ov-head"><span class="dp-ov-badge">🏷️ 상시 기본 시공가</span><span class="dp-ov-price">${priceText} <small style="font-size:11px;font-weight:600;opacity:0.8;">(VAT포함)</small></span></div><div class="dp-ov-opts">${optHint}${bDisc}</div></div>`;
+                }
+                return '';
+            };
 
             const extractHtml = (data) => {
                 let htmlContent = '';
+                let targetPage = null;
                 if (data.detail_pages && Array.isArray(data.detail_pages) && data.detail_pages.length > 0) {
-                    let targetPage = targetVersionId
+                    targetPage = targetVersionId
                         ? data.detail_pages.find(p => p.id === targetVersionId)
-                        : data.detail_pages[0];
+                        : (data.detail_pages.find(p => p.type === 'standard' && p.admin_status !== 'paused')
+                            || data.detail_pages.find(p => p.admin_status === 'active')
+                            || data.detail_pages[0]);
                     if (!targetPage) targetPage = data.detail_pages[0];
-                    if (targetPage && targetPage.html) htmlContent = targetPage.html;
+
+                    // 파생 버전(base_price/event)이면서 독립 HTML이 아니면 원본(base_version_id) 본체 자동 상속
+                    let bodySource = targetPage;
+                    if (targetPage && !targetPage.is_independent && targetPage.base_version_id) {
+                        const basePage = data.detail_pages.find(p => p.id === targetPage.base_version_id);
+                        if (basePage && basePage.html) bodySource = basePage;
+                    }
+                    if (bodySource && bodySource.html) htmlContent = bodySource.html;
+                    if (!htmlContent && targetPage && targetPage.html) htmlContent = targetPage.html;
+
                     if (htmlContent && !htmlContent.includes('ba-wrap')) {
                         const baSource = data.detail_pages.find(p => p && p.html && p.html.includes('ba-wrap'));
                         if (baSource) {
@@ -639,7 +989,19 @@
                         .map(url => `<img src="${url}" class="fallback-img" alt="상세이미지">`)
                         .join('');
                 }
-                return htmlContent;
+                const overlayHtml = buildPriceOverlay(data, targetPage);
+                const videoHtml = toVideoEmbedHtml(targetPage && targetPage.video);
+                if (videoHtml && htmlContent) {
+                    const footerIdx = htmlContent.indexOf('<div class="dp-ci-footer"');
+                    if (footerIdx > -1) {
+                        htmlContent = htmlContent.slice(0, footerIdx) + videoHtml + htmlContent.slice(footerIdx);
+                    } else {
+                        htmlContent += videoHtml;
+                    }
+                } else if (videoHtml) {
+                    htmlContent += videoHtml;
+                }
+                return overlayHtml + htmlContent;
             };
 
             let finalHtml = '';
@@ -651,8 +1013,9 @@
                     console.error(error);
                     return;
                 }
-                titleEl.innerText = data.name || '상세정보';
-                finalHtml = extractHtml(data);
+                const rawName = (data.name || '상세정보').trim();
+                titleEl.innerText = rawName;
+                finalHtml = buildSiblingNavHtml(data.id) + extractHtml(data);
             } else {
                 const { data, error } = await sb.from('products').select('*').in('id', targetIds);
                 if (error || !data || !data.length) {

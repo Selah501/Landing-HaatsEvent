@@ -374,7 +374,9 @@
                             const defaultLink = `./product.html?id=${prod.id}`;
                             const effectiveLink = prod.customLink || mProd.detailLink || defaultLink;
                             const sep = effectiveLink.includes('?') ? '&' : '?';
-                            const dynamicLink = effectiveLink ? `${effectiveLink}${sep}phone=${managerPhone}&event=${encodeURIComponent(ev.id)}` : '';
+                            const polParam = (ev.eventPolicyId && !effectiveLink.includes('eventPolicy=')) ? `&eventPolicy=${encodeURIComponent(ev.eventPolicyId)}` : '';
+                            const modeQuery = (ev.eventPolicyId && !effectiveLink.includes('mode=')) ? '&mode=event' : '';
+                            const dynamicLink = effectiveLink ? `${effectiveLink}${sep}phone=${managerPhone}&event=${encodeURIComponent(ev.id)}${polParam}${modeQuery}` : '';
 
                             const policyLine = getProductPolicySummary(mProd, ev);
                             const basePriceNum = prod.basePrice || (mProd.prices && mProd.prices.base_price) || null;
@@ -435,7 +437,9 @@
                             const addonPolicyLine = getProductPolicySummary(mProd, ev);
                             if(effectiveAddonLink) {
                                 const sep = effectiveAddonLink.includes('?') ? '&' : '?';
-                                const dynamicLink = `${effectiveAddonLink}${sep}phone=${managerPhone}&event=${encodeURIComponent(ev.id)}`;
+                                const polParam = (ev.eventPolicyId && !effectiveAddonLink.includes('eventPolicy=')) ? `&eventPolicy=${encodeURIComponent(ev.eventPolicyId)}` : '';
+                                const modeQuery = (ev.eventPolicyId && !effectiveAddonLink.includes('mode=')) ? '&mode=event' : '';
+                                const dynamicLink = `${effectiveAddonLink}${sep}phone=${managerPhone}&event=${encodeURIComponent(ev.id)}${polParam}${modeQuery}`;
                                 addonProductsHtml += `
                                     <a href="${dynamicLink}" style="display: flex; justify-content: space-between; align-items: center; background-color: var(--color-graphite-base); padding: 14px; border-radius: 8px; text-decoration: none; border: 1px solid #555; gap: 10px;">
                                         <div>
@@ -908,6 +912,98 @@
                 console.error(err);
             });
         }
+    </script>
+
+    <!-- [플로팅 퀵 가이드] 2026-12-08: 클릭 여러 번 없이 상품·무이자·전화로 바로 이동 -->
+    <style>
+        .mobile-container { padding-bottom: 84px; }
+        #fg-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9000; display: flex; justify-content: center; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,0.85) 40%); pointer-events: none; }
+        #fg-bar .fg-inner { pointer-events: auto; display: flex; gap: 8px; width: 100%; max-width: 480px; }
+        #fg-bar button, #fg-bar a { flex: 1; min-height: 48px; border-radius: 14px; border: 1px solid #3a3b42; background: #1c1d22; color: #fff; font-size: 14px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+        #fg-bar .fg-main { background: var(--color-interactive-lime, #c9ff00); color: #000; border-color: transparent; flex: 1.4; }
+        #fg-sheet-bg { position: fixed; inset: 0; z-index: 9001; background: rgba(0,0,0,0.6); display: none; align-items: flex-end; justify-content: center; }
+        #fg-sheet { width: 100%; max-width: 480px; max-height: 75vh; overflow-y: auto; background: #16171b; border-radius: 18px 18px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom)); border: 1px solid #333; }
+        #fg-sheet h4 { margin: 0 0 4px; color: #fff; font-size: 16px; }
+        #fg-sheet .fg-sub { color: #9ea0a9; font-size: 12px; margin-bottom: 12px; }
+        #fg-sheet .fg-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px; margin-bottom: 8px; background: #1f2026; border: 1px solid #3a3b42; border-radius: 10px; color: #fff; text-decoration: none; font-size: 14px; font-weight: 600; line-height: 1.35; cursor: pointer; }
+        #fg-sheet .fg-item span.fg-go { color: var(--color-interactive-lime, #c9ff00); flex-shrink: 0; }
+        #fg-sheet .fg-tag { display: inline-block; font-size: 10.5px; padding: 1px 6px; border-radius: 999px; margin-right: 6px; background: #2a2b33; color: #c9ff00; vertical-align: middle; }
+        #fg-sheet .fg-close { width: 100%; margin-top: 6px; padding: 12px; border-radius: 10px; border: 1px solid #444; background: transparent; color: #ddd; font-size: 14px; }
+    </style>
+    <div id="fg-bar">
+        <div class="fg-inner">
+            <button type="button" class="fg-main" onclick="fgOpenSheet()">📌 상품 바로가기</button>
+            <button type="button" onclick="openCardInstallmentPopup()">💳 무이자</button>
+            <a id="fg-call" href="tel:010-2886-5086">📞 전화</a>
+        </div>
+    </div>
+    <div id="fg-sheet-bg" onclick="if(event.target===this) fgCloseSheet();">
+        <div id="fg-sheet" role="dialog" aria-modal="true"></div>
+    </div>
+    <script>
+        (function () {
+            function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]; }); }
+            function openContent() {
+                var list = document.querySelectorAll('.expanded-content');
+                for (var i = 0; i < list.length; i++) { if (list[i].style.display === 'block') return list[i]; }
+                return null;
+            }
+            window.fgCloseSheet = function () { document.getElementById('fg-sheet-bg').style.display = 'none'; };
+            window.fgOpenSheet = function () {
+                var sheet = document.getElementById('fg-sheet');
+                var html = '';
+                var open = openContent();
+                if (open) {
+                    var links = open.querySelectorAll('a[href*="product.html"]');
+                    var seen = {};
+                    html += '<h4>📌 이 이벤트 상품 바로가기</h4><div class="fg-sub">누르면 제품 상세페이지로 바로 이동합니다.</div>';
+                    var n = 0;
+                    links.forEach(function (a) {
+                        var href = a.getAttribute('href');
+                        if (seen[href]) return; seen[href] = 1;
+                        var nameEl = a.querySelector('div[style*="font-weight: bold"], div[style*="font-weight:bold"]');
+                        var name = nameEl ? nameEl.textContent.trim() : a.textContent.trim().split('\n')[0];
+                        var isMain = !!a.closest('div[style*="margin-bottom: 24px"]') && /메인 상품/.test((a.parentElement || {}).textContent || '');
+                        n++;
+                        html += '<a class="fg-item" href="' + esc(href) + '"><span>' + esc(name.slice(0, 60)) + '</span><span class="fg-go">➔</span></a>';
+                    });
+                    if (!n) html += '<div class="fg-sub">표시할 상품이 없습니다.</div>';
+                    var res = open.querySelector('a[href*="reservation_v2.html"]');
+                    if (res) html += '<a class="fg-item" href="' + esc(res.getAttribute('href')) + '"><span>📅 설치 날짜 예약하기</span><span class="fg-go">➔</span></a>';
+                } else {
+                    html += '<h4>📍 우리 아파트 이벤트 선택</h4><div class="fg-sub">진행 중인 이벤트를 누르면 상품 목록이 열립니다.</div>';
+                    var cards = document.querySelectorAll('.active-card');
+                    var m = 0;
+                    cards.forEach(function (c) {
+                        if (c.style.display === 'none') return;
+                        var t = c.querySelector('[id^="card-title-"]');
+                        var id = c.id.replace('card-', '');
+                        m++;
+                        html += '<div class="fg-item" data-fg-ev="' + esc(id) + '"><span>' + esc((t ? t.textContent : c.textContent).trim().slice(0, 60)) + '</span><span class="fg-go">➔</span></div>';
+                    });
+                    if (!m) html += '<div class="fg-sub">현재 진행 중인 이벤트가 없습니다.</div>';
+                }
+                html += '<a class="fg-item" href="./catalog.html"><span>🛍️ 전체 제품 상시 안내</span><span class="fg-go">➔</span></a>';
+                html += '<button type="button" class="fg-close" onclick="fgCloseSheet()">닫기</button>';
+                sheet.innerHTML = html;
+                sheet.querySelectorAll('[data-fg-ev]').forEach(function (el) {
+                    el.addEventListener('click', function () {
+                        fgCloseSheet();
+                        var card = document.getElementById('card-' + el.getAttribute('data-fg-ev'));
+                        if (card) { card.click(); setTimeout(function () { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 120); }
+                    });
+                });
+                document.getElementById('fg-sheet-bg').style.display = 'flex';
+            };
+            // 현재 열린 이벤트의 담당자 번호로 전화 버튼 갱신
+            setInterval(function () {
+                var open = openContent(), call = document.getElementById('fg-call');
+                if (!call) return;
+                var a = open ? open.querySelector('a[href*="phone="]') : document.querySelector('a[href*="phone="]');
+                var m = a && a.getAttribute('href').match(/phone=([0-9-]+)/);
+                if (m) call.setAttribute('href', 'tel:' + m[1]);
+            }, 1500);
+        })();
     </script>
 </body>
 

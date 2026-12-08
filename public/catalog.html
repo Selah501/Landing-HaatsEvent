@@ -477,7 +477,12 @@
             const prod = activeProducts.find(p => String(p.id) === String(prodId));
             if (!prod) return;
             if (prod.detail_pages && prod.detail_pages.length > 0) {
-                window.open(`./product.html?id=${prod.id}&version=${prod.detail_pages[0].id}`, '_blank');
+                const baseVer = prod.detail_pages.find(dp => dp.type === 'base_price' && dp.admin_status !== 'paused')
+                    || prod.detail_pages.find(dp => dp.type === 'standard' && dp.admin_status !== 'paused')
+                    || prod.detail_pages.find(dp => dp.admin_status === 'active')
+                    || prod.detail_pages[0];
+                const modeQs = (baseVer.type === 'base_price') ? '' : '&mode=base';
+                window.open(`./product.html?id=${prod.id}&version=${baseVer.id}${modeQs}`, '_blank');
                 return;
             }
             const urls = (prod.detail_urls || []).map(u => (u || '').trim()).filter(Boolean);

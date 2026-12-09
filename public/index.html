@@ -411,6 +411,14 @@
                                     </div>
                                 `;
                             }
+                            if (/허리케인/i.test(`${mProd.name || ''} ${text}`)) {
+                                mainProductsHtml += `
+                                    <a href="./hurricane_guide_v1.html" target="_blank" rel="noopener" class="hurricane-guide-cta" style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:linear-gradient(135deg,#0f2926 0%,#161b26 100%); border:1px solid #14b8a6; border-radius:8px; padding:10px 14px; margin:-2px 0 10px; text-decoration:none;">
+                                        <span style="color:#ccfbf1; font-size:12.5px; font-weight:700;">🌪️ 무도어·도어·스노우·일반 4가지 차이 10초 비교</span>
+                                        <span style="color:var(--color-interactive-lime); font-size:12.5px; font-weight:800; white-space:nowrap;">가이드 열기 ↗</span>
+                                    </a>
+                                `;
+                            }
                         });
                         mainProductsHtml += '</div>';
                     }
@@ -457,6 +465,14 @@
                                         <div style="color: var(--color-silver-mist); font-size: 12px; margin-bottom: 4px;">${mProd.features || '프리미엄 상품'}</div>
                                         <div style="color: #fff; font-size: 15px; font-weight: bold;">${text}</div>
                                     </div>
+                                `;
+                            }
+                            if (/허리케인/i.test(`${mProd.name || ''} ${text}`)) {
+                                addonProductsHtml += `
+                                    <a href="./hurricane_guide_v1.html" target="_blank" rel="noopener" class="hurricane-guide-cta" style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:linear-gradient(135deg,#0f2926 0%,#161b26 100%); border:1px solid #14b8a6; border-radius:8px; padding:10px 14px; text-decoration:none;">
+                                        <span style="color:#ccfbf1; font-size:12.5px; font-weight:700;">🌪️ 무도어·도어·스노우·일반 4가지 차이 10초 비교</span>
+                                        <span style="color:var(--color-interactive-lime); font-size:12.5px; font-weight:800; white-space:nowrap;">가이드 열기 ↗</span>
+                                    </a>
                                 `;
                             }
                         });

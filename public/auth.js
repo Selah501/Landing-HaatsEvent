@@ -129,6 +129,7 @@ function renderUnifiedHeader(activePageId, pageTitle) {
                 { id: 'detail_hub', name: '🎨 상세스튜디오', url: './detail_hub.html', color: '#ec4899' },
                 { id: 'price_calculator', name: '💰 판매가계산', url: './price_calculator.html', color: '#c9ff00' },
                 { id: 'apt_db', name: '🏢 아파트 DB', url: './apt_db.html', color: '#0ea5e9' },
+                { id: 'quick_lookup', name: '📞 스펙조회기', url: './quick_lookup.html', color: '#2563eb' },
                 { id: 'photo_gallery', name: '📸 시공사진', url: './photo_gallery.html', color: '#06b6d4' }
             ]
         },
@@ -175,3 +176,43 @@ function renderUnifiedHeader(activePageId, pageTitle) {
         </div>
     `;
 }
+
+/**
+ * RTDB /reservations 데이터에서 30분 단위 중복 슬롯을 제거한 순수 완료 시공 목록을 반환한다.
+ * 동일 날짜에 동일 고객(전화번호 또는 동·호수)이 여러 시간대에 복제 저장되어 실적이 2~5배 부풀려지는 현상을 방지한다.
+ */
+window.extractUniqueCompletedJobs = function(resvObj) {
+    const jobMap = new Map();
+    if (!resvObj || typeof resvObj !== 'object') return [];
+    for (const dateKey of Object.keys(resvObj)) {
+        const dayObj = resvObj[dateKey];
+        if (!dayObj || typeof dayObj !== 'object') continue;
+        for (const timeKey of Object.keys(dayObj)) {
+            const item = dayObj[timeKey];
+            if (!item || typeof item !== 'object') continue;
+            const hasUsed = item.report && Array.isArray(item.report.usedProducts);
+            if (item.status !== 'completed' && !hasUsed) continue;
+
+            const c = item.customerInfo || {};
+            const phone = (c.phone || '').replace(/\D/g, '');
+            const aptRaw = (c.apt || '').trim();
+            const addrRaw = (c.address || '').trim();
+            const detailRaw = (c.detailAddress || '').trim();
+            const dongHoMatch = `${aptRaw} ${detailRaw} ${addrRaw}`.match(/\d{2,4}\s*-\s*\d{2,4}/);
+            const dongHo = dongHoMatch ? dongHoMatch[0].replace(/\s+/g, '') : '';
+            const custName = (c.name || '').trim();
+
+            const dedupId = phone || dongHo || custName || aptRaw || timeKey;
+            const key = `${dateKey}__${dedupId}`;
+            const used = hasUsed ? item.report.usedProducts : [];
+            const addrText = `${aptRaw} ${addrRaw} ${detailRaw}`.trim();
+
+            const existing = jobMap.get(key);
+            // 같은 건이면 usedProducts 개수가 많거나 단지명이 더 구체적인 슬롯을 유지한다
+            if (!existing || used.length > existing.used.length || (used.length === existing.used.length && aptRaw.length > existing.aptRaw.length)) {
+                jobMap.set(key, { dateKey, timeKey, aptRaw, addrText, used });
+            }
+        }
+    }
+    return Array.from(jobMap.values());
+};

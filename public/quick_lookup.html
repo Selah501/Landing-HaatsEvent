@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>📞 통화중 스펙 조회기 - 하츠 충남대리점</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #0f172a;
+            --sub: #475569;
+            --border: #e2e8f0;
+            --primary: #1e3a8a;
+            --accent: #2563eb;
+            --danger-bg: #fef2f2;
+            --danger-bd: #fecaca;
+            --danger-tx: #b91c1c;
+            --event-bg: #ecfdf5;
+            --event-bd: #a7f3d0;
+            --event-tx: #047857;
+        }
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Malgun Gothic", sans-serif; }
+        body { margin: 0; padding: 14px; background: var(--bg); color: var(--text); -webkit-tap-highlight-color: transparent; }
+        .container { max-width: 900px; margin: 0 auto; padding-bottom: 40px; }
+
+        .search-sticky { position: sticky; top: 0; z-index: 50; background: var(--bg); padding: 6px 0 10px; }
+        .search-box {
+            display: flex; align-items: center; gap: 8px;
+            background: #fff; border: 2px solid var(--accent); border-radius: 12px;
+            padding: 10px 14px; box-shadow: 0 4px 12px rgba(37,99,235,0.12);
+        }
+        .search-box input {
+            flex: 1; border: none; outline: none; font-size: 16px; font-weight: 600; color: var(--text); background: transparent;
+        }
+        .clear-btn {
+            border: none; background: #e2e8f0; color: #475569; border-radius: 50%;
+            width: 26px; height: 26px; font-size: 14px; cursor: pointer; display: none; align-items: center; justify-content: center;
+        }
+        .chip-row { display: flex; gap: 6px; overflow-x: auto; padding: 10px 2px 2px; scrollbar-width: none; }
+        .chip-row::-webkit-scrollbar { display: none; }
+        .chip {
+            flex-shrink: 0; padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 700;
+            border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; transition: 0.15s;
+        }
+        .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+        .meta-bar { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--sub); margin: 4px 4px 10px; flex-wrap: wrap; gap: 6px; }
+
+        .apt-card {
+            background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+            margin-bottom: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.04); transition: border-color 0.15s;
+        }
+        .apt-card.verified { border-left: 5px solid #2563eb; background: linear-gradient(to right, #f8fbff, #ffffff 30%); }
+        .apt-card.searched { border-left: 5px solid #94a3b8; background: #ffffff; }
+        .apt-card.open { border-color: var(--accent); box-shadow: 0 6px 18px rgba(37,99,235,0.12); }
+        .apt-head {
+            padding: 13px 15px; display: flex; justify-content: space-between; align-items: center; gap: 10px; cursor: pointer; user-select: none;
+        }
+        .apt-head-left { flex: 1; min-width: 0; }
+        .apt-badges { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; align-items: center; }
+        .r-badge { font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; }
+        .r-naepo { background: #dbeafe; color: #1d4ed8; }
+        .r-yesan { background: #d1fae5; color: #047857; }
+        .r-asan { background: #fef3c7; color: #b45309; }
+
+        .src-verified { background: #1d4ed8; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 5px; }
+        .src-searched { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; }
+        .ev-live-badge { background: #dc2626; color: #fff; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 5px; animation: pulse 1.8s infinite; }
+        .ev-end-badge { background: #e2e8f0; color: #475569; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 5px; }
+        .warn-mini { background: var(--danger-bg); color: var(--danger-tx); border: 1px solid var(--danger-bd); font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 5px; }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.75; } }
+
+        .apt-title-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+        .apt-name { font-size: 16px; font-weight: 800; color: var(--text); }
+        .apt-scale { font-size: 12.5px; color: var(--sub); font-weight: 600; }
+        .apt-chevron { font-size: 14px; color: #94a3b8; transition: transform 0.2s; flex-shrink: 0; }
+        .apt-card.open .apt-chevron { transform: rotate(180deg); color: var(--accent); }
+
+        .apt-body { display: none; border-top: 1px solid var(--border); padding: 14px 15px; background: #fafcff; }
+        .apt-card.open .apt-body { display: block; }
+
+        .sec-block { margin-bottom: 13px; }
+        .sec-block:last-child { margin-bottom: 0; }
+        .sec-label { font-size: 11.5px; font-weight: 800; color: #64748b; margin-bottom: 7px; letter-spacing: 0.3px; }
+
+        .prod-cat-group { margin-bottom: 10px; }
+        .prod-cat-group:last-child { margin-bottom: 0; }
+        .prod-cat-title { font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+        .prod-box-list { display: flex; flex-direction: column; gap: 6px; }
+        .prod-box {
+            background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px;
+            display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+        }
+        .prod-box.is-std { border-color: #60a5fa; background: #f8fbff; box-shadow: 0 1px 4px rgba(37,99,235,0.08); }
+        .prod-box-info { flex: 1; min-width: 190px; }
+        .pb-line1 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+        .pb-name { font-size: 15px; font-weight: 800; color: #0f172a; letter-spacing: -0.2px; }
+        .pb-role-std { font-size: 10.5px; font-weight: 800; background: #1e40af; color: #fff; padding: 2px 6px; border-radius: 4px; }
+        .pb-role-alt { font-size: 10.5px; font-weight: 700; background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; padding: 1px 6px; border-radius: 4px; }
+        .pb-line2 { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+        .pb-price { font-size: 14px; font-weight: 800; color: #1d4ed8; font-family: 'Segoe UI', Roboto, sans-serif; }
+        .pb-perf-has { font-size: 12px; font-weight: 800; color: #047857; background: #d1fae5; padding: 2px 7px; border-radius: 5px; }
+        .pb-perf-zero { font-size: 11.5px; font-weight: 600; color: #94a3b8; }
+
+        .prod-actions { display: flex; gap: 5px; flex-shrink: 0; flex-wrap: wrap; }
+        .btn-mini {
+            border: none; border-radius: 6px; padding: 7px 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 3px; text-decoration: none;
+        }
+        .btn-set-std { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+        .btn-ba { background: #0f172a; color: #fff; }
+        .btn-detail { background: #2563eb; color: #fff; }
+
+        .ev-active-box {
+            background: var(--event-bg); border: 1px solid var(--event-bd); color: var(--event-tx);
+            border-radius: 9px; padding: 10px 12px; font-size: 13px; line-height: 1.5;
+        }
+        .ev-active-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+        .btn-ev-go { padding: 6px 10px; border-radius: 6px; background: #047857; color: #fff; text-decoration: none; font-size: 12px; font-weight: 700; }
+        .btn-ev-copy { padding: 6px 10px; border-radius: 6px; border: 1px solid #047857; background: #fff; color: #047857; font-size: 12px; font-weight: 700; cursor: pointer; }
+        .ev-hist-box {
+            background: #f8fafc; border: 1px solid #e2e8f0; color: #475569;
+            border-radius: 8px; padding: 8px 11px; font-size: 12.5px; line-height: 1.45;
+        }
+        .warn-box {
+            background: var(--danger-bg); border: 1px solid var(--danger-bd); color: var(--danger-tx);
+            border-radius: 9px; padding: 10px 12px; font-size: 13.5px; font-weight: 700; line-height: 1.45;
+        }
+
+        /* 모달 공통 */
+        .modal-backdrop {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 9999;
+            justify-content: center; align-items: center; padding: 12px;
+        }
+        .ba-modal-card {
+            background: #111827; color: #fff; border-radius: 14px; max-width: 560px; width: 100%;
+            overflow: hidden; border: 1px solid #374151;
+        }
+        .detail-modal-card {
+            background: #fff; color: #0f172a; border-radius: 14px; max-width: 600px; width: 100%;
+            height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.4);
+        }
+        .detail-modal-head {
+            padding: 10px 14px; background: #0f172a; color: #fff; display: flex; justify-content: space-between;
+            align-items: center; gap: 8px; flex-wrap: wrap;
+        }
+        .detail-modal-actions { display: flex; gap: 6px; align-items: center; }
+        .dm-btn {
+            border: none; border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+        }
+        .dm-edit { background: #f59e0b; color: #111827; }
+        .dm-copy { background: #2563eb; color: #fff; }
+        .dm-close { background: #374151; color: #fff; }
+
+        .ba-modal-head {
+            padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid #1f2937; font-weight: 700; font-size: 15px;
+        }
+        .ba-modal-close { background: none; border: none; color: #9ca3af; font-size: 24px; cursor: pointer; line-height: 1; }
+        .ba-modal-body { padding: 14px; }
+        .ba-wrap {
+            position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px;
+            border: 1px solid #374151; user-select: none; -webkit-user-select: none; background: #09090b;
+            touch-action: pan-y; cursor: ew-resize;
+        }
+        .ba-layer { position: absolute; inset: 0; overflow: hidden; background: #09090b; }
+        .ba-wrap img { position: absolute; top: 50%; left: 50%; width: 100%; height: 100%; pointer-events: none; transform-origin: center center; }
+        .ba-handle { position: absolute; top: 0; bottom: 0; width: 3px; background: #fff; box-shadow: 0 0 8px rgba(0,0,0,0.75); z-index: 6; pointer-events: none; }
+        .ba-knob {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 34px; height: 34px; border-radius: 50%; background: #2563eb; color: #fff;
+            border: 2px solid #fff; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+        }
+        .ba-tag { position: absolute; top: 10px; z-index: 5; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 5px; pointer-events: none; }
+        .ba-tag-b { left: 10px; background: rgba(220,38,38,0.85); color: #fff; }
+        .ba-tag-a { right: 10px; background: rgba(16,185,129,0.9); color: #fff; }
+        .ba-slide-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+        .ba-slide-tab {
+            padding: 5px 10px; border-radius: 6px; border: 1px solid #374151; background: #1f2937;
+            color: #d1d5db; font-size: 12px; font-weight: 700; cursor: pointer;
+        }
+        .ba-slide-tab.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div id="unified-header"></div>
+
+    <div class="search-sticky">
+        <div class="search-box">
+            <span style="font-size:18px;">📞</span>
+            <input type="text" id="q-input" placeholder="아파트명 2글자 입력 (예: 우방, 효성, 한성, 석탑)" autocomplete="off">
+            <button class="clear-btn" id="q-clear" onclick="clearSearch()">✕</button>
+        </div>
+        <div class="chip-row" id="region-chips">
+            <button class="chip active" onclick="setRegion('all', this)">전체</button>
+            <button class="chip" onclick="setRegion('내포신도시', this)">🔵 내포신도시</button>
+            <button class="chip" onclick="setRegion('예산역 부근', this)">🟢 예산역 부근</button>
+            <button class="chip" onclick="setRegion('아산 매곡리(20분)', this)">🟡 아산 매곡리(20분)</button>
+        </div>
+    </div>
+
+    <div class="meta-bar">
+        <span id="result-count">로딩 중...</span>
+        <span id="sync-info">기준: 상시 판매가 · 시공완료 실적 연동</span>
+    </div>
+
+    <div id="apt-cards"></div>
+</div>
+
+<!-- 스탠다드 Before/After 슬라이더 모달 -->
+<div id="ba-modal" class="modal-backdrop" onclick="if(event.target===this) closeBaModal()">
+    <div class="ba-modal-card">
+        <div class="ba-modal-head">
+            <span id="ba-modal-title">시공 전/후 비교</span>
+            <button class="ba-modal-close" onclick="closeBaModal()">&times;</button>
+        </div>
+        <div class="ba-modal-body">
+            <div class="ba-slide-tabs" id="ba-slide-tabs"></div>
+            <div id="ba-stage"></div>
+            <div style="margin-top:10px; font-size:12px; color:#9ca3af; text-align:center;">
+                ↔️ 가운데 파란 버튼을 좌우로 드래그해 전/후를 비교하세요 (스탠다드 상세페이지 기준)
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 인페이지 상세페이지 뷰어 모달 (원본 Read-Only + 수정/복사/닫기) -->
+<div id="detail-modal" class="modal-backdrop" onclick="if(event.target===this) closeDetailModal()">
+    <div class="detail-modal-card">
+        <div class="detail-modal-head">
+            <span id="dm-title" style="font-weight:800; font-size:14px;">상세페이지 보기</span>
+            <div class="detail-modal-actions">
+                <a id="dm-edit-btn" class="dm-btn dm-edit" href="./detail_hub.html" target="_blank">✏️ 수정</a>
+                <button id="dm-copy-btn" class="dm-btn dm-copy" onclick="copyCurrentDetailLink()">🔗 링크복사</button>
+                <button class="dm-btn dm-close" onclick="closeDetailModal()">✕ 닫기</button>
+            </div>
+        </div>
+        <iframe id="dm-iframe" src="" style="flex:1; width:100%; border:none; background:#fff;"></iframe>
+    </div>
+</div>
+
+<script src="./auth.js?v=5"></script>
+<script>
+const RTDB_BASE = "https://flyer-event-page-2026-default-rtdb.firebaseio.com";
+const isEmbed = new URLSearchParams(location.search).get("embed") === "1";
+
+let masterData = { apartments: [], std_products: {} };
+let rtdbProducts = {};
+let rtdbEvents = [];
+let completedList = [];
+let stdOverrides = {}; // RTDB /apt_std_overrides (단지별·품목별 1순위 스탠다드 지정)
+let openCardIndexes = new Set();
+let currentRegion = "all";
+let currentDetailUrl = "";
+
+const PRODUCT_RULES = [
+    { match: ["허리케인 일반", "허리케인(일반)", "허리케인 스텐", "허리케인(스텐)", "허리케인 900", "HRH-90S"], stdKey: "허리케인(스텐)", display: "허리케인 일반(HRH-90S)", fallbackPrice: 350000, rtdbMatch: ["HRH-90S", "허리케인 일반", "허리케인"], perfMatch: ["HRH-90S"] },
+    { match: ["스노우", "HSH-90WHCI"], stdKey: "허리케인 스노우", display: "허리케인 스노우(HSH-90WHCI)", fallbackPrice: 430000, rtdbMatch: ["HSH-90WHCI", "허리케인 스노우"], perfMatch: ["스노우", "HSH-90WHCI"] },
+    { match: ["무도어", "도어", "HDH-90S"], stdKey: "허리케인 무도어", display: "허리케인 도어/무도어(HDH-90S)", fallbackPrice: 450000, rtdbMatch: ["HDH-90S", "허리케인 무도어", "허리케인 도어"], perfMatch: ["무도어", "HDH-90S"] },
+    { match: ["테라", "DTR-90"], stdKey: "테라", display: "테라 주방후드(DTR-90MS)", fallbackPrice: 370000, rtdbMatch: ["DTR-90", "테라"], perfMatch: ["테라", "DTR-90"] },
+    { match: ["8502", "사각씽크볼", "사각싱크볼"], stdKey: "사각씽크볼 8502", display: "사각씽크볼 8502세트(HZ-EW8502SF)", fallbackPrice: 560000, rtdbMatch: ["HZ-EW8502", "사각씽크볼"], perfMatch: ["8502", "8503", "사각싱크볼", "사각씽크볼"] },
+    { match: ["티오람"], stdKey: "티오람미니", display: "티오람 미니(HMF-J300)", fallbackPrice: 240000, rtdbMatch: ["HMF-J300", "티오람 미니"], perfMatch: ["티오람 미니", "HMF-J300"] },
+    { match: ["제로크", "MD-N"], stdKey: "힘펠 제로크MD-N", display: "힘펠 제로크 MD-N(HV3-80-X)", fallbackPrice: 145000, rtdbMatch: ["MD-N", "제로크"], perfMatch: ["제로크", "MD-N"] },
+    { match: ["플렉스", "C2-100LFMD"], stdKey: null, display: "힘펠 중형 플렉스(C2-100LFMD)", fallbackPrice: 110000, rtdbMatch: ["C2-100LFMD", "플렉스"], perfMatch: ["플렉스", "C2-100LFMD"] },
+    { match: ["터보팬", "JV-102"], stdKey: null, display: "힘펠 소형 터보팬(JV-102)", fallbackPrice: 75000, rtdbMatch: ["JV-102", "터보팬"], perfMatch: ["터보팬", "JV-102"] }
+];
+
+function startApp() {
+    if (!isEmbed && typeof renderUnifiedHeader === "function") {
+        document.getElementById("unified-header").innerHTML = renderUnifiedHeader("quick_lookup", "📞 통화중 스펙 조회기");
+    }
+    loadAllData();
+}
+
+if (isEmbed && hasValidAdminAuth && hasValidAdminAuth()) {
+    startApp();
+} else {
+    initAdminAuth(startApp);
+}
+
+async function loadAllData() {
+    try {
+        const [masterRes, prodRes, evRes, resvRes, ovRes] = await Promise.all([
+            fetch("./data/apt_spec_master.json?v=" + Date.now()),
+            fetch(RTDB_BASE + "/products.json").catch(() => null),
+            fetch(RTDB_BASE + "/events.json").catch(() => null),
+            fetch(RTDB_BASE + "/reservations.json").catch(() => null),
+            fetch(RTDB_BASE + "/apt_std_overrides.json").catch(() => null)
+        ]);
+        masterData = await masterRes.json();
+        if (prodRes && prodRes.ok) rtdbProducts = (await prodRes.json()) || {};
+        if (evRes && evRes.ok) {
+            const eJson = await evRes.json();
+            rtdbEvents = Array.isArray(eJson) ? eJson.filter(Boolean) : Object.values(eJson || {}).filter(Boolean);
+        }
+        if (resvRes && resvRes.ok) extractCompletedReports((await resvRes.json()) || {});
+        if (ovRes && ovRes.ok) stdOverrides = (await ovRes.json()) || {};
+
+        document.getElementById("sync-info").textContent = `시트: ${masterData.updated_at?.slice(0,10) || "-"} · 상시판매가 · 완료실적 ${completedList.length}건 연동`;
+        renderCards();
+    } catch (e) {
+        console.error(e);
+        document.getElementById("apt-cards").innerHTML = `<div style="padding:30px;text-align:center;color:#ef4444;">데이터를 불러오지 못했습니다.</div>`;
+    }
+}
+
+function safeKey(str) {
+    return (str || "").replace(/[.#$\[\]\/\s·()]/g, "_");
+}
+
+async function setAsStandard(aptName, catKey, prodDisplay, cardIdx) {
+    const aKey = safeKey(aptName);
+    if (!stdOverrides[aKey]) stdOverrides[aKey] = {};
+    stdOverrides[aKey][catKey] = prodDisplay;
+    openCardIndexes.add(cardIdx);
+    renderCards();
+    try {
+        await fetch(`${RTDB_BASE}/apt_std_overrides/${encodeURIComponent(aKey)}/${encodeURIComponent(catKey)}.json`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(prodDisplay)
+        });
+        Swal.fire({ toast: true, position: "top", icon: "success", title: `⭐ '${prodDisplay}' 스탠다드 지정 완료`, showConfirmButton: false, timer: 1600 });
+    } catch (e) {
+        Swal.fire("오류", "저장 실패: " + e.message, "error");
+    }
+}
+
+function extractCompletedReports(resvObj) {
+    if (typeof window.extractUniqueCompletedJobs === "function") {
+        completedList = window.extractUniqueCompletedJobs(resvObj);
+        return;
+    }
+    completedList = [];
+}
+
+function getAptTokens(aptName) {
+    const core = aptName.replace(/아파트|플레이스|타워|1차|2차|1단지|2단지|\(.*?\)/g, "").trim();
+    const tokens = [aptName, core].filter(t => t.length >= 2);
+    if (aptName.includes("효성")) tokens.push("효성");
+    if (aptName.includes("LH스타힐스")) tokens.push("LH", "스타힐스");
+    if (aptName.includes("중흥")) tokens.push("중흥");
+    if (aptName.includes("경남")) tokens.push("경남");
+    if (aptName.includes("모아엘가")) tokens.push("모아엘가");
+    if (aptName.includes("이지더원1")) tokens.push("이지더원1", "이지더원 1");
+    if (aptName.includes("이지더원2")) tokens.push("이지더원2", "이지더원 2");
+    return tokens;
+}
+
+function getAptPerformance(aptName) {
+    const tokens = getAptTokens(aptName);
+    const matched = completedList.filter(r => tokens.some(t => r.addrText.includes(t)));
+    const prodCounts = {};
+    for (const r of matched) {
+        for (const u of r.used) {
+            const uname = u.name || "";
+            const qty = Number(u.qty) || 1;
+            for (const rule of PRODUCT_RULES) {
+                if (rule.perfMatch.some(pm => uname.includes(pm))) {
+                    prodCounts[rule.display] = (prodCounts[rule.display] || 0) + qty;
+                }
+            }
+        }
+    }
+    return { totalJobs: matched.length, prodCounts };
+}
+
+function findLivePrice(rule) {
+    const vals = Object.values(rtdbProducts || {});
+    for (const kw of rule.rtdbMatch) {
+        const found = vals.find(p => p && ((p.model || "").includes(kw) || (p.name || "").includes(kw)));
+        if (found && Number(found.price) > 0) return Number(found.price);
+    }
+    return rule.fallbackPrice;
+}
+
+function parseOrderedProducts(aptName, catKey, rawText) {
+    if (!rawText || rawText === "-") return [];
+    const parts = rawText.split(/[·,/]/).map(s => s.trim()).filter(Boolean);
+    const ordered = [];
+    const seen = new Set();
+    for (const part of parts) {
+        for (const rule of PRODUCT_RULES) {
+            if (rule.match.some(m => part.includes(m)) && !seen.has(rule.display)) {
+                seen.add(rule.display);
+                ordered.push({ ...rule, price: findLivePrice(rule) });
+                break;
+            }
+        }
+    }
+    if (ordered.length === 0) {
+        for (const rule of PRODUCT_RULES) {
+            if (rule.match.some(m => rawText.includes(m)) && !seen.has(rule.display)) {
+                seen.add(rule.display);
+                ordered.push({ ...rule, price: findLivePrice(rule) });
+            }
+        }
+    }
+    // RTDB 스탠다드 우선순위 오버라이드 반영 (맨 앞으로 이동)
+    const ovName = stdOverrides[safeKey(aptName)]?.[catKey];
+    if (ovName) {
+        const idx = ordered.findIndex(o => o.display === ovName);
+        if (idx > 0) {
+            const [picked] = ordered.splice(idx, 1);
+            ordered.unshift(picked);
+        }
+    }
+    return ordered.map((o, i) => ({ ...o, isStandard: i === 0 }));
+}
+
+function matchEventsForApt(aptName) {
+    const tokens = getAptTokens(aptName);
+    const active = [];
+    const ended = [];
+    for (const ev of rtdbEvents) {
+        const hay = `${ev.targetApt || ""} ${ev.title || ""}`;
+        if (!tokens.some(t => hay.includes(t))) continue;
+        if (ev.status === "active") active.push(ev);
+        else ended.push(ev);
+    }
+    return { active, ended };
+}
+
+function formatWon(n) { return Number(n).toLocaleString("ko-KR") + "원"; }
+
+function clearSearch() {
+    const inp = document.getElementById("q-input");
+    inp.value = "";
+    document.getElementById("q-clear").style.display = "none";
+    renderCards();
+    inp.focus();
+}
+
+function setRegion(r, btn) {
+    currentRegion = r;
+    document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+    btn.classList.add("active");
+    renderCards();
+}
+
+document.getElementById("q-input").addEventListener("input", (e) => {
+    document.getElementById("q-clear").style.display = e.target.value ? "flex" : "none";
+    renderCards();
+});
+
+function renderCards() {
+    const q = document.getElementById("q-input").value.trim().toLowerCase();
+    const list = (masterData.apartments || []).filter(a => {
+        if (currentRegion !== "all" && a.region !== currentRegion) return false;
+        if (!q) return true;
+        const hay = `${a.apt_name} ${a.region} ${a.rec_hood} ${a.rec_sink} ${a.rec_vent} ${a.notes}`.toLowerCase();
+        return hay.includes(q);
+    });
+
+    document.getElementById("result-count").textContent = `검색 결과 ${list.length}개 단지`;
+    const wrap = document.getElementById("apt-cards");
+    if (list.length === 0) {
+        wrap.innerHTML = `<div style="padding:36px;text-align:center;color:#64748b;background:#fff;border-radius:12px;">일치하는 단지가 없습니다. 두 글자(예: 우방, 효성)로 검색해 보세요.</div>`;
+        return;
+    }
+
+    wrap.innerHTML = list.map((a, idx) => {
+        const rCls = a.region.includes("내포") ? "r-naepo" : a.region.includes("예산") ? "r-yesan" : "r-asan";
+        const perf = getAptPerformance(a.apt_name);
+        const isVerified = perf.totalJobs > 0 || (a.evidence || "").includes("자체 시공실적");
+        const evMatch = matchEventsForApt(a.apt_name);
+        const hasActiveEv = evMatch.active.length > 0;
+        const hasEndedEv = !hasActiveEv && evMatch.ended.length > 0;
+        const hasWarn = /필수|주의|불가|확인|간섭|마감판|PT상판/.test(a.notes || "");
+        const isOpen = list.length === 1 || openCardIndexes.has(idx);
+
+        const hoodItems = parseOrderedProducts(a.apt_name, "hood", a.rec_hood);
+        const sinkItems = parseOrderedProducts(a.apt_name, "sink", a.rec_sink);
+        const ventItems = parseOrderedProducts(a.apt_name, "vent", a.rec_vent);
+
+        const renderProdGroup = (catIcon, catName, catKey, items, rawText) => {
+            if (!items.length && (!rawText || rawText === "-")) return "";
+            const boxesHtml = items.length ? items.map(it => {
+                const cnt = perf.prodCounts[it.display] || 0;
+                const hasBa = it.stdKey && masterData.std_products[it.stdKey]?.slides?.length;
+                const stdProd = it.stdKey ? masterData.std_products[it.stdKey] : null;
+                return `
+                <div class="prod-box ${it.isStandard ? 'is-std' : ''}">
+                    <div class="prod-box-info">
+                        <div class="pb-line1">
+                            <span class="pb-name">${it.display}</span>
+                            ${it.isStandard
+                                ? `<span class="pb-role-std">⭐ 스탠다드</span>`
+                                : `<span class="pb-role-alt">대체</span>`}
+                        </div>
+                        <div class="pb-line2">
+                            <span class="pb-price">${formatWon(it.price)}</span>
+                            ${cnt > 0
+                                ? `<span class="pb-perf-has">실적 ${cnt}세트</span>`
+                                : `<span class="pb-perf-zero">실적 0세트</span>`}
+                        </div>
+                    </div>
+                    <div class="prod-actions">
+                        ${!it.isStandard ? `<button class="btn-mini btn-set-std" onclick="setAsStandard('${a.apt_name.replace(/'/g,"\\'")}', '${catKey}', '${it.display.replace(/'/g,"\\'")}', ${idx})">⬆ 스탠다드</button>` : ""}
+                        ${hasBa ? `<button class="btn-mini btn-ba" onclick="openBaModal('${it.stdKey}')">📸 B/A</button>` : ""}
+                        ${stdProd ? `<button class="btn-mini btn-detail" onclick="openDetailModal('${stdProd.db_id}', '${it.display.replace(/'/g,"\\'")}')">📄 상세페이지</button>` : ""}
+                    </div>
+                </div>`;
+            }).join("") : `<div class="ev-hist-box">${rawText}</div>`;
+
+            return `
+            <div class="prod-cat-group">
+                <div class="prod-cat-title">${catIcon} ${catName}</div>
+                <div class="prod-box-list">${boxesHtml}</div>
+            </div>`;
+        };
+
+        let activeEvHtml = "";
+        if (hasActiveEv) {
+            activeEvHtml = evMatch.active.map(ev => {
+                const evUrl = `https://haatz.shop/?event=${encodeURIComponent(ev.id || "")}`;
+                const prods = [...(ev.mainProducts || []), ...(ev.optionProducts || [])]
+                    .filter(p => p && p.name && Number(p.price) > 0)
+                    .map(p => `${p.name} <b>${formatWon(p.price)}</b>`)
+                    .join(" / ");
+                return `<div class="ev-active-box">
+                    <b>🔥 이벤트중: ${ev.title || ev.targetApt}</b> ${ev.period ? `(${ev.period})` : ""}
+                    ${prods ? `<div style="margin-top:4px;font-size:12.5px;">할인가: ${prods}</div>` : ""}
+                    <div class="ev-active-actions">
+                        <button type="button" class="btn-ev-go" style="border:none;cursor:pointer;" onclick="openEventModal('${evUrl}', '${(ev.title || ev.targetApt || '이벤트페이지').replace(/'/g, "\\'")}')">🔥 이벤트페이지 보기</button>
+                        <button type="button" class="btn-ev-copy" onclick="copyText('${evUrl}', '이벤트페이지 링크 복사됨!')">🔗 이벤트 링크 복사</button>
+                    </div>
+                </div>`;
+            }).join("");
+        }
+
+        let endedEvHtml = "";
+        if (evMatch.ended.length > 0) {
+            const histList = evMatch.ended.slice(0, 3).map(ev => {
+                const t = (ev.title || ev.targetApt || "").replace(/\[.*?\]/g, "").trim();
+                const p = ev.period ? ` (${ev.period})` : "";
+                return `${t}${p}`;
+            }).join(" · ");
+            endedEvHtml = `<div class="ev-hist-box">📅 <b>이벤트종료 이력:</b> ${histList}</div>`;
+        }
+
+        return `
+        <div class="apt-card ${isVerified ? 'verified' : 'searched'} ${isOpen ? 'open' : ''}" id="card-${idx}">
+            <div class="apt-head" onclick="toggleCard(${idx})">
+                <div class="apt-head-left">
+                    <div class="apt-badges">
+                        <span class="r-badge ${rCls}">${a.region}</span>
+                        ${isVerified
+                            ? `<span class="src-verified">✅ 시공검증${perf.totalJobs > 0 ? ` (${perf.totalJobs}건)` : ''}</span>`
+                            : `<span class="src-searched">🔍 검색스펙</span>`}
+                        ${hasActiveEv ? `<span class="ev-live-badge">🔥 이벤트중</span>` : ""}
+                        ${hasEndedEv ? `<span class="ev-end-badge">📅 이벤트종료</span>` : ""}
+                        ${hasWarn ? `<span class="warn-mini">⚠️ 특기</span>` : ""}
+                    </div>
+                    <div class="apt-title-row">
+                        <span class="apt-name">${a.apt_name}</span>
+                        <span class="apt-scale">${a.scale_year} · ${a.priority}</span>
+                    </div>
+                </div>
+                <span class="apt-chevron">▼</span>
+            </div>
+            <div class="apt-body">
+                <div class="sec-block">
+                    <div class="sec-label">1. 제품별 스펙 · 상시 판매가 · 시공 실적 (1번째=⭐스탠다드)</div>
+                    ${renderProdGroup("🍳", "주방후드", "hood", hoodItems, a.rec_hood)}
+                    ${renderProdGroup("🚰", "씽크볼 / 수전", "sink", sinkItems, a.rec_sink)}
+                    ${renderProdGroup("💨", "욕실 환풍기", "vent", ventItems, a.rec_vent)}
+                </div>
+
+                <div class="sec-block">
+                    <div class="sec-label">2. 현장특기 / 주의사항</div>
+                    <div class="${hasWarn ? 'warn-box' : 'ev-hist-box'}">
+                        ${hasWarn ? '⚠️ ' : '📌 '}${a.notes || "특이사항 없음"}
+                        <div style="margin-top:4px;font-size:11.5px;font-weight:500;opacity:0.85;">근거: ${a.evidence || "-"}</div>
+                    </div>
+                </div>
+
+                ${(activeEvHtml || endedEvHtml) ? `
+                <div class="sec-block">
+                    <div class="sec-label">3. 이벤트 연동 현황</div>
+                    <div style="display:flex; flex-direction:column; gap:6px;">
+                        ${activeEvHtml}
+                        ${endedEvHtml}
+                    </div>
+                </div>` : ""}
+            </div>
+        </div>`;
+    }).join("");
+}
+
+function toggleCard(idx) {
+    if (openCardIndexes.has(idx)) openCardIndexes.delete(idx);
+    else openCardIndexes.add(idx);
+    const el = document.getElementById("card-" + idx);
+    if (el) el.classList.toggle("open");
+}
+
+function copyText(txt, msg) {
+    navigator.clipboard.writeText(txt).then(() => {
+        Swal.fire({ toast: true, position: "top", icon: "success", title: msg, showConfirmButton: false, timer: 1600 });
+    }).catch(() => {
+        prompt("아래 링크를 복사하세요:", txt);
+    });
+}
+
+// 인페이지 상세페이지 모달 (Level 3 원본 Read-Only)
+function openDetailModal(dbId, title) {
+    currentDetailUrl = `https://haatz.shop/product.html?id=${encodeURIComponent(dbId)}`;
+    document.getElementById("dm-title").textContent = title || "상세페이지 보기";
+    const editBtn = document.getElementById("dm-edit-btn");
+    editBtn.style.display = "inline-flex";
+    editBtn.href = `./detail_hub.html?id=${encodeURIComponent(dbId)}`;
+    document.getElementById("dm-copy-btn").dataset.copyMsg = "스탠다드 상세페이지 링크 복사됨!";
+    document.getElementById("dm-iframe").src = `./product.html?id=${encodeURIComponent(dbId)}`;
+    document.getElementById("detail-modal").style.display = "flex";
+}
+
+// 인페이지 이벤트페이지 모달 (모바일 복귀 동선 최적화)
+function openEventModal(evUrl, title) {
+    currentDetailUrl = evUrl;
+    document.getElementById("dm-title").textContent = `🔥 ${title || "이벤트페이지"}`;
+    document.getElementById("dm-edit-btn").style.display = "none";
+    document.getElementById("dm-copy-btn").dataset.copyMsg = "이벤트페이지 링크 복사됨!";
+    const rel = evUrl.replace("https://haatz.shop", ".");
+    document.getElementById("dm-iframe").src = rel;
+    document.getElementById("detail-modal").style.display = "flex";
+}
+
+function closeDetailModal() {
+    document.getElementById("detail-modal").style.display = "none";
+    document.getElementById("dm-iframe").src = "";
+}
+
+function copyCurrentDetailLink() {
+    const msg = document.getElementById("dm-copy-btn").dataset.copyMsg || "링크 복사됨!";
+    if (currentDetailUrl) copyText(currentDetailUrl, msg);
+}
+
+// 스탠다드 Before/After 슬라이더 모달
+let currentModalProd = null;
+function openBaModal(stdKey) {
+    const prod = masterData.std_products[stdKey];
+    if (!prod || !prod.slides || !prod.slides.length) {
+        Swal.fire("안내", "등록된 B/A 슬라이드 사진이 없습니다.", "info");
+        return;
+    }
+    currentModalProd = prod;
+    document.getElementById("ba-modal-title").textContent = `📸 ${prod.title} (전/후 비교)`;
+    const tabsEl = document.getElementById("ba-slide-tabs");
+    tabsEl.innerHTML = prod.slides.map((s, i) =>
+        `<button class="ba-slide-tab ${i===0?'active':''}" onclick="renderBaSlide(${i}, this)">${s.label || ('비교 ' + (i+1))}</button>`
+    ).join("");
+    renderBaSlide(0, tabsEl.children[0]);
+    document.getElementById("ba-modal").style.display = "flex";
+}
+
+function renderBaSlide(idx, btn) {
+    if (!currentModalProd) return;
+    document.querySelectorAll(".ba-slide-tab").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    const s = currentModalProd.slides[idx];
+    const stage = document.getElementById("ba-stage");
+    stage.innerHTML = `
+        <div class="ba-wrap" id="modal-ba-wrap">
+            <span class="ba-tag ba-tag-b">시공 전</span>
+            <span class="ba-tag ba-tag-a">시공 후</span>
+            <div class="ba-layer ba-after" style="clip-path: inset(0 0 0 50%);">
+                <img src="${s.after_url}" style="${s.after_style || 'object-fit:cover; transform:translate(-50%,-50%);'}" alt="시공 후">
+            </div>
+            <div class="ba-layer ba-before" style="clip-path: inset(0 50% 0 0);">
+                <img src="${s.before_url}" style="${s.before_style || 'object-fit:cover; transform:translate(-50%,-50%);'}" alt="시공 전">
+            </div>
+            <div class="ba-handle" style="left: 50%;"><div class="ba-knob">↔</div></div>
+        </div>
+    `;
+    bindSliderEvents(document.getElementById("modal-ba-wrap"));
+}
+
+function bindSliderEvents(wrap) {
+    const beforeClip = wrap.querySelector(".ba-before");
+    const afterClip = wrap.querySelector(".ba-after");
+    const handle = wrap.querySelector(".ba-handle");
+    let dragging = false;
+    const move = (clientX) => {
+        const r = wrap.getBoundingClientRect();
+        if (!r.width) return;
+        let pct = Math.max(0, Math.min(100, ((clientX - r.left) / r.width) * 100));
+        beforeClip.style.clipPath = `inset(0 ${100 - pct}% 0 0)`;
+        afterClip.style.clipPath = `inset(0 0 0 ${pct}%)`;
+        handle.style.left = pct + "%";
+    };
+    wrap.addEventListener("mousedown", e => { dragging = true; move(e.clientX); });
+    window.addEventListener("mousemove", e => { if (dragging) move(e.clientX); });
+    window.addEventListener("mouseup", () => { dragging = false; });
+    wrap.addEventListener("touchstart", e => { if (e.touches?.length) { dragging = true; move(e.touches[0].clientX); } }, { passive: true });
+    window.addEventListener("touchmove", e => { if (dragging && e.touches?.length) move(e.touches[0].clientX); }, { passive: true });
+    window.addEventListener("touchend", () => { dragging = false; });
+}
+
+function closeBaModal() {
+    document.getElementById("ba-modal").style.display = "none";
+}
+</script>
+</body>
+</html>

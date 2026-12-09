@@ -1,0 +1,476 @@
+{
+  "updated_at": "2026-12-09 15:57:58",
+  "source_sheet_id": "1hIutaDKB2wJbdBxU8IW_AH0YiIvyF1_lM1jbI0HqDmM",
+  "count": 29,
+  "apartments": [
+    {
+      "region": "내포신도시",
+      "apt_name": "효성해링턴플레이스",
+      "scale_year": "560세대 / 2014",
+      "rec_hood": "허리케인 스노우(HSH-90WHCI) · 무도어(HDH-90S)",
+      "rec_sink": "사각씽크볼 8502 풀세트(HZ-EW8502SF)",
+      "rec_vent": "티오람 미니 / 제로크 MD-N + 아크릴마감판(필수)",
+      "notes": "안방 Bafer 대형타공 → 아크릴마감판 필수, SMC천장",
+      "evidence": "자체 시공실적 다수 (안방/거실/후드)",
+      "ref_link": "내부 B/A 보유 (104-2302, 109-1503 등 72장+)",
+      "priority": "핵심 실적단지 (안방스페셜)"
+    },
+    {
+      "region": "내포신도시",
+      "apt_name": "LH스타힐스",
+      "scale_year": "2,127세대 / 2015",
+      "rec_hood": "허리케인 스텐(HRH-90S) · 스노우(HSH-90WHCI)",
+      "rec_sink": "사각씽크볼 8502 풀세트 + 폰테210 수전",
+      "rec_vent": "티오람 미니 / 제로크 MD-N (안방 배관간섭 시 흡기형)",
+      "notes": "화약고정 후드브라켓·특이소화노즐·짧은수전연결선 주의",
+      "evidence": "자체 시공실적 최다 (2026.07~10)",
+      "ref_link": "내부 B/A 보유 (121-1002, 102-603 등 148장+)",
+      "priority": "최상위 핵심단지 (26.11 오픈)"
+    },
+    {
+      "region": "내포신도시",
+      "apt_name": "모아엘가",
+      "scale_year": "1,260세대 / 2016",
+      "rec_hood": "테라(DTR-90MSCI) · 허리케인 900",
+      "rec_sink": "사각씽크볼 8502 풀세트",
+      "rec_vent": "티오람 미니 (욕실2곳 수요) · 제로크 MD-N",
+      "notes": "SMC 천장·샤워부스 구조, 자가 70%+ 반응 최상",
+      "evidence": "자체 시공실적 다수 (2026.07~09)",
+      "ref_link": "내부 B/A 보유 (111-1701 등)",
+      "priority": "최상위 핵심단지 (26.11 오픈)"
+    },
+    {
+      "region": "내포신도시",
+      "apt_name": "중흥S클래스",
+      "scale_year": "1,660세대 / 2016",
+      "rec_hood": "허리케인 도어(HDH-90S) · 테라(DTR-90)",
+      "rec_sink": "사각씽크볼 8502 풀세트",
+      "rec_vent": "티오람 미니 + 아크릴마감판(타공확인)",
+      "notes": "납작배관 간섭 이슈 체크, 아크릴마감판 지참 권장",
+      "evidence": "자체 시공실적 (2026.08)",
+      "ref_link": "게시물 101장 / 55,000원(월)",
+      "priority": "핵심 순환단지"
+    },
+    {
+      "region": "내포신도시",
+      "apt_name": "경남아너스빌",
+      "scale_year": "990세대 / 2016",
+      "rec_hood": "테라(DTR-90MSCI) · 허리케인 900",
+      "rec_sink": "사각씽크볼 8502 풀세트",
+      "rec_vent": "티오람 미니 · 제로크 MD-N",
+      "notes": "기존 전동댐퍼 불량 사례 다수 → 스마트댐퍼 제안, 소화기연동",
+      "evidence": "자체 시공실적 (2026.07~09)",
+      "ref_link": "지상1층 19장+관리소 1장(21장)",
+      "priority": "핵심 순환단지"
+    },
+    {
+      "region": "내포신도시",
+      "apt_name": "이지더원1차",
+      "scale_year": "892세대 / 2015",
+      "rec_hood": "허리케인 도어(HDH-90S) · 스텐",
+      "rec_sink": "사각씽크볼 8502 풀세트",
+      "rec_vent": "티오람 미니 · 중형 플렉스 댐퍼",
+      "notes": "기존 힘펠 소형(JV-201) 설치 → 복합기 타공확장 가능",
+      "evidence": "자체 시공실적 (2026.06~07)",
+      "ref_link": "내부 실적 보유",
+      "priority": "순환 타겟단지"
+    },
+    {
+      "region": "내포신도시",
+      "apt_name": "이지더원2차",
+      "scale_year": "832세대 / 2017",
+      "rec_hood": "허리케인 도어(HDH-90S) · 스텐",
+      "rec_sink": "사각씽크볼 8502 풀세트",
+      "rec_vent": "제로크 MD-N · 티오람 미니 (배관간섭 체크)",
+      "notes": "SMC 평천장, 2대 예약 시 배관간섭으로 1대 제로크 변경 사례",
+      "evidence": "자체 시공실적 (2026.06~09)",
+      "ref_link": "내부 실적 보유",
+      "priority": "순환 타겟단지"
+    },
+    {
+      "region": "내포신도시",
+      "apt_name": "극동·롯데캐슬",
+      "scale_year": "1,823세대 / 2012~14",
+      "rec_hood": "허리케인 900 · 테라",
+      "rec_sink": "사각씽크볼 8502 풀세트",
+      "rec_vent": "티오람 미니 · 제로크 MD-N",
+      "notes": "롯데캐슬은 단순전단지 무반응 경향 → 문자/후기 결합",
+      "evidence": "이벤트 이력 (2026.06~08)",
+      "ref_link": "극동 56장 / 롯데 65장",
+      "priority": "순환/보조 타겟"
+    },
+    {
+      "region": "예산역 부근",
+      "apt_name": "예산우방유쉘아파트",
+      "scale_year": "499세대 / 2009",
+      "rec_hood": "허리케인 900 (스텐/스노우/도어)",
+      "rec_sink": "사각씽크볼 8502 풀세트 (가장 활발!)",
+      "rec_vent": "제로크 MD-N · 티오람 미니",
+      "notes": "인조대리석 상판 + 900 빌트인/침니 구조 → 내포 스탠다드 100% 직결",
+      "evidence": "블로그 확인 (벨라고 사각싱크볼·한샘900후드)",
+      "ref_link": "https://blog.naver.com/house-refill/223647031472",
+      "priority": "1순위 (A코스·벚꽃로)"
+    },
+    {
+      "region": "예산역 부근",
+      "apt_name": "예산발연리슈빌아파트",
+      "scale_year": "446세대 / 2008",
+      "rec_hood": "허리케인 900 (스텐/도어/스노우)",
+      "rec_sink": "사각씽크볼 8502 풀세트 + 폰테210/3way",
+      "rec_vent": "제로크 MD-N · 티오람 미니",
+      "notes": "대형평수 인테리어·단독 사각싱크볼(고니엠보+절수페달) 교체 활발",
+      "evidence": "블로그 확인 (잘한다싱크·만능종합설비)",
+      "ref_link": "https://blog.naver.com/njw0402/224210367917",
+      "priority": "1순위 (A코스·벚꽃로)"
+    },
+    {
+      "region": "예산역 부근",
+      "apt_name": "예산1차세광엔리치타워",
+      "scale_year": "465세대 / 2006",
+      "rec_hood": "허리케인 900 (하츠 매립/스텐/도어)",
+      "rec_sink": "사각씽크볼 8502 (780~850 규격 실측)",
+      "rec_vent": "중형 플렉스 댐퍼 · 제로크 MD-N",
+      "notes": "실제 하츠 주방후드 부분수리·백조 사각볼·욕실 평돔천장 사례 확인",
+      "evidence": "블로그 확인 (부분수리 하츠후드·홍성씽크)",
+      "ref_link": "https://blog.naver.com/i_orot/224304807045",
+      "priority": "1순위 (B코스·산성리)"
+    },
+    {
+      "region": "예산역 부근",
+      "apt_name": "석탑유익아파트",
+      "scale_year": "721세대 / 1997",
+      "rec_hood": "허리케인 900 (41평) / 600mm 확인(24평)",
+      "rec_sink": "사각씽크볼 8502 (850급 호환 확인)",
+      "rec_vent": "중형 플렉스 댐퍼 · 소형 터보팬",
+      "notes": "24평~41평 평형 다양 → 24평 600mm vs 대형 900mm 사전확인 필수",
+      "evidence": "블로그 확인 (LX 하츠후드·한샘 침니900/CDS85)",
+      "ref_link": "https://blog.naver.com/kuj3348/222613749785",
+      "priority": "1순위 (B코스·주교리)"
+    },
+    {
+      "region": "예산역 부근",
+      "apt_name": "예산한신아파트(서오백송)",
+      "scale_year": "496세대 / 1996",
+      "rec_hood": "허리케인 900 / 600mm 현장 확인",
+      "rec_sink": "인조대리석 리모델링 세대 8502 가능",
+      "rec_vent": "소형 터보팬(JV-102) · 중형 플렉스 댐퍼",
+      "notes": "1996년 구축 → 노후 주방후드·욕실 소형팬 교체 수요 중심",
+      "evidence": "블로그 사례 희소 (구축 일반패턴)",
+      "ref_link": "현장 방문 시 후드규격 체크",
+      "priority": "1순위 (B코스·산성리)"
+    },
+    {
+      "region": "예산역 부근",
+      "apt_name": "예산서오1차·2차",
+      "scale_year": "474세대 / 1991~92",
+      "rec_hood": "600mm 통후드/슬라이딩 비율 높음 (900 확인)",
+      "rec_sink": "⚠️ 구형 PT상판 세대 싱크볼 단독컷팅 불가",
+      "rec_vent": "소형 터보팬(JV-102) · 중형 플렉스 댐퍼",
+      "notes": "블로그 확인: PT언더상판 세대 존재 + 후드자리 타일덧방 간섭 주의",
+      "evidence": "블로그 확인 (큰빛싱크케어·LX 600통후드)",
+      "ref_link": "https://blog.naver.com/kbsink1/60137983233",
+      "priority": "2순위 (B코스·직접협의)"
+    },
+    {
+      "region": "예산역 부근",
+      "apt_name": "예산이에스아뜨리움",
+      "scale_year": "174세대 / 2015",
+      "rec_hood": "허리케인 900 (스텐/스노우/도어)",
+      "rec_sink": "사각씽크볼 8502 풀세트",
+      "rec_vent": "티오람 미니 · 제로크 MD-N",
+      "notes": "2015년 준신축(내포 초기와 동일 연식) → 11년차 교체 진입",
+      "evidence": "블로그 확인 (탄성코트·필름 입주수리)",
+      "ref_link": "https://blog.naver.com/hanssem_yesan",
+      "priority": "2순위 (A코스·벚꽃로)"
+    },
+    {
+      "region": "예산역 부근",
+      "apt_name": "산성주공아파트",
+      "scale_year": "448세대 / 2000",
+      "rec_hood": "600mm / 900mm 현장 확인",
+      "rec_sink": "인조대리석 교체 세대 8502 (PT상판 주의)",
+      "rec_vent": "소형 터보팬 · 중형 플렉스 댐퍼",
+      "notes": "26년차 구축 주공 → 관리소 연락처 현장 확인 후 가성비 후드/팬 공략",
+      "evidence": "k-apt 기본스펙",
+      "ref_link": "현장 확인 필요",
+      "priority": "2순위 (확인 후 편입)"
+    },
+    {
+      "region": "예산역 부근",
+      "apt_name": "유익효도마을아파트",
+      "scale_year": "182세대 / 1998",
+      "rec_hood": "600mm 슬라이딩/통후드 중심 확인",
+      "rec_sink": "소형 볼(780이하) 가능성 → 실측 필수",
+      "rec_vent": "소형 터보팬(JV-102) · 중형 플렉스 댐퍼",
+      "notes": "16평형 위주 1개동 소형 단지 → 저단가/무료 직접협의 후 소형 설비 공략",
+      "evidence": "블로그 확인 (16평형 정보)",
+      "ref_link": "현장 협의(041-335-1252)",
+      "priority": "2순위 (비의무·소형)"
+    },
+    {
+      "region": "예산역 부근",
+      "apt_name": "애플타운나임아파트",
+      "scale_year": "108세대 / 2001",
+      "rec_hood": "600mm / 900mm 현장 확인",
+      "rec_sink": "실측 필수",
+      "rec_vent": "소형 터보팬 · 중형 플렉스 댐퍼",
+      "notes": "1개동 나홀로 단지 → 인근 B코스 이동 시 동선 여유 있을 때만 협의",
+      "evidence": "k-apt 기본스펙",
+      "ref_link": "전화확인(041-333-4011)",
+      "priority": "3순위 (초소형)"
+    },
+    {
+      "region": "예산역 부근",
+      "apt_name": "예산발연휴먼시아",
+      "scale_year": "516세대 / 2010",
+      "rec_hood": "임대단지 (자가교체 제한)",
+      "rec_sink": "-",
+      "rec_vent": "-",
+      "notes": "국민·공공임대 단지로 전단지 영업 효율 낮음 (참고용)",
+      "evidence": "k-apt 기본스펙",
+      "ref_link": "-",
+      "priority": "제외/참고"
+    },
+    {
+      "region": "아산 매곡리(20분)",
+      "apt_name": "배방한성필하우스1단지",
+      "scale_year": "396세대 / 2006.12",
+      "rec_hood": "허리케인 900 / 600(평형확인)",
+      "rec_sink": "사각씽크볼 8502 풀세트",
+      "rec_vent": "중형 플렉스 댐퍼 · 제로크 MD-N",
+      "notes": "매곡리 7분 최인접·사각싱크볼 교체 활발",
+      "evidence": "블로그 확인 (한스 사각볼·하츠후드)",
+      "ref_link": "https://blog.naver.com/veteran44/223844080323",
+      "priority": "1순위 (A코스·배방로58)"
+    },
+    {
+      "region": "아산 매곡리(20분)",
+      "apt_name": "배방한성필하우스2단지",
+      "scale_year": "254세대 / 2007.07",
+      "rec_hood": "허리케인 900 / 600(평형확인)",
+      "rec_sink": "사각씽크볼 8502 풀세트",
+      "rec_vent": "중형 플렉스 댐퍼 (무타공 직결!)",
+      "notes": "기존 환풍기와 타공 동일 → 힘펠 플렉스 무타공 직결",
+      "evidence": "블로그 확인 (집수리대마왕 무타공)",
+      "ref_link": "https://blog.naver.com/zibsuree/224024902244",
+      "priority": "1순위 (A코스·배방로58)"
+    },
+    {
+      "region": "아산 매곡리(20분)",
+      "apt_name": "배방중앙하이츠2차",
+      "scale_year": "298세대 / 2006.06",
+      "rec_hood": "허리케인 900 (스텐/스노우)",
+      "rec_sink": "사각씽크볼 8502 풀세트",
+      "rec_vent": "중형 플렉스 댐퍼 · 제로크 MD-N",
+      "notes": "한성1·2단지와 한 블록·사각싱크볼 교체 활발",
+      "evidence": "블로그 확인 (한스엠보·백조)",
+      "ref_link": "https://blog.naver.com/perfect-1646/223602534630",
+      "priority": "1순위 (A코스·배방로58)"
+    },
+    {
+      "region": "아산 매곡리(20분)",
+      "apt_name": "배방푸르지오2차",
+      "scale_year": "379세대 / 2015.03",
+      "rec_hood": "허리케인 900 · 테라",
+      "rec_sink": "사각씽크볼 8502 + 폰테210/폭포",
+      "rec_vent": "티오람 미니 · 제로크 MD-N",
+      "notes": "내포와 동일 11년차·860/850 사각볼+폭포수전 활발",
+      "evidence": "블로그 확인 (한스SQJ980EEC·까미노)",
+      "ref_link": "https://blog.naver.com/gur3301/224218803974",
+      "priority": "1순위 (A코스·배방로58)"
+    },
+    {
+      "region": "아산 매곡리(20분)",
+      "apt_name": "온천경남아너스빌",
+      "scale_year": "370세대 / 20년 내외",
+      "rec_hood": "허리케인 900 / 600 확인",
+      "rec_sink": "사각씽크볼 8502 (백조 850 호환)",
+      "rec_vent": "중형 플렉스 댐퍼 · 제로크 MD-N",
+      "notes": "전동댐퍼 일체형 환풍기 + 백조 850 시공 확인",
+      "evidence": "블로그 확인 (전동댐퍼·백조850·하츠)",
+      "ref_link": "https://blog.naver.com/hundred7098/224349200722",
+      "priority": "1순위 (B코스·온양권)"
+    },
+    {
+      "region": "아산 매곡리(20분)",
+      "apt_name": "배방메이루즈",
+      "scale_year": "426세대 / 2017.01",
+      "rec_hood": "허리케인 900 · 테라",
+      "rec_sink": "사각씽크볼 8502 풀세트",
+      "rec_vent": "티오람 미니 · 제로크 MD-N",
+      "notes": "2017년 준신축(10년차 도래) · 배방 공수리 묶음",
+      "evidence": "아산시 공동주택현황",
+      "ref_link": "관리소(041-545-2823)",
+      "priority": "2순위 (A코스·공수리)"
+    },
+    {
+      "region": "아산 매곡리(20분)",
+      "apt_name": "삼정백조1차아파트",
+      "scale_year": "424세대 / 1998.02",
+      "rec_hood": "600mm 통후드/슬라이딩 확인",
+      "rec_sink": "인조대리석 세대 8502 (PT 주의)",
+      "rec_vent": "소형 터보팬(JV-102) · 플렉스 댐퍼",
+      "notes": "22평형 위주·노후 주방후드 고장 교체 사례 확인",
+      "evidence": "블로그 확인 (후드 고장교체)",
+      "ref_link": "https://blog.naver.com/buja1986/223202109163",
+      "priority": "2순위 (B코스·온양권)"
+    },
+    {
+      "region": "아산 매곡리(20분)",
+      "apt_name": "음봉태헌장미2차",
+      "scale_year": "348세대 / 1996.05",
+      "rec_hood": "600mm 슬라이딩/통후드 확인",
+      "rec_sink": "850 볼 호환 (PT상판 확인)",
+      "rec_vent": "소형 터보팬 · 중형 플렉스 댐퍼",
+      "notes": "19평형 위주·글라스 슬라이드 후드+850 볼 확인",
+      "evidence": "블로그 확인 (19평 슬라이드후드)",
+      "ref_link": "https://blog.naver.com/aruem90/221685122399",
+      "priority": "2순위 (C코스·음봉권)"
+    },
+    {
+      "region": "아산 매곡리(20분)",
+      "apt_name": "아산권곡주공아파트",
+      "scale_year": "268세대 / 2003",
+      "rec_hood": "600mm / 900mm 현장 확인",
+      "rec_sink": "인조대리석 교체 세대 확인",
+      "rec_vent": "소형 터보팬 · 중형 플렉스 댐퍼",
+      "notes": "소형 주공 구축 → 가성비 후드·환풍기 공략",
+      "evidence": "아산시 공동주택현황",
+      "ref_link": "관리소(041-534-8798)",
+      "priority": "2순위 (B코스·온양권)"
+    },
+    {
+      "region": "아산 매곡리(20분)",
+      "apt_name": "성환엑스포아파트",
+      "scale_year": "123세대 / 1995.06",
+      "rec_hood": "600mm 슬라이딩/통후드 확인",
+      "rec_sink": "실측 필수",
+      "rec_vent": "소형 터보팬(JV-102)",
+      "notes": "123세대 비의무 소형 → 직접협의 시 저단가/무료 가능",
+      "evidence": "아산시 공동주택현황",
+      "ref_link": "관리소(041-548-0654)",
+      "priority": "3순위 (직접협의)"
+    }
+  ],
+  "std_products": {
+    "허리케인(스텐)": {
+      "db_id": "3b7b8c08-8991-81d4-9788-fc8014b4b82e",
+      "key": "허리케인(스텐)",
+      "title": "허리케인 주방후드 (HRH-90S 스텐)",
+      "hero_url": "https://flyer-event-page-2026.web.app/images/hrh-90s.png",
+      "slides": [
+        {
+          "label": "🔍 제품 비교",
+          "visible": true,
+          "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-10-12%2Fcrm_1791632137299%2F1791798706076_20261012_101039.jpg?alt=media&token=3d19b1d8-c87e-4e69-b9b4-6dfc07ae7293",
+          "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-10-12%2Fcrm_1791632137299%2F1791798712786_20261012_114914.jpg?alt=media&token=4e254dec-59e4-4430-af5d-906c982360b7",
+          "before_style": "object-fit:cover; object-position:93.5% 88.5%; transform:translate(calc(-50% + -14.36%), calc(-50% + -12.71%)) rotate(0.0deg) scale(1.330);",
+          "after_style": "object-fit:cover; object-position:46.5% 0.0%; transform:translate(calc(-50% + 0.42%), calc(-50% + 6.00%)) rotate(0.0deg) scale(1.120);"
+        },
+        {
+          "label": "🏠 인테리어 뷰",
+          "visible": true,
+          "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-10-12%2Fcrm_1791632137299%2F1791798702938_20261012_101028.jpg?alt=media&token=87d7764f-94dc-4b3b-b399-b8bf9d9b0ccd",
+          "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-10-12%2Fcrm_1791632137299%2F1791798713444_20261012_114919.jpg?alt=media&token=f041e802-a9c0-48bc-aca8-3aa4cbb5ac25",
+          "before_style": "object-fit:cover; object-position:50.0% 50.0%; transform:translate(calc(-50% + -0.00%), calc(-50% + -0.00%)) rotate(0.0deg) scale(1.000);",
+          "after_style": "object-fit:cover; object-position:26.0% 50.0%; transform:translate(calc(-50% + -0.00%), calc(-50% + -0.00%)) rotate(0.0deg) scale(1.000);"
+        }
+      ]
+    },
+    "허리케인 스노우": {
+      "db_id": "3b7b8c08-8991-8139-8f1f-c70092ac231b",
+      "key": "허리케인 스노우",
+      "title": "허리케인-스노우 주방후드 (HSH-90WHCI)",
+      "hero_url": "https://flyer-event-page-2026.web.app/images/snow_hero_clean.jpg",
+      "slides": [
+        {
+          "label": "🔍 제품 비교",
+          "visible": true,
+          "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-18%2Fcrm_1786119067632%2F1788226862981_20260818_094508.jpg?alt=media&token=f4533228-b9b9-4789-8b3c-4ead86542989",
+          "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-18%2Fcrm_1786119067632%2F1788226875677_20260818_114440.jpg?alt=media&token=c02c8ed8-e355-4075-8a5a-491cc7cdae21",
+          "before_style": "object-fit:cover; object-position:42.5% 55.5%; transform:translate(calc(-50% + -0.00%), calc(-50% + -0.00%)) rotate(0.0deg) scale(1.000);",
+          "after_style": "object-fit:cover; object-position:27.5% 0.0%; transform:translate(calc(-50% + 6.08%), calc(-50% + 13.50%)) rotate(0.0deg) scale(1.270);"
+        },
+        {
+          "label": "🏠 인테리어 뷰",
+          "visible": true,
+          "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-18%2Fcrm_1786119067632%2F1788226856705_20260818_094433.jpg?alt=media&token=9858d235-a5ba-42df-9c99-283dcc3e1d8b",
+          "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-18%2Fcrm_1786119067632%2F1788226884666_20260818_114628.jpg?alt=media&token=a3f9641b-f2d4-4096-a376-11ac325667dc",
+          "before_style": "object-fit:cover; object-position:50.0% 61.0%; transform:translate(calc(-50% + -0.00%), calc(-50% + -0.00%)) rotate(0.0deg) scale(1.000);",
+          "after_style": "object-fit:cover; object-position:50.0% 50.0%; transform:translate(calc(-50% + -0.00%), calc(-50% + -0.00%)) rotate(0.0deg) scale(1.000);"
+        }
+      ]
+    },
+    "허리케인 무도어": {
+      "db_id": "118e014b-10dd-44e3-81a5-48e26eec3e20",
+      "key": "허리케인 무도어",
+      "title": "허리케인-도어 주방후드 (HDH-90S)",
+      "hero_url": "https://flyer-event-page-2026.web.app/images/hood-hdh90s.png",
+      "slides": []
+    },
+    "테라": {
+      "db_id": "3b2b8c08-8991-8123-9599-f2b8e6ee4b71",
+      "key": "테라",
+      "title": "테라 주방후드 (DTR-90)",
+      "hero_url": "https://flyer-event-page-2026.web.app/images/terra_hero_clean.jpg",
+      "slides": [
+        {
+          "label": "🔍 제품 비교",
+          "visible": true,
+          "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-22%2Fadm_1789958455159%2F1790080794476_20260922_153306.jpg?alt=media&token=5f25eef3-f4f4-4d91-bee5-a057c5d5b80e",
+          "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-22%2Fres_1789882313448%2F1790080158559_20260922_125405.jpg?alt=media&token=9407822e-4f8f-4bcc-8968-6e274eaf7ff2",
+          "before_style": "object-fit:cover; object-position:57.5% 0.0%; transform:translate(calc(-50% + -1.80%), calc(-50% + 12.00%)) rotate(0.0deg) scale(1.240);",
+          "after_style": "object-fit:cover; object-position:22.0% 0.0%; transform:translate(calc(-50% + 6.16%), calc(-50% + 11.00%)) rotate(0.0deg) scale(1.220);"
+        }
+      ]
+    },
+    "사각씽크볼 8502": {
+      "db_id": "3b2b8c08-8991-81dd-99f7-f4046d96de2a",
+      "key": "사각씽크볼 8502",
+      "title": "사각씽크볼 8502 풀세트 주방씽크 (HZ-EW8502 외)",
+      "hero_url": "https://flyer-event-page-2026.web.app/images/sink-main.png",
+      "slides": [
+        {
+          "label": "🔍 제품 비교",
+          "visible": true,
+          "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-29%2Fres_1790383757034%2F1790771259092_20260929_175735.jpg?alt=media&token=cffbb80c-cfde-4c70-888c-481ef46a0d3a",
+          "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-23%2Fres_1790070661543%2F1790170082179_20260923_193243.jpg?alt=media&token=533c889b-0afb-4ebc-a17f-bf3dbf877447",
+          "before_style": "object-fit:cover; object-position:74.5% 50.0%; transform:translate(calc(-50% + -2.45%), calc(-50% + 0.00%)) rotate(0.0deg) scale(1.100);",
+          "after_style": "object-fit:cover; object-position:17.5% 63.0%; transform:translate(calc(-50% + 7.48%), calc(-50% + -2.99%)) rotate(0.0deg) scale(1.230);"
+        }
+      ]
+    },
+    "티오람미니": {
+      "db_id": "3b2b8c08-8991-81d8-8edc-faf02acddde4",
+      "key": "티오람미니",
+      "title": "티오람 미니 욕실환풍기(복합기 HMF-J300)",
+      "hero_url": "https://flyer-event-page-2026.web.app/images/tioram_mini_hero.jpg",
+      "slides": [
+        {
+          "label": "🔍 제품 비교",
+          "visible": true,
+          "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-15%2Fcrm_1786117155048%2F1788452407058_20260815_092218.jpg?alt=media&token=0f9e129b-7a86-452a-8b0a-5c95618364da",
+          "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-08-18%2Fcrm_1786119067632%2F1788226900955_20260818_131409.jpg?alt=media&token=04b522e6-cdad-4169-af15-8ad45548a0b3",
+          "before_style": "object-fit:cover; object-position:33.0% 0.0%; transform:translate(calc(-50% + 5.61%), calc(-50% + 16.50%)) rotate(0.0deg) scale(1.330);",
+          "after_style": "object-fit:cover; object-position:0.0% 49.0%; transform:translate(calc(-50% + 2.50%), calc(-50% + 0.05%)) rotate(0.0deg) scale(1.050);"
+        }
+      ]
+    },
+    "힘펠 제로크MD-N": {
+      "db_id": "6dcd84ca-9d35-4e25-840d-96d82ee80371",
+      "key": "힘펠 제로크MD-N",
+      "title": "제로크 MD-N 욕실환풍기(힘펠 HV3-80-X_MD-N)",
+      "hero_url": "https://flyer-event-page-2026.web.app/images/vent-large-HV3-80-X_MD-N.png",
+      "slides": [
+        {
+          "label": "🔍 제품 비교",
+          "visible": true,
+          "before_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-18%2Fcrm_1789636487259%2F1790003636100_20260918_154438.jpg?alt=media&token=467c2ec4-e61c-48b9-bd89-e32ddd8e3032",
+          "after_url": "https://firebasestorage.googleapis.com/v0/b/flyer-event-page-2026.firebasestorage.app/o/reports%2F2026-09-18%2Fcrm_1789636487259%2F1790003646814_20260918_173109.jpg?alt=media&token=cf69d9bf-16c8-41cb-9b47-bb58d8831945",
+          "before_style": "object-fit:cover; object-position:63.0% 32.0%; transform:translate(calc(-50% + -5.07%), calc(-50% + 7.02%)) rotate(0.0deg) scale(1.390);",
+          "after_style": "object-fit:cover; object-position:0.0% 72.5%; transform:translate(calc(-50% + 18.00%), calc(-50% + -8.10%)) rotate(0.0deg) scale(1.360);"
+        }
+      ]
+    }
+  }
+}

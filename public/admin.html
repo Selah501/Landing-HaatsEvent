@@ -126,6 +126,7 @@
         <div class="tab" onclick="switchTab('tab-consultations', this)">2. 통화와 상담관리</div>
         <div class="tab" onclick="switchTab('tab-managers', this)">3. 담당자 관리</div>
         <div class="tab" onclick="switchTab('tab-sms', this)">4. 고객디비 문자발송</div>
+        <div class="tab" onclick="switchTab('tab-quick-lookup', this)">5. 📞 통화중 스펙 조회기</div>
     </div>
 
     <!-- 탭 2: 현장별 이벤트 -->
@@ -274,6 +275,15 @@
                 </tbody>
             </table>
         </div>
+    </div>
+
+    <!-- 탭 5: 통화중 스펙 조회기 -->
+    <div id="tab-quick-lookup" class="tab-content">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+            <span style="font-size:13px; color:#4b5563;">📞 통화·상담 중 아파트별 스탠다드 제품, 상시 판매가, 진행중 이벤트, B/A 사진을 즉시 조회합니다.</span>
+            <a href="./quick_lookup.html" target="_blank" style="padding:7px 12px; background:#1e3a8a; color:#fff; border-radius:6px; text-decoration:none; font-size:12.5px; font-weight:700;">📱 새 창/모바일 전체화면 열기 ↗</a>
+        </div>
+        <iframe id="quick-lookup-iframe" data-src="./quick_lookup.html?embed=1&v=5" style="width:100%; height:760px; border:1px solid #e2e8f0; border-radius:10px; background:#f1f5f9;"></iframe>
     </div>
 
 </div>
@@ -606,7 +616,7 @@
 
 
 
-<script src="./auth.js?v=3"></script>
+<script src="./auth.js?v=5"></script>
 <script src="./contact_sync.js?v=1"></script>
 <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -833,6 +843,10 @@
         }
         if(tabId === 'tab-managers') renderManagerList();
         if(tabId === 'tab-sms') renderSmsCampaignList();
+        if(tabId === 'tab-quick-lookup') {
+            const ifr = document.getElementById('quick-lookup-iframe');
+            if(ifr && !ifr.src) ifr.src = ifr.dataset.src;
+        }
     }
 
     window.renderManagerList = function() {

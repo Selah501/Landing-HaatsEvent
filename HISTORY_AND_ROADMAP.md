@@ -74,6 +74,23 @@
   - [작업 요약본 보기 (Work Logs)](file:///c:/dev/전단지이벤트/.agents/work_logs/20260915_이벤트_도입문구_동적노출_및_워크플로우세팅.md)
 
 
+## [2026-12-09] 📞 통화중 스펙 조회기 구축 · 예산/아산 권역 확장 · 구글 시트 단일화 완료
+### 주요 변경 사항
+1. **신규 권역 데이터 확보 & 구글 시트 단일화 (`아파트 데이터`):** `예산역 부근`(12개), `아산 매곡리 20분권(500↓)`(10개), `📋 단지별_제품_스펙_매칭`(29개 통합) 탭 신설 및 중복 시트 4건 `[보관_중복]` 정리.
+2. **📞 통화중 스펙 조회기 (`landing/public/quick_lookup.html`) & 관리자 5번 탭 연동:**
+   - 기존 Supabase `apartment_specs` 무충돌 Read-Only 구조 (`scripts/sync_apt_spec_sheet.py` → `landing/public/data/apt_spec_master.json`).
+   - 접이식 아코디언 UI, 2글자 검색, 실시간 상시 판매가 + 완료실적(`실적 OO세트`) + 진행중/종료 이벤트 + 스탠다드/대체 순서 지정(`RTDB /apt_std_overrides`) + 인페이지 상세페이지 모달(`✕ 닫기` · `✏️ 수정` · `🔗 링크복사`) 구현.
+   - `hurricane_guide_v1.html`(시리즈)도 동일 인페이지 모달(`✕ 닫기`) 적용, `⚙️ 관리자메인(admin.html)` 5번 서브 메뉴 및 `auth.js` GNB 연결 완료.
+3. **오후 추가 안정화·재발방지 패치 (2026-12-09 17:50):**
+   - `landing/firebase.json`: `**/*.html` `Cache-Control: no-cache` 적용으로 `admin.html` 5번 탭 캐시 지연 해소.
+   - `quick_lookup.html`: `🔥 이벤트페이지 보기`도 인페이지 모달(`✕ 닫기` · `🔗 링크복사`)로 전환, `허리케인 스텐(HRH-90S)` → **`허리케인 일반(HRH-90S)`** 명칭 통일.
+   - `auth.js`: 전역 공용 함수 `window.extractUniqueCompletedJobs(resvObj)` 신설(30분 슬롯 중복 제거 `198슬롯 → 78건`, 메모 `notes` 제외, 모델명 정확 매칭).
+4. **매뉴얼 및 워크스루:** [QUICK_LOOKUP_MANUAL.md](.agents/manuals/QUICK_LOOKUP_MANUAL.md) | [상세 요약 워크스루](.agents/work_logs/20261209_통화중_스펙조회기_구축_및_시트연동.md)
+5. **[Pending / Future Work - 최우선 1순위 ★★★★★★★★★★ 핵심 절대 기준 (별 100개)]:**
+   - **전제 조건(선행 필수):** **상품 DB ↔ 스탠다드 상세페이지(Level 3) 간 제품명·모델명이 100% 일치하고, 어느 한쪽이 변동되면 다른 쪽도 함께 자동 동기화되어 항상 일치하는 단일 원천(Single Source of Truth) 로직을 먼저 완성**한다.
+   - **이유:** 이 원천 일치가 완성된 뒤에야 **2·3레벨(시리즈·이벤트) 상세페이지**와 이를 불러다 쓰는 **모든 연결 페이지(조회기·안내서·집계화면)**에 명칭/가격 혼선과 실적·집계 오류가 원천적으로 발생하지 않기 때문.
+   - **연계 과제:** `detail_hub.html` / `product.html`의 `paused` 사용 중단 완전 차단, `v2_20261209_std` 전면 동기화, Read-Only 원본 참조·가격 연동 체계 확정.
+
 ## [2026-12-08] 2단계 마무리: 허리케인 4종 통합 상세페이지 · 플렉스 MD 분리 · Ego Lite 검증 완료
 ### 주요 변경 사항
 1. **상단 뒤로가기 줄 중립화 (`landing/public/product.html`)**: `허리케인 도어`/`무도어` 마스터명 노출 대신 `허리케인 주방후드` 중립 표기 적용.

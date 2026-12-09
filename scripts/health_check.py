@@ -12,7 +12,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_KEY")
 FIREBASE_BASE = "https://flyer-event-page-2026-default-rtdb.firebaseio.com"
 
 PUBLIC_DIR = r"c:\dev\전단지이벤트\landing\public"
-HTML_FILES = ["index.html", "admin.html", "admin_v2.html", "product_master.html", "erp.html", "reservation_v2.html", "apt_db.html", "photo_gallery.html", "detail_hub.html", "product.html", "catalog.html"]
+HTML_FILES = ["index.html", "admin.html", "admin_v2.html", "product_master.html", "erp.html", "reservation_v2.html", "apt_db.html", "photo_gallery.html", "detail_hub.html", "product.html", "catalog.html", "hurricane_guide_v1.html"]
 
 def check_js_syntax():
     print("=== 1. HTML 내 JavaScript 문법 검사 ===")

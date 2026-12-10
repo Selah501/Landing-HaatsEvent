@@ -239,6 +239,7 @@
             <a id="btn-back" href="./index.html" class="btn btn-ghost" style="width: auto; padding: 8px 12px;">← 뒤로</a>
             <div id="page-title" style="font-weight: bold;">설치예약시스템 (고객)</div>
             <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                <button type="button" id="btn-customer-guide" onclick="openCustomerGuideModal()" class="btn btn-secondary" style="display: none; padding: 8px 12px; background-color: #10b981; border-color: #10b981; color: #052e16; font-weight: bold; cursor: pointer;">❓ 예약 이용 안내</button>
                 <a id="btn-reservation-guide" href="./reservation_guide.html" target="_blank" class="btn btn-secondary" style="display: none; text-decoration: none; padding: 8px 12px; background-color: #0ea5e9; border-color: #0ea5e9; color: white;">📘 예약 가이드</a>
                 <a id="btn-admin-v2" href="./admin_v2.html" class="btn btn-secondary" style="display: none; text-decoration: none; padding: 8px 12px; background-color: #3b82f6; border-color: #3b82f6; color: white;">📋 작업지시서</a>
                 <a id="btn-admin-return" href="./admin.html" class="btn btn-secondary" style="display: none; text-decoration: none; padding: 8px 12px; background-color: #6366f1; border-color: #6366f1; color: white;">⚙️ 관리자 메인페이지</a>
@@ -248,7 +249,10 @@
         <div class="content-area">
             
             <div id="customer-notice" style="background-color: #222; padding: 15px; border-radius: 8px; border: 1px solid #444; color: #ddd; font-size: 14px; margin-bottom: 20px; line-height: 1.55;">
-                <strong>📢 예약 진행 안내</strong><br>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                    <strong>📢 예약 진행 안내</strong>
+                    <button type="button" onclick="openCustomerGuideModal()" style="background:#2a2b32; color:#c9ff00; border:1px solid #4b5563; border-radius:999px; padding:4px 10px; font-size:12px; font-weight:bold; cursor:pointer;">📖 예약 방법 자세히 보기</button>
+                </div>
                 <strong>1. 시공 제품 선택 → 2. 희망 날짜 → 3. 희망 시간 → 4. 연락처 입력</strong> 순서로 진행해 주세요.<br>
                 접수 후 담당자 확인을 거쳐 확정 문자를 보내드리며, 일정 조정이 필요하면 별도 안내드립니다.
                 <div id="customer-custom-notice" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed #555; color: var(--color-interactive-lime); font-weight: bold; display: none;"></div>
@@ -368,7 +372,7 @@
     </div>
 
     <!-- Firebase SDK -->
-    <script src="./auth.js?v=3"></script>
+    <script src="./auth.js?v=4"></script>
 <script src="./contact_sync.js?v=1"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -870,9 +874,13 @@
             const toggleBtn = document.getElementById('btn-toggle-flow');
             const descEl = document.getElementById('admin-panel-desc');
             const customerNotice = document.getElementById('customer-notice');
+            const btnResGuide = document.getElementById('btn-reservation-guide');
+            const btnCustGuide = document.getElementById('btn-customer-guide');
             if (window.adminCustomerFlow) {
                 if (prodSection) prodSection.style.display = "block";
                 if (customerNotice) customerNotice.style.display = "block";
+                if (btnResGuide) btnResGuide.style.display = "none";
+                if (btnCustGuide) btnCustGuide.style.display = "inline-block";
                 if (toggleBtn) {
                     toggleBtn.innerText = "👑 관리자 일정관리 모드로 전환";
                     toggleBtn.style.background = "#e11d48";
@@ -881,6 +889,8 @@
             } else {
                 if (prodSection) prodSection.style.display = "none";
                 if (customerNotice) customerNotice.style.display = "none";
+                if (btnResGuide) btnResGuide.style.display = "inline-block";
+                if (btnCustGuide) btnCustGuide.style.display = "none";
                 if (toggleBtn) {
                     toggleBtn.innerText = "📱 고객·전화예약 플로우로 전환";
                     toggleBtn.style.background = "#6366f1";
@@ -898,36 +908,62 @@
             if (window.selectedDate) renderTimeSlots(window.selectedDate);
         };
 
+        window.openCustomerGuideModal = function() {
+            const modal = document.getElementById('customer-guide-modal');
+            if (modal) modal.style.display = 'flex';
+        };
+        window.closeCustomerGuideModal = function() {
+            const modal = document.getElementById('customer-guide-modal');
+            if (modal) modal.style.display = 'none';
+        };
+
         // --- 관리자 기능 및 초기 진입 동선 ---
         window.addEventListener('DOMContentLoaded', () => {
             const urlParams = new URLSearchParams(window.location.search);
             const eventIdParam = urlParams.get('eventId');
+            const isPureCustomer = window.isPureCustomerView && window.isPureCustomerView();
             const btnBack = document.getElementById('btn-back');
-            if (btnBack && eventIdParam) {
-                btnBack.href = `./index.html?event=${encodeURIComponent(eventIdParam)}`;
+            if (btnBack) {
+                const baseBack = eventIdParam ? `./index.html?event=${encodeURIComponent(eventIdParam)}` : './index.html';
+                btnBack.href = window.sbUrl ? window.sbUrl(baseBack) : baseBack;
             }
 
-            if(urlParams.get('admin') === 'true') {
+            if (!isPureCustomer && urlParams.get('admin') === 'true') {
                 sessionStorage.setItem('adminAuth', 'true');
             }
 
-            if(sessionStorage.getItem('adminAuth') === 'true') {
+            const btnCustGuide = document.getElementById('btn-customer-guide');
+            const btnResGuide = document.getElementById('btn-reservation-guide');
+            const btnAdminReturn = document.getElementById('btn-admin-return');
+            const btnAdminV2 = document.getElementById('btn-admin-v2');
+
+            if (!isPureCustomer && sessionStorage.getItem('adminAuth') === 'true') {
                 window.isAdmin = true;
                 // 이벤트 화면에서 들어온 경우(eventId 존재) 기본적으로 고객·전화예약 플로우로 시작
                 window.adminCustomerFlow = Boolean(eventIdParam);
                 document.getElementById('admin-panel').style.display = "block";
                 document.getElementById('page-title').innerText = "설치예약시스템 (관리자)";
                 if(btnBack && !eventIdParam) btnBack.style.display = "none";
-                const btnAdminReturn = document.getElementById('btn-admin-return');
-                if(btnAdminReturn) btnAdminReturn.style.display = "inline-block";
-                const btnAdminV2 = document.getElementById('btn-admin-v2');
-                if(btnAdminV2) btnAdminV2.style.display = "inline-block";
-                const btnResGuide = document.getElementById('btn-reservation-guide');
-                if(btnResGuide) btnResGuide.style.display = "inline-block";
+                if(btnAdminReturn) {
+                    btnAdminReturn.href = window.sbUrl ? window.sbUrl('./admin.html', { preserveCustomerView: false }) : './admin.html';
+                    btnAdminReturn.style.display = "inline-block";
+                }
+                if(btnAdminV2) {
+                    btnAdminV2.href = window.sbUrl ? window.sbUrl('./admin_v2.html', { preserveCustomerView: false }) : './admin_v2.html';
+                    btnAdminV2.style.display = "inline-block";
+                }
+                if(btnResGuide) {
+                    btnResGuide.href = window.sbUrl ? window.sbUrl('./reservation_guide.html', { preserveCustomerView: false }) : './reservation_guide.html';
+                }
                 
                 const adminStartInput = document.getElementById('admin-cal-start');
                 if (adminStartInput) adminStartInput.value = todayStr;
                 applyAdminFlowUI();
+            } else {
+                window.isAdmin = false;
+                window.adminCustomerFlow = false;
+                if (btnResGuide) btnResGuide.style.display = "none";
+                if (btnCustGuide) btnCustGuide.style.display = "inline-block";
             }
         });
 
@@ -1060,12 +1096,14 @@
                 };
             });
 
-            update(ref(db), updates).then(() => {
+            const sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+            update(ref(db), sbUpdates).then(() => {
                 // 기존 상담 리드와 동일 번호가 있으면 자동으로 '시공전환(converted)' 연결하여 중복 방지
                 try {
                     const normDigits = String(phone || '').replace(/\D/g, '');
                     if (normDigits.length >= 8) {
-                        get(ref(db, 'consultations')).then(cSnap => {
+                        const consultPath = window.sbPath ? window.sbPath('consultations') : 'consultations';
+                        get(ref(db, consultPath)).then(cSnap => {
                             const cData = cSnap.val() || {};
                             const cUpdates = {};
                             for (const [dStr, dailyObj] of Object.entries(cData)) {
@@ -1075,11 +1113,16 @@
                                     if (cDigits === normDigits) {
                                         cUpdates[`consultations/${dStr}/${cId}/status`] = 'converted';
                                         cUpdates[`consultations/${dStr}/${cId}/convertedAt`] = Date.now();
-                                        cUpdates[`consultations/${dStr}/${cId}/convertedReservationPath`] = `reservations/${window.selectedDate}/${window.selectedTime}`;
+                                        cUpdates[`consultations/${dStr}/${cId}/convertedReservationPath`] = window.sbPath
+                                            ? window.sbPath(`reservations/${window.selectedDate}/${window.selectedTime}`)
+                                            : `reservations/${window.selectedDate}/${window.selectedTime}`;
                                     }
                                 }
                             }
-                            if (Object.keys(cUpdates).length > 0) update(ref(db), cUpdates);
+                            if (Object.keys(cUpdates).length > 0) {
+                                const sbCUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(cUpdates) : cUpdates;
+                                update(ref(db), sbCUpdates);
+                            }
                         }).catch(() => {});
                     }
                 } catch (e) { /* non-blocking */ }
@@ -1093,14 +1136,18 @@
                     eventName: `[V2 설치예약] ${productStr}`
                 };
                 
-                fetch(GOOGLE_WEBAPP_URL, {
-                    method: "POST",
-                    mode: "no-cors",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(payload)
-                }).catch(e => console.error("Webhook error:", e));
+                if (window.isSandboxMode && window.isSandboxMode()) {
+                    alert("🧪 [테스트 모드 예약 완료]\n\nsandbox/reservations/ 에만 저장되었습니다.\n(실제 DB · 구글 시트 전송 · 고객 문자는 차단되었습니다.)\n\n예약 일시: " + window.selectedDate + " " + window.selectedTime + "\n점유 칸: " + slotsToBook.join(', '));
+                } else {
+                    fetch(GOOGLE_WEBAPP_URL, {
+                        method: "POST",
+                        mode: "no-cors",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    }).catch(e => console.error("Webhook error:", e));
 
-                alert("고객님의 상담/예약 신청이 접수되었습니다!\n\n※ 관리자 최종 확정 후 확인 문자를 발송해 드립니다.");
+                    alert("고객님의 상담/예약 신청이 접수되었습니다!\n\n※ 관리자 최종 확정 후 확인 문자를 발송해 드립니다.");
+                }
                 
                 document.getElementById('customer-phone').value = "010-";
                 document.getElementById('customer-apt').value = "";
@@ -1302,8 +1349,13 @@
             });
         }
 
-        // 전체 데이터 리스너
-        onValue(ref(db, '/'), (snapshot) => {
+        // 전체 데이터 리스너 (Sandbox 시드 보장 후 연결)
+        const startReservationListener = async () => {
+            if (window.isSandboxMode && window.isSandboxMode() && window.ensureSandboxSeed) {
+                await window.ensureSandboxSeed();
+            }
+            const listenPath = (window.sbPath && window.isSandboxMode && window.isSandboxMode()) ? window.sbPath('/') : '/';
+            onValue(ref(db, listenPath), (snapshot) => {
             const data = snapshot.val() || {};
             window.reservationsDB = data.reservations || {};
             window.operatingHoursConfig = (data.settings && data.settings.operatingHours) || null;
@@ -1338,6 +1390,8 @@
                 renderTimeSlots(window.selectedDate);
             }
         });
+        };
+        startReservationListener();
 
         // 초기 실행
         renderCalendar();
@@ -1651,7 +1705,8 @@
                 };
             });
             
-            update(ref(db), updates).then(() => {
+            const sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+            update(ref(db), sbUpdates).then(() => {
                 alert("📍 일정이 성공적으로 저장되고 달력 및 작업지시서에 반영되었습니다!");
                 closeAdjustModal();
             }).catch(e => {
@@ -1673,7 +1728,8 @@
                 window.currentAdjSlots.forEach(t => { updates[`reservations/${dateStr}/${t}`] = null; });
             }
 
-            update(ref(db), updates).then(() => {
+            const sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+            update(ref(db), sbUpdates).then(() => {
                 alert("🗑️ 일정이 삭제되었습니다.");
                 closeAdjustModal();
             });
@@ -1719,7 +1775,8 @@
                 updates[`reservations/${dateStr}/${t}/type`] = selectedType;
             });
             
-            update(ref(db), updates).then(() => {
+            const sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+            update(ref(db), sbUpdates).then(() => {
                 alert("✅ 일정 정보가 성공적으로 변경되었습니다!");
             }).catch(e => {
                 alert("저장 실패: " + e.message);
@@ -1775,6 +1832,10 @@
                 body = `안녕하세요?\n하츠 접수안내 및 (동호수)요청입니다.\n📍누락 데이터 : 동 호수\n\n접수데이터 ----\n${apt}\n\n설치 희망일시 : ${dateFormatted} ${startTime}\n\n신청제품 : ${items}\n\n📍전화나 문자로 동호수를 알려주세요.\n접수안내 문자를 다시 보내드리겠습니다.\n\n감사합니다~\n담당 010-2886-5086`;
             }
             
+            if (window.isSandboxMode && window.isSandboxMode()) {
+                window.sbSimulateExternal('고객 SMS 문자 발송', `수신번호: ${phone || '미입력'}\n\n${body}`);
+                return;
+            }
             window.location.href = `sms:${phone}?body=${encodeURIComponent(body)}`;
         };
     </script>
@@ -1874,6 +1935,37 @@
                 <button style="background:transparent; color:#ef4444; border:1px solid #ef4444; padding:8px 12px; border-radius:6px; font-size:12px; cursor:pointer;" onclick="deleteReservation()">🗑️ 일정 취소(삭제)</button>
                 <button class="btn" style="background:#444; color:#fff; padding:8px 16px; border-radius:6px; border:none; cursor:pointer; font-weight:bold;" onclick="closeAdjustModal()">🚪 닫기</button>
             </div>
+        </div>
+    </div>
+    <!-- 고객용 예약 이용 안내 모달 (고객 화면 전용) -->
+    <div id="customer-guide-modal" onclick="if(event.target===this) closeCustomerGuideModal();" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:9998; align-items:center; justify-content:center; padding:16px;">
+        <div style="background:#1c1d22; width:100%; max-width:520px; border-radius:16px; border:1px solid #3f3f46; color:#f4f4f5; max-height:88vh; overflow-y:auto; padding:20px; box-shadow:0 14px 36px rgba(0,0,0,0.6);">
+            <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #2e3038; padding-bottom:12px; margin-bottom:14px;">
+                <h3 style="margin:0; font-size:18px; color:#c9ff00;">📖 설치 예약 이용 안내</h3>
+                <button type="button" onclick="closeCustomerGuideModal()" style="background:#27272a; color:#e4e4e7; border:1px solid #52525b; border-radius:8px; padding:6px 12px; font-size:13px; font-weight:bold; cursor:pointer;">✕ 닫기</button>
+            </div>
+            <div style="display:grid; gap:12px; font-size:13.5px; line-height:1.6;">
+                <div style="background:#23242b; border:1px solid #353742; border-radius:10px; padding:12px;">
+                    <div style="color:#c9ff00; font-weight:bold; margin-bottom:4px;">1️⃣ 예약 순서 (4단계)</div>
+                    ① 설치하실 <b>시공 제품</b> 선택 → ② <b>희망 날짜</b> 클릭 → ③ <b>가능한 시간</b> 선택 → ④ <b>동·호수 및 연락처</b> 입력 후 <b>예약 신청하기</b>를 눌러주세요.
+                </div>
+                <div style="background:#23242b; border:1px solid #353742; border-radius:10px; padding:12px;">
+                    <div style="color:#60a5fa; font-weight:bold; margin-bottom:4px;">2️⃣ 접수 후 확정 문자 안내</div>
+                    예약 신청을 완료하시면 다른 분과 시간이 겹치지 않도록 해당 시간이 <b>즉시 임시 확보(예약대기)</b> 됩니다.<br>
+                    담당자가 일정 확인 후 <b>설치 확정 문자</b>를 보내드리면 예약이 최종 확정됩니다.
+                </div>
+                <div style="background:#23242b; border:1px solid #353742; border-radius:10px; padding:12px;">
+                    <div style="color:#fbbf24; font-weight:bold; margin-bottom:4px;">3️⃣ 예상 소요시간 · 점심시간 반영 안내</div>
+                    선택하신 제품의 <b>예상 설치시간</b>, <b>세대 간 이동시간</b>, <b>점심시간(12:00~13:00)</b>이 자동 계산되어 여유가 있는 시간만 선택 가능하게 표시됩니다.<br>
+                    <span style="color:#a1a1aa; font-size:12.5px;">※ 원하시는 날짜가 마감으로 보이면 아래 담당자 번호로 전화 문의 주세요.</span>
+                </div>
+                <div style="background:#23242b; border:1px solid #353742; border-radius:10px; padding:12px;">
+                    <div style="color:#34d399; font-weight:bold; margin-bottom:4px;">4️⃣ 동시 신청 추가 할인 &amp; 변경/취소</div>
+                    • 2대(2개 품목) 이상 함께 신청 시 <b>1개 추가당 20,000원</b> 동시 할인이 적용됩니다.<br>
+                    • 예약 변경 또는 취소는 담당자 전화·문자로 편하게 연락 주시면 빠르게 도와드립니다.
+                </div>
+            </div>
+            <button type="button" onclick="closeCustomerGuideModal()" style="width:100%; margin-top:16px; padding:12px; background:#c9ff00; color:#000; border:none; border-radius:10px; font-size:15px; font-weight:bold; cursor:pointer;">확인했습니다 (예약 계속하기)</button>
         </div>
     </div>
 </body>

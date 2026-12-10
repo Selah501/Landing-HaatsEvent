@@ -148,6 +148,7 @@ function renderUnifiedHeader(activePageId, pageTitle) {
 
     let navHTML = `<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;" id="admin-unified-nav">`;
 
+    const sbOn = window.isSandboxMode && window.isSandboxMode();
     groups.forEach(g => {
         navHTML += `<div style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap; background: rgba(255,255,255,0.04); border: 1px solid #333; border-radius: 8px; padding: 4px 8px;">`;
         navHTML += `<span style="font-size: 11px; font-weight: 700; color: #9ca3af; margin-right: 4px; white-space: nowrap;">${g.label}</span>`;
@@ -156,7 +157,8 @@ function renderUnifiedHeader(activePageId, pageTitle) {
             const bgColor = isActive ? p.color : '#2c2c2e';
             const textColor = isActive ? ((p.id === 'price_calculator' || p.id === 'always_on') ? '#000' : 'white') : '#d1d5db';
             const shadow = isActive ? 'box-shadow: 0 2px 6px rgba(0,0,0,0.35);' : '';
-            navHTML += `<a href="${p.url}" style="text-decoration: none; padding: 5px 9px; border-radius: 6px; font-weight: 600; font-size: 12px; background-color: ${bgColor}; color: ${textColor}; transition: 0.2s; white-space: nowrap; ${shadow}">${p.name}</a>`;
+            const hrefUrl = sbOn && window.sbUrl ? window.sbUrl(p.url) : p.url;
+            navHTML += `<a href="${hrefUrl}" style="text-decoration: none; padding: 5px 9px; border-radius: 6px; font-weight: 600; font-size: 12px; background-color: ${bgColor}; color: ${textColor}; transition: 0.2s; white-space: nowrap; ${shadow}">${p.name}</a>`;
         });
         navHTML += `</div>`;
     });
@@ -164,15 +166,20 @@ function renderUnifiedHeader(activePageId, pageTitle) {
     navHTML += `</div>`;
 
     const dbStatusId = (activePageId === 'admin') ? 'db-status' : 'header-db-status';
+    const testBtnHtml = sbOn
+        ? `<button type="button" onclick="window.toggleSandboxMode(false)" title="테스트(Sandbox) 모드를 종료하고 실 운영 모드로 돌아갑니다." style="background:#f59e0b; color:#111827; border:1px solid #fbbf24; border-radius:6px; padding:5px 9px; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">🧪 테스트 ON</button>
+           <button type="button" onclick="window.resetSandboxAll()" title="sandbox/ 테스트 데이터만 0.5초 만에 비웁니다." style="background:#7f1d1d; color:#fecaca; border:1px solid #ef4444; border-radius:6px; padding:5px 9px; font-size:11px; font-weight:800; cursor:pointer; white-space:nowrap;">🧹 초기화</button>`
+        : `<button type="button" onclick="window.toggleSandboxMode(true)" title="실 DB를 건드리지 않는 테스트(Sandbox) 모드로 전환합니다." style="background:#27272a; color:#fbbf24; border:1px solid #52525b; border-radius:6px; padding:5px 9px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap;">🧪 테스트 OFF</button>`;
 
     return `
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; padding: 12px 18px; background-color: #1c1c1e; border-bottom: 1px solid #333; border-radius: 8px;">
             <div style="display: flex; align-items: center; gap: 14px;">
-                <span id="${dbStatusId}" style="color:#10b981; font-weight:bold; font-size:13px; white-space:nowrap;">🟢 실시간 연동 중</span>
+                <span id="${dbStatusId}" style="color:${sbOn ? '#fbbf24' : '#10b981'}; font-weight:bold; font-size:13px; white-space:nowrap;">${sbOn ? '🧪 샌드박스 격리 중' : '🟢 실시간 연동 중'}</span>
                 <h1 style="margin:0; font-size: 19px; color: #fff; white-space:nowrap;">${pageTitle}</h1>
             </div>
-            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                 ${navHTML}
+                ${testBtnHtml}
                 <button onclick="window.logoutAdminAuth()" title="이 기기의 자동 로그인을 해제하고 잠급니다." style="background:#374151; color:#e5e7eb; border:1px solid #4b5563; border-radius:6px; padding:5px 9px; font-size:11px; font-weight:600; cursor:pointer; white-space:nowrap;">🚪 잠금</button>
             </div>
         </div>
@@ -218,3 +225,238 @@ window.extractUniqueCompletedJobs = function(resvObj) {
     }
     return Array.from(jobMap.values());
 };
+
+/**
+ * 🧪 전사 공통 테스트 모드 (Sandbox) 엔진
+ * - ?test=1 또는 GNB 토글로 활성화 (sessionStorage 'allzip_test_mode' 유지)
+ * - ?view=customer 로 관리자 로그인 상태에서도 순수 고객 동선 체험 가능
+ * - 모든 RTDB/Storage 경로를 sandbox/... 로 물리적 격리하고 외부 실무 액션 차단
+ */
+(function initAllzipSandbox() {
+    const RTDB_BASE = "https://flyer-event-page-2026-default-rtdb.firebaseio.com";
+    const SANDBOX_STORAGE_KEY = "allzip_test_mode";
+
+    try {
+        const sp = new URLSearchParams(window.location.search);
+        const testParam = sp.get("test") || sp.get("sandbox");
+        if (testParam === "1" || testParam === "true") {
+            sessionStorage.setItem(SANDBOX_STORAGE_KEY, "1");
+        } else if (testParam === "0" || testParam === "false") {
+            sessionStorage.removeItem(SANDBOX_STORAGE_KEY);
+        }
+    } catch (e) {}
+
+    window.isSandboxMode = function() {
+        try {
+            const sp = new URLSearchParams(window.location.search);
+            const t = sp.get("test") || sp.get("sandbox");
+            if (t === "0" || t === "false") return false;
+            if (t === "1" || t === "true") return true;
+            return sessionStorage.getItem(SANDBOX_STORAGE_KEY) === "1";
+        } catch (e) {
+            return false;
+        }
+    };
+
+    window.isPureCustomerView = function() {
+        try {
+            const sp = new URLSearchParams(window.location.search);
+            return sp.get("view") === "customer";
+        } catch (e) {
+            return false;
+        }
+    };
+
+    window.sbPath = function(path) {
+        const clean = String(path || "").replace(/^\/+/, "");
+        if (!window.isSandboxMode()) {
+            return clean === "" ? "/" : clean;
+        }
+        if (clean === "") return "sandbox";
+        if (clean === "sandbox" || clean.indexOf("sandbox/") === 0) return clean;
+        return "sandbox/" + clean;
+    };
+
+    window.sbStoragePath = function(path) {
+        const clean = String(path || "").replace(/^\/+/, "");
+        if (!window.isSandboxMode()) return clean;
+        if (clean === "sandbox" || clean.indexOf("sandbox/") === 0) return clean;
+        return "sandbox/" + clean;
+    };
+
+    window.sbFilterUpdates = function(updates) {
+        if (!updates || typeof updates !== "object") return updates;
+        if (!window.isSandboxMode()) return updates;
+        const out = {};
+        for (const k of Object.keys(updates)) {
+            out[window.sbPath(k)] = updates[k];
+        }
+        return out;
+    };
+
+    window.sbUrl = function(url, opts) {
+        if (!url || typeof url !== "string") return url;
+        if (/^(tel:|sms:|mailto:|javascript:|#)/i.test(url)) return url;
+        const options = opts || {};
+        const forceTest = options.forceTest;
+        const preserveCustomerView = options.preserveCustomerView !== false;
+        try {
+            const u = new URL(url, window.location.href);
+            if (u.origin !== window.location.origin) return url;
+            const sbOn = forceTest !== undefined ? forceTest : window.isSandboxMode();
+            if (sbOn) {
+                u.searchParams.set("test", "1");
+                if (preserveCustomerView && window.isPureCustomerView() && !u.searchParams.has("view")) {
+                    u.searchParams.set("view", "customer");
+                }
+            }
+            return u.pathname + u.search + u.hash;
+        } catch (e) {
+            return url;
+        }
+    };
+
+    window.toggleSandboxMode = function(enable) {
+        const next = (typeof enable === "boolean") ? enable : !window.isSandboxMode();
+        try {
+            if (next) sessionStorage.setItem(SANDBOX_STORAGE_KEY, "1");
+            else sessionStorage.removeItem(SANDBOX_STORAGE_KEY);
+        } catch (e) {}
+        const u = new URL(window.location.href);
+        if (next) {
+            u.searchParams.set("test", "1");
+        } else {
+            u.searchParams.delete("test");
+            u.searchParams.delete("sandbox");
+            u.searchParams.delete("view");
+        }
+        window.location.href = u.toString();
+    };
+
+    window.openCustomerSandboxExperience = function() {
+        try { sessionStorage.setItem(SANDBOX_STORAGE_KEY, "1"); } catch (e) {}
+        const path = window.location.pathname || "";
+        if (path.endsWith("/index.html") || path.endsWith("/reservation_v2.html") || path === "/") {
+            const u = new URL(window.location.href);
+            u.searchParams.set("test", "1");
+            u.searchParams.set("view", "customer");
+            u.searchParams.delete("admin");
+            window.location.href = u.toString();
+        } else {
+            window.location.href = "./reservation_v2.html?test=1&view=customer";
+        }
+    };
+
+    window.exitCustomerSandboxView = function() {
+        const u = new URL(window.location.href);
+        u.searchParams.delete("view");
+        if (window.isSandboxMode()) u.searchParams.set("test", "1");
+        window.location.href = u.toString();
+    };
+
+    window.ensureSandboxSeed = function() {
+        if (!window.isSandboxMode()) return Promise.resolve(false);
+        if (window._sbSeedPromise) return window._sbSeedPromise;
+        window._sbSeedPromise = (async function() {
+            try {
+                const checkRes = await fetch(RTDB_BASE + "/sandbox/_meta/seededAt.json");
+                const seededAt = checkRes.ok ? await checkRes.json() : null;
+                if (seededAt) return true;
+
+                const keys = ["events", "products", "settings", "managers", "optionPolicies"];
+                const fetched = await Promise.all(keys.map(function(k) {
+                    return fetch(RTDB_BASE + "/" + k + ".json")
+                        .then(function(r) { return r.ok ? r.json() : null; })
+                        .catch(function() { return null; });
+                }));
+                const patchBody = { _meta: { seededAt: Date.now() } };
+                keys.forEach(function(k, idx) {
+                    if (fetched[idx] !== null && fetched[idx] !== undefined) {
+                        patchBody[k] = fetched[idx];
+                    }
+                });
+                await fetch(RTDB_BASE + "/sandbox.json", {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(patchBody)
+                });
+                return true;
+            } catch (e) {
+                console.warn("Sandbox seed warning:", e);
+                return false;
+            }
+        })();
+        return window._sbSeedPromise;
+    };
+
+    window.resetSandboxAll = async function(skipConfirm) {
+        if (!skipConfirm) {
+            const ok = confirm("🧹 테스트(Sandbox) 데이터를 모두 초기화할까요?\n\n- sandbox/ 예약·상담·보고서·임시초안만 0.5초 만에 비워집니다.\n- 실제 운영 DB와 고객 데이터에는 전혀 영향이 없습니다.");
+            if (!ok) return false;
+        }
+        try {
+            const res = await fetch(RTDB_BASE + "/sandbox.json", { method: "DELETE" });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            window._sbSeedPromise = null;
+            try {
+                const lsKeys = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k && (k.indexOf("haatz_chk_sandbox_") === 0 || k.indexOf("allzip_sandbox_") === 0)) {
+                        lsKeys.push(k);
+                    }
+                }
+                lsKeys.forEach(function(k) { localStorage.removeItem(k); });
+            } catch (e) {}
+            alert("🧹 테스트(Sandbox) 전체 초기화가 완료되었습니다!\n깨끗한 상태에서 다시 테스트를 시작합니다.");
+            window.location.reload();
+            return true;
+        } catch (err) {
+            alert("테스트 초기화 중 오류: " + (err && err.message ? err.message : err));
+            return false;
+        }
+    };
+
+    window.sbSimulateExternal = function(actionName, previewText) {
+        const msg = "🧪 [테스트 모드 가상 시뮬레이션]\n"
+            + "실제 [" + actionName + "]은(는) 안전하게 차단되었습니다.\n\n"
+            + (previewText ? String(previewText) : "");
+        alert(msg);
+    };
+
+    function mountSandboxBanner() {
+        if (!window.isSandboxMode()) return;
+        if (!document.body || document.getElementById("allzip-sandbox-banner")) return;
+
+        const isCust = window.isPureCustomerView();
+        const bar = document.createElement("div");
+        bar.id = "allzip-sandbox-banner";
+        bar.style.cssText = "position:sticky; top:0; left:0; right:0; z-index:2147483000; background:linear-gradient(90deg,#92400e,#b45309); color:#fff; border-bottom:2px solid #fbbf24; padding:8px 14px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; font-family:'Pretendard',-apple-system,'Malgun Gothic',sans-serif; font-size:13px; box-shadow:0 4px 12px rgba(0,0,0,0.35);";
+
+        const leftHtml = isCust
+            ? '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="background:#10b981; color:#052e16; font-weight:800; padding:2px 8px; border-radius:999px; font-size:11px;">👤 순수 고객 체험 중</span><span><strong>🧪 테스트 모드(Sandbox)</strong> — 실제 고객과 동일한 화면으로 테스트 중입니다 (실 DB·문자·시트 차단)</span></div>'
+            : '<div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;"><span style="background:#fbbf24; color:#111827; font-weight:800; padding:2px 8px; border-radius:999px; font-size:11px;">🧪 SANDBOX ON</span><span><strong>테스트 모드 실행 중</strong> — <code>sandbox/</code> 격리 경로 사용 중 (실 DB·노션·문자·재고 차감 차단)</span></div>';
+
+        const btnCss = "border:none; border-radius:6px; padding:5px 10px; font-size:12px; font-weight:800; cursor:pointer; white-space:nowrap;";
+        const rightHtml = isCust
+            ? `<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                 <button type="button" onclick="window.exitCustomerSandboxView()" style="${btnCss} background:#1e293b; color:#f8fafc; border:1px solid #64748b;">👑 관리자 모드로 복귀</button>
+                 <button type="button" onclick="window.resetSandboxAll()" style="${btnCss} background:#7f1d1d; color:#fecaca;">🧹 초기화</button>
+                 <button type="button" onclick="window.toggleSandboxMode(false)" style="${btnCss} background:#f8fafc; color:#111827;">✖ 테스트 끄기</button>
+               </div>`
+            : `<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                 <button type="button" onclick="window.openCustomerSandboxExperience()" style="${btnCss} background:#10b981; color:#052e16;">👤 순수 고객 동선 체험</button>
+                 <button type="button" onclick="window.resetSandboxAll()" style="${btnCss} background:#7f1d1d; color:#fecaca;">🧹 테스트 전체 초기화</button>
+                 <button type="button" onclick="window.toggleSandboxMode(false)" style="${btnCss} background:#f8fafc; color:#111827;">✖ 테스트 끄기</button>
+               </div>`;
+
+        bar.innerHTML = leftHtml + rightHtml;
+        document.body.insertBefore(bar, document.body.firstChild);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", mountSandboxBanner);
+    } else {
+        mountSandboxBanner();
+    }
+})();

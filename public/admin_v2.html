@@ -327,7 +327,7 @@
 </head>
 <body>
     <div id="app" class="page-container view-pc">
-        <script src="./auth.js?v=3"></script>
+        <script src="./auth.js?v=4"></script>
 <script src="./contact_sync.js?v=1"></script>
         <div id="unified-header"></div>
 
@@ -879,7 +879,8 @@
             const days = ['일','월','화','수','목','금','토'];
             document.getElementById('date-display').innerText = `(${days[d.getDay()]})`;
 
-            const resRef = ref(db, `reservations/${selectedDate}`);
+            const resPath = window.sbPath ? window.sbPath(`reservations/${selectedDate}`) : `reservations/${selectedDate}`;
+            const resRef = ref(db, resPath);
             onValue(resRef, (snapshot) => {
                 const data = snapshot.val() || {};
                 processData(data);
@@ -927,7 +928,8 @@
 
         // CRM Data Loader
         window.loadCRMData = function() {
-            const crmRef = ref(db, 'crm_pending');
+            const crmPath = window.sbPath ? window.sbPath('crm_pending') : 'crm_pending';
+            const crmRef = ref(db, crmPath);
             onValue(crmRef, (snapshot) => {
                 const data = snapshot.val() || {};
                 const keys = Object.keys(data);
@@ -951,12 +953,14 @@
         
         window.deleteCRMItem = function(key) {
             if(confirm('이 통화 요약을 삭제하시겠습니까? (스팸/불필요 통화)')) {
-                set(ref(db, `crm_pending/${key}`), null);
+                const p = window.sbPath ? window.sbPath(`crm_pending/${key}`) : `crm_pending/${key}`;
+                set(ref(db, p), null);
             }
         };
 
         window.approveCRMItem = function(key) {
-            get(ref(db, `crm_pending/${key}`)).then(snap => {
+            const p = window.sbPath ? window.sbPath(`crm_pending/${key}`) : `crm_pending/${key}`;
+            get(ref(db, p)).then(snap => {
                 const item = snap.val();
                 if (!item) return;
                 
@@ -1010,10 +1014,12 @@
             };
             
             // 캘린더에 예약 저장
-            set(ref(db, `reservations/${dateStr}/${timeStr}`), resData)
+            const resSlotPath = window.sbPath ? window.sbPath(`reservations/${dateStr}/${timeStr}`) : `reservations/${dateStr}/${timeStr}`;
+            const crmItemPath = window.sbPath ? window.sbPath(`crm_pending/${key}`) : `crm_pending/${key}`;
+            set(ref(db, resSlotPath), resData)
             .then(() => {
                 // CRM pending에서 삭제
-                set(ref(db, `crm_pending/${key}`), null);
+                set(ref(db, crmItemPath), null);
                 closeCrmApproveModal();
                 
                 alert('캘린더에 성공적으로 예약이 확정되었습니다!');
@@ -1030,18 +1036,20 @@
         };
 
         window.holdCRMItem = function(key) {
-            update(ref(db, `crm_pending/${key}`), { status: 'hold' });
+            const p = window.sbPath ? window.sbPath(`crm_pending/${key}`) : `crm_pending/${key}`;
+            update(ref(db, p), { status: 'hold' });
         };
         
         window.editCRMItem = function(key) {
-            get(ref(db, `crm_pending/${key}`)).then(snap => {
+            const p = window.sbPath ? window.sbPath(`crm_pending/${key}`) : `crm_pending/${key}`;
+            get(ref(db, p)).then(snap => {
                 const item = snap.val();
                 if (!item) return;
                 
                 // 간단히 prompt로 연락처와 요약을 수정할 수 있게 제공 (또는 모달창 구현 가능하나 심플하게)
                 const newPhone = prompt('연락처를 수정하세요:', item.contact_info || '');
                 if (newPhone !== null) {
-                    update(ref(db, `crm_pending/${key}`), { contact_info: newPhone });
+                    update(ref(db, p), { contact_info: newPhone });
                 }
             });
         };
@@ -1327,7 +1335,7 @@
                             ${isCancelled ? 
                                 `<button class="btn" style="background:#ef4444; color:#fff; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px; flex:1;" onclick="openEditCustomerModal('${task.rId}')">🔄 예약 복구 / 재조정</button>` :
                                 `<button class="btn" style="background:#3b82f6; color:#fff; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px; flex:1;" onclick="openEditCustomerModal('${task.rId}')">✏️ 고객정보 / 예약변경</button>
-                                 <button class="btn" style="background:#14b8a6; color:#0f172a; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px; flex:1;" onclick="window.location.href='./checklist.html?date='+document.getElementById('date-picker').value+'&rid='+encodeURIComponent('${task.rId}')">📋 체크리스트${task.data.checklist ? ' (작성중)' : ''}</button>
+                                 <button class="btn" style="background:#14b8a6; color:#0f172a; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px; flex:1;" onclick="(function(){ var u = './checklist.html?date='+document.getElementById('date-picker').value+'&rid='+encodeURIComponent('${task.rId}'); window.location.href = (window.sbUrl ? window.sbUrl(u) : u); })()">📋 체크리스트${task.data.checklist ? ' (작성중)' : ''}</button>
                                 ${(task.data.isTest || String(task.rId || '').startsWith('TEST_')) ? `<button class="btn" style="background:#ef4444; color:#fff; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px;" onclick="deleteTestTask('${task.rId}')">🧹 테스트삭제</button>` : ''}
                                 ${isCompleted ? 
                                     `<button class="btn btn-secondary" style="flex:1;" onclick="openModal('${task.rId}')">📝 보고서 수정</button>` :
@@ -1533,7 +1541,8 @@
                 });
             }
             
-            execUpdate(execRef(targetDb), updates).then(() => {
+            const sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+            execUpdate(execRef(targetDb), sbUpdates).then(() => {
                 alert('✅ 예약 정보가 성공적으로 변경되었습니다!');
                 closeEditCustomerModal();
             }).catch(e => {
@@ -1558,7 +1567,8 @@
                 updates[`reservations/${originalDate}/${t}/status`] = 'cancelled';
             });
             
-            execUpdate(execRef(targetDb), updates).then(() => {
+            const sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+            execUpdate(execRef(targetDb), sbUpdates).then(() => {
                 alert('🗑️ 예약이 성공적으로 취소(보류) 처리되었습니다.');
                 closeEditCustomerModal();
             }).catch(e => {
@@ -1574,7 +1584,8 @@
             const selectedDate = document.getElementById('date-picker').value;
             const updates = {};
             task.times.forEach(t => { updates[`reservations/${selectedDate}/${t}`] = null; });
-            await update(ref(db), updates);
+            const sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+            await update(ref(db), sbUpdates);
         };
 
         window.openModal = function(rId) {
@@ -1962,7 +1973,8 @@
                     for (let i = 0; i < files.length; i++) {
                         saveBtn.innerText = `사진 업로드 중... (${i+1}/${files.length})`;
                         const file = files[i];
-                        const storageRef = window.sRef(window.storage, `reports/${selectedDate}/${rId}/${Date.now()}_${file.name}`);
+                        const rawStPath = `reports/${selectedDate}/${rId}/${Date.now()}_${file.name}`;
+                        const storageRef = window.sRef(window.storage, window.sbStoragePath ? window.sbStoragePath(rawStPath) : rawStPath);
                         await window.uploadBytes(storageRef, file);
                         const downloadUrl = await window.getDownloadURL(storageRef);
                         uploadedUrls.push(downloadUrl);
@@ -2011,7 +2023,8 @@
             if (!isNaN(numericAmount) && numericAmount > 0 && isFirstCompletion && !isTestTask) {
                 const ledgerAccount = payMethod;
 
-                const newLedgerKey = push(ref(window.db, 'ledger')).key;
+                const ledgerKeyPath = window.sbPath ? window.sbPath('ledger') : 'ledger';
+                const newLedgerKey = push(ref(window.db, ledgerKeyPath)).key;
                 const cInfo = task.data.customerInfo || {};
                 const aptInfo = cInfo.apt ? ` (${cInfo.apt})` : '';
 
@@ -2033,10 +2046,12 @@
             const targetDb = window.db || db;
 
             try {
-                await execUpdate(execRef(targetDb), updates);
+                const sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+                await execUpdate(execRef(targetDb), sbUpdates);
                 
-                // Supabase 재고 차감 (5단계 로직 - 테스트 건 제외)
-                if (isFirstCompletion && !isTestTask) {
+                const sbActive = window.isSandboxMode && window.isSandboxMode();
+                // Supabase 재고 차감 (5단계 로직 - 테스트 건 및 Sandbox 모드 제외)
+                if (isFirstCompletion && !isTestTask && !sbActive) {
                     for (const p of window.currentSelectedProducts) {
                         try {
                             const { error } = await window.supabaseClient.rpc('decrement_inventory', {
@@ -2048,6 +2063,8 @@
                             console.error("Supabase Call Error:", err);
                         }
                     }
+                } else if (sbActive && window.currentSelectedProducts.length > 0) {
+                    console.log('🧪 [Sandbox] Supabase 실 재고 차감 차단됨:', window.currentSelectedProducts);
                 }
                 
                 closeModal();
@@ -2156,7 +2173,7 @@
 
             try {
                 // v9 get(ref(db, 'reservations')) 사용
-                const snap = await get(ref(db, 'reservations'));
+                const snap = await get(ref(db, window.sbPath ? window.sbPath('reservations') : 'reservations'));
                 if (!snap.exists()) {
                     document.getElementById('search-results-stats').textContent = "데이터가 0건입니다.";
                     tbody.innerHTML = "<tr><td colspan='6' style='text-align:center;'>데이터가 없습니다.</td></tr>";
@@ -2307,7 +2324,8 @@
                 try {
                     Swal.fire({ title: '저장 중...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
                     // 예약의 customerInfo 경로 업데이트
-                    await update(ref(db, `reservations/${date}/${time}/customerInfo`), { apt: newApt.trim() });
+                    const custInfoPath = window.sbPath ? window.sbPath(`reservations/${date}/${time}/customerInfo`) : `reservations/${date}/${time}/customerInfo`;
+                    await update(ref(db, custInfoPath), { apt: newApt.trim() });
                     Swal.fire('수정 완료', '현장명이 업데이트되었습니다.', 'success');
                     
                     // 현재 활성화된 뷰에 따라 재검색 호출
@@ -2377,7 +2395,7 @@
             if (grid) grid.innerHTML = '';
             
             // DB에서 예약 정보 전체 스캔 (클라이언트단 필터링)
-            get(ref(db, 'reservations')).then(snap => {
+            get(ref(db, window.sbPath ? window.sbPath('reservations') : 'reservations')).then(snap => {
                 const data = snap.val() || {};
                 let results = [];
                 
@@ -2521,6 +2539,10 @@
                 body = `안녕하세요?\n하츠 설치예약(변경) 안내입니다.\n\n${apt}\n\n도착시간 : ${dateFormatted} ${startTime}\n\n신청제품 : ${items}\n특기사항 : \n\n감사합니다~\n담당 010-2886-5086`;
             } else if(type === 'missing') {
                 body = `안녕하세요?\n하츠 접수안내 및 (동호수)요청입니다.\n📍누락 데이터 : 동 호수\n\n접수데이터 ----\n${apt}\n\n설치 희망일시 : ${dateFormatted} ${startTime}\n\n신청제품 : ${items}\n\n📍전화나 문자로 동호수를 알려주세요.\n접수안내 문자를 다시 보내드리겠습니다.\n\n감사합니다~\n담당 010-2886-5086`;
+            }
+            if (window.isSandboxMode && window.isSandboxMode()) {
+                window.sbSimulateExternal('고객 SMS 문자 발송', `수신번호: ${phone || '미입력'}\n\n${body}`);
+                return;
             }
             window.location.href = `sms:${phone}?body=${encodeURIComponent(body)}`;
         };
@@ -2797,7 +2819,7 @@
         window._missingProductReports = [];
         window.scanMissingProductReports = async function() {
             try {
-                const snap = await get(ref(db, 'reservations'));
+                const snap = await get(ref(db, window.sbPath ? window.sbPath('reservations') : 'reservations'));
                 const allDays = snap.val() || {};
                 const cutoff = new Date();
                 cutoff.setDate(cutoff.getDate() - 60);

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>전업용 시공 체크리스트 - 하츠 충남대리점</title>
     <link rel="manifest" href="./manifest_checklist.json">
-    <script src="./auth.js?v=3"></script>
+    <script src="./auth.js?v=4"></script>
     <!-- 구형 태블릿 호환용 Firebase v8 Compat SDK (오프라인 시에도 UI 차단 없음) -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js" defer></script>
@@ -825,9 +825,10 @@
         }
 
         // --- 상태 관리 ---
-        var LOCAL_QUEUE_KEY = "haatz_checklist_local_drafts_v1";
-        var LAST_CTX_KEY = "haatz_chk_last_ctx_v1";
-        var DAY_CACHE_KEY = "haatz_chk_day_cache_v1";
+        var IS_SB_CHK = (typeof window.isSandboxMode === "function" && window.isSandboxMode());
+        var LOCAL_QUEUE_KEY = IS_SB_CHK ? "haatz_chk_sandbox_drafts_v1" : "haatz_checklist_local_drafts_v1";
+        var LAST_CTX_KEY = IS_SB_CHK ? "haatz_chk_sandbox_ctx_v1" : "haatz_chk_last_ctx_v1";
+        var DAY_CACHE_KEY = IS_SB_CHK ? "haatz_chk_sandbox_day_v1" : "haatz_chk_day_cache_v1";
         var dayTasks = [];
         var activeTask = null;
         var currentKey = "";
@@ -1014,7 +1015,8 @@
 
             selectEl.innerHTML = '<option value="">-- 불러오는 중... --</option>';
             dayTasks = [];
-            db.ref("reservations/" + dateStr).once("value").then(function(snap) {
+            var resDayPath = window.sbPath ? window.sbPath("reservations/" + dateStr) : ("reservations/" + dateStr);
+            db.ref(resDayPath).once("value").then(function(snap) {
                 var dayData = snap.val() || {};
                 var map = {};
                 Object.keys(dayData).forEach(function(time) {
@@ -1578,7 +1580,8 @@
             state.times.forEach(function(t) {
                 updates["reservations/" + state.date + "/" + t + "/checklist"] = payload;
             });
-            db.ref().update(updates).then(function() {
+            var sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+            db.ref().update(sbUpdates).then(function() {
                 document.getElementById("save-status").textContent = "☁️ 체크 자동동기화 (" + nowHHMM() + ")";
             }).catch(function() {});
         }
@@ -1606,7 +1609,8 @@
             return getMediaBlob(m.localId).then(function(rec) {
                 if (!rec || !rec.blob) return;
                 showToast("☁️ " + label + " 미디어 업로드 중...");
-                var path = "reports/" + dateStr + "/" + rId + "/chk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5) + "." + (rec.ext || "jpg");
+                var rawPath = "reports/" + dateStr + "/" + rId + "/chk_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5) + "." + (rec.ext || "jpg");
+                var path = window.sbStoragePath ? window.sbStoragePath(rawPath) : rawPath;
                 var uploadTask = storage.ref(path).put(rec.blob);
                 return new Promise(function(res, rej) {
                     uploadTask.on("state_changed", null, rej, res);
@@ -1665,7 +1669,8 @@
                             draft.times.forEach(function(t) {
                                 updates["reservations/" + dateStr + "/" + t + "/checklist"] = payload;
                             });
-                            return db.ref().update(updates);
+                            var sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+                            return db.ref().update(sbUpdates);
                         }
                     }).then(function() {
                         delete drafts[key];
@@ -1741,7 +1746,8 @@
             document.getElementById("bank-num-display").textContent = payload.account;
             document.getElementById("bank-owner-display").textContent = payload.owner;
             if (ensureFirebase()) {
-                db.ref("system").update({ bank_account: payload }).catch(function() {});
+                var sysPath = window.sbPath ? window.sbPath("system") : "system";
+                db.ref(sysPath).update({ bank_account: payload }).catch(function() {});
             }
         }
 
@@ -1809,7 +1815,12 @@
             var custPhone = (activeTask && activeTask.data && activeTask.data.customerInfo)
                 ? (activeTask.data.customerInfo.phone || activeTask.data.customerInfo.contact || "").replace(/[^0-9]/g, "")
                 : "";
-            var body = encodeURIComponent(document.getElementById("cust-sms-text").value);
+            var rawText = document.getElementById("cust-sms-text").value;
+            if (window.isSandboxMode && window.isSandboxMode()) {
+                window.sbSimulateExternal("체크리스트 완료 안내 문자", "수신번호: " + (custPhone || "미입력") + "\n\n" + rawText);
+                return;
+            }
+            var body = encodeURIComponent(rawText);
             window.location.href = custPhone ? ("sms:" + custPhone + "?body=" + body) : ("sms:?body=" + body);
         }
 
@@ -1937,17 +1948,22 @@
                 : Promise.resolve();
             syncPromise.then(function() {
                 var dateStr = document.getElementById("chk-date").value;
-                if (activeTask) {
-                    window.location.href = "./admin_v2.html?date=" + dateStr + "&open_report=" + encodeURIComponent(activeTask.rId);
-                } else {
-                    window.location.href = "./admin_v2.html?date=" + dateStr;
-                }
+                var targetUrl = activeTask
+                    ? ("./admin_v2.html?date=" + dateStr + "&open_report=" + encodeURIComponent(activeTask.rId))
+                    : ("./admin_v2.html?date=" + dateStr);
+                window.location.href = (window.sbUrl ? window.sbUrl(targetUrl) : targetUrl);
             });
         }
 
         function createTestReservation() {
             if (!ensureFirebase()) {
                 alert("테스트 데이터 생성은 인터넷 연결 시 가능합니다.");
+                return;
+            }
+            if (!(window.isSandboxMode && window.isSandboxMode())) {
+                if (confirm("🧪 실 운영 DB를 보호하기 위해 [테스트 모드(Sandbox)]로 전환한 뒤 테스트 연습을 생성할까요?")) {
+                    if (window.toggleSandboxMode) window.toggleSandboxMode(true);
+                }
                 return;
             }
             var dateStr = document.getElementById("chk-date").value || getTodayKST();
@@ -1960,17 +1976,18 @@
                 sourceType: "test",
                 customerInfo: { apt: "[테스트] 샘플아파트 101-101", phone: "010-0000-0000" },
                 items: ["사각 씽크볼 세트56"],
-                memo: "🧪 체크리스트 및 스냅샷·보고서 연동 리허설용 테스트 건 (재고/장부 미반영)"
+                memo: "🧪 체크리스트 및 스냅샷·보고서 연동 리허설용 테스트 건 (sandbox 격리)"
             };
             showToast("🧪 테스트 연습 데이터 생성 중...");
             var updates = {};
             updates["reservations/" + dateStr + "/" + testTime] = testSlot;
-            db.ref().update(updates).then(function() {
+            var sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+            db.ref().update(sbUpdates).then(function() {
                 loadDayReservations();
                 setTimeout(function() {
                     document.getElementById("chk-res-select").value = testRid;
                     selectReservation(testRid);
-                    showToast("🧪 테스트 모드 준비 완료!", 2500);
+                    showToast("🧪 테스트 모드(sandbox) 준비 완료!", 2500);
                 }, 400);
             }).catch(function(err) {
                 console.error(err);
@@ -1981,7 +1998,8 @@
         function cleanupTestReservations() {
             if (!ensureFirebase()) return;
             var dateStr = document.getElementById("chk-date").value || getTodayKST();
-            db.ref("reservations/" + dateStr).once("value").then(function(snap) {
+            var resDayPath = window.sbPath ? window.sbPath("reservations/" + dateStr) : ("reservations/" + dateStr);
+            db.ref(resDayPath).once("value").then(function(snap) {
                 var dayData = snap.val() || {};
                 var updates = {};
                 var cnt = 0;
@@ -1997,7 +2015,8 @@
                     return;
                 }
                 if (!confirm("테스트 연습 데이터 " + cnt + "건을 깔끔히 삭제할까요?")) return;
-                return db.ref().update(updates).then(function() {
+                var sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+                return db.ref().update(sbUpdates).then(function() {
                     var drafts = getAllLocalDrafts();
                     Object.keys(drafts).forEach(function(k) {
                         if (k.indexOf("TEST_") >= 0) delete drafts[k];

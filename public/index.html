@@ -184,9 +184,14 @@
         window.firebaseSet = set;
         window.firebaseRef = ref;
 
-        // Firebase에서 실시간 데이터 불러오기
-        const dbRef = ref(db, '/');
-        onValue(dbRef, (snapshot) => {
+        // Firebase에서 실시간 데이터 불러오기 (Sandbox 시드 보장 후 연결)
+        (async () => {
+            if (window.isSandboxMode && window.isSandboxMode() && window.ensureSandboxSeed) {
+                await window.ensureSandboxSeed();
+            }
+            const listenRoot = (window.sbPath && window.isSandboxMode && window.isSandboxMode()) ? window.sbPath('/') : '/';
+            const dbRef = ref(db, listenRoot);
+            onValue(dbRef, (snapshot) => {
             const data = snapshot.val();
             if (data) {
                 window.globalProducts = data.products || [];
@@ -236,10 +241,12 @@
                 console.error("데이터베이스가 비어있습니다.");
             }
         });
+        })();
     </script>
-    <script src="./auth.js?v=3"></script>
+    <script src="./auth.js?v=4"></script>
     <script>
         window.isAdminPreview = function() {
+            if (window.isPureCustomerView && window.isPureCustomerView()) return false;
             return sessionStorage.getItem('adminAuth') === 'true';
         };
         function updateAdminPreviewBtn() {
@@ -355,8 +362,8 @@
                         <div style="border-top:1px dashed #2e323d; padding-top:18px; margin-top:6px;">
                             <div style="font-size:12.5px; color:#d1d5db; margin-bottom:10px;">📩 이미 받으신 전단지 QR·문자로 방문하셨나요?</div>
                             <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-                                <a href="./index.html?list=1" style="background:var(--color-interactive-lime); color:#000; font-weight:700; font-size:13px; padding:10px 16px; border-radius:999px; text-decoration:none;">📋 진행 중인 아파트 이벤트 찾기 →</a>
-                                <a href="./catalog.html" style="background:#1c1d22; border:1px solid #3a3b42; color:#e5e7eb; font-weight:600; font-size:13px; padding:10px 16px; border-radius:999px; text-decoration:none;">🛍️ 상시 제품·가격 안내</a>
+                                <a href="${window.sbUrl ? window.sbUrl('./index.html?list=1') : './index.html?list=1'}" style="background:var(--color-interactive-lime); color:#000; font-weight:700; font-size:13px; padding:10px 16px; border-radius:999px; text-decoration:none;">📋 진행 중인 아파트 이벤트 찾기 →</a>
+                                <a href="${window.sbUrl ? window.sbUrl('./catalog.html') : './catalog.html'}" style="background:#1c1d22; border:1px solid #3a3b42; color:#e5e7eb; font-weight:600; font-size:13px; padding:10px 16px; border-radius:999px; text-decoration:none;">🛍️ 상시 제품·가격 안내</a>
                             </div>
                         </div>
                     </div>
@@ -659,7 +666,7 @@
 
                         <div style="display: flex; gap: 10px; margin-bottom: 12px;">
                             <button id="btn-show-form-${ev.id}" class="btn btn-primary" style="flex: 1; margin-bottom: 0; padding: 14px 8px; font-size: 14px; font-weight: bold;" onclick="showForm('${ev.id}')">👉 무료상담 신청</button>
-                            <a href="./reservation_v2.html?eventId=${ev.id}&phone=${managerPhone}" class="btn btn-secondary" style="flex: 1; display: flex; justify-content: center; align-items: center; text-align: center; background-color: #6366f1; border-color: #6366f1; color: white; padding: 14px 8px; font-size: 14px; font-weight: bold; text-decoration: none;">🛠️ 설치예약 바로하기</a>
+                            <a href="${window.sbUrl ? window.sbUrl(`./reservation_v2.html?eventId=${ev.id}&phone=${managerPhone}`) : `./reservation_v2.html?eventId=${ev.id}&phone=${managerPhone}`}" class="btn btn-secondary" style="flex: 1; display: flex; justify-content: center; align-items: center; text-align: center; background-color: #6366f1; border-color: #6366f1; color: white; padding: 14px 8px; font-size: 14px; font-weight: bold; text-decoration: none;">🛠️ 설치예약 바로하기</a>
                         </div>
 
                         <div id="form-container-${ev.id}" style="display: none; background-color: var(--color-graphite-base); padding: 20px; border-radius: 8px; border: 1px solid #333; margin-bottom: 12px;">
@@ -932,15 +939,30 @@
                 sourceType: "web"
             };
 
-            // Firebase RTDB에 먼저 저장 (한국 로컬 날짜 기준)
+            // Firebase RTDB에 먼저 저장 (한국 로컬 날짜 기준, Sandbox 격리 적용)
             if (window.firebaseDB) {
                 try {
                     const todayStr = getLocalDateStr();
-                    const newResRef = window.firebasePush(window.firebaseRef(window.firebaseDB, `consultations/${todayStr}`));
+                    const consultPath = window.sbPath ? window.sbPath(`consultations/${todayStr}`) : `consultations/${todayStr}`;
+                    const newResRef = window.firebasePush(window.firebaseRef(window.firebaseDB, consultPath));
                     window.firebaseSet(newResRef, payload);
                 } catch(e) {
                     console.error("Firebase DB Error:", e);
                 }
+            }
+
+            if (window.isSandboxMode && window.isSandboxMode()) {
+                alert(`🧪 [테스트 모드 상담 접수 완료]\n\nsandbox/consultations/ 에만 기록되었습니다.\n(실제 DB 및 구글 시트 전송은 차단되었습니다.)\n\n이벤트명 : ${currentEventName}`);
+                document.getElementById(`apt-dongho-${id}`).value = "";
+                document.getElementById(`phone-${id}`).value = "010-";
+                document.getElementById(`time-${id}`).value = "";
+                checkedBoxes.forEach(box => {
+                    box.checked = false;
+                    toggleConsultOpt(id, box.getAttribute('data-id'), false);
+                });
+                updateConsultSummary(id);
+                toggleCampaign(id, currentEventName);
+                return;
             }
 
             // 제출 버튼 비활성화 및 텍스트 변경

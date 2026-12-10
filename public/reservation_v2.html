@@ -517,9 +517,10 @@
                 occupiedEndMin += 60;
             }
 
-            const nextAvailHourMin = Math.ceil(occupiedEndMin / 60) * 60;
+            const rawNextHourMin = Math.ceil(occupiedEndMin / 60) * 60;
+            const nextAvailHourMin = rawNextHourMin === 720 ? 780 : rawNextHourMin;
             const occupiedSlots = [];
-            for (let m = startMin; m < nextAvailHourMin; m += 60) {
+            for (let m = startMin; m < rawNextHourMin; m += 60) {
                 const hh = `${String(Math.floor(m / 60)).padStart(2, '0')}:00`;
                 if (window.MASTER_TIME_SLOTS.includes(hh)) {
                     occupiedSlots.push(hh);

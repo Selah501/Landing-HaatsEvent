@@ -74,15 +74,15 @@
   - [작업 요약본 보기 (Work Logs)](file:///c:/dev/전단지이벤트/.agents/work_logs/20260915_이벤트_도입문구_동적노출_및_워크플로우세팅.md)
 
 
-## [2026-12-11] ✅ 체크리스트 다중 제품 확장 & Range Hood(허리케인·테라 공용) 템플릿 추가
+## [2026-12-11] ✅ 체크리스트 다중 제품 확장 (Range Hood · 욕실 환풍기 · 빨래 건조대 추가)
 ### 주요 변경 사항
-1. **다중 제품 체크리스트 엔진 & `Range Hood` 추가 (`landing/public/checklist.html`):**
-   - 제품별 템플릿 레지스트리(`CHECKLIST_TEMPLATES`) 및 심플/상세 공용 전환 바(`#tpl-tabs-bar`)를 구현해 1건의 예약에서 제품별 단독 또는 복수(예: 싱크볼 + Range Hood) 체크리스트를 동시 운영 가능하도록 확장 (ES5 엄격 유지).
-   - **`Range Hood` (허리케인 · 테라 공용)** 6단계 20항목 템플릿 신설 및 품목 키워드 기반 자동 탭 선택, 제품별 완료안내 문자·테스트 연습 생성 연동.
+1. **다중 제품 체크리스트 엔진 & 3종 신규 추가 (`landing/public/checklist.html`):**
+   - 제품별 템플릿 레지스트리(`CHECKLIST_TEMPLATES`) 및 심플/상세 공용 전환 바(`#tpl-tabs-bar`)를 구현해 1건의 예약에서 제품별 단독 또는 복수 체크리스트를 동시 운영 가능하도록 확장 (ES5 엄격 유지).
+   - **`Range Hood` (허리케인·테라 공용, 6단계 20항목)**, **`욕실 환풍기` (힘펠·하츠 공용, 6단계 19항목)**, **`빨래 건조대` (전동·수동 공용, 6단계 19항목)** 신설 및 품목 키워드 기반 자동 탭 선택, 제품별 완료안내 문자·테스트 연습 생성 연동.
 2. **작업지시서 통합 연동 (`landing/public/admin_v2.html`):**
-   - 작업 카드 버튼에 제품별 진행 요약(`📋 체크리스트 (싱크볼 X/26 · Range Hood Y/20)`) 표시 및 보고서 모달 오픈 시 작성된 모든 제품 시트의 메모·사진을 제품별 구분 헤더로 자동 합산 반영 (구버전 단일 포맷 100% 호환).
+   - 작업 카드 버튼에 제품별 진행 요약(`📋 체크리스트 (싱크볼 X/26 · 환풍기 Y/19 등)`) 표시 및 보고서 모달 오픈 시 작성된 모든 제품 시트의 메모·사진을 제품별 구분 헤더로 자동 합산 반영 (구버전 단일 포맷 100% 호환).
 3. **작업 이력:**
-   - Git Commit Message: `feat: add multi-product checklist engine with Range Hood template and work order integration`
+   - Git Commit Message: `feat: add bath fan and drying rack templates to multi-product checklist`
    - [상세 워크스루](.agents/work_logs/20261211_체크리스트_다중제품_확장_및_RangeHood_추가.md)
    - **매뉴얼 업데이트:** [FIELD_CHECKLIST_GUIDE.md](file:///c:/dev/전단지이벤트/.agents/manuals/FIELD_CHECKLIST_GUIDE.md)
 

@@ -127,6 +127,7 @@ function renderUnifiedHeader(activePageId, pageTitle) {
             pages: [
                 { id: 'product_master', name: '📦 상품 마스터', url: './product_master.html', color: '#f97316' },
                 { id: 'detail_hub', name: '🎨 상세스튜디오', url: './detail_hub.html', color: '#ec4899' },
+                { id: 'detail_guide', name: '📘 상세 가이드', url: './detail_guide.html', color: '#a855f7' },
                 { id: 'price_calculator', name: '💰 판매가계산', url: './price_calculator.html', color: '#c9ff00' },
                 { id: 'apt_db', name: '🏢 아파트 DB', url: './apt_db.html', color: '#0ea5e9' },
                 { id: 'quick_lookup', name: '📞 스펙조회기', url: './quick_lookup.html', color: '#2563eb' },

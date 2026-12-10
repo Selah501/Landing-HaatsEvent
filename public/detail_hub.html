@@ -453,14 +453,58 @@
     </div>
 
     <div class="hub-tabs">
-        <button class="hub-tab active" data-tab="cards">🗺️ 정책·연결 요약 카드</button>
+        <button class="hub-tab active" data-tab="plan">🧭 이벤트 기획 시작 (QR 페이지 정하기)</button>
+        <button class="hub-tab" data-tab="cards">🗺️ 정책·연결 요약 카드</button>
         <button class="hub-tab" data-tab="pricing">📊 상세 표 & 공통정책 편집</button>
         <button class="hub-tab" data-tab="versions">🧩 제작·버전 현황판 & 상태 관리</button>
         <button class="hub-tab" data-tab="compare">⚖️ 나란히 비교 뷰 (Side-by-Side)</button>
     </div>
 
-    <!-- 탭 0 (기본): 대표님 소통용 시각적 정책·연결 요약 카드 -->
-    <div id="tab-cards" class="tab-panel active">
+    <!-- 탭 0 (기본): 이벤트 기획 시작 — 대표님 작업 순서대로 -->
+    <div id="tab-plan" class="tab-panel active">
+        <div class="panel-box">
+            <div class="toolbar" style="margin-bottom:10px;">
+                <div>
+                    <h2 style="margin:0 0 3px; font-size:16px;">🧭 새 이벤트를 기획할 때, 이 순서로 하세요</h2>
+                    <div style="font-size:12px; color:var(--muted);">QR로 연결할 페이지를 먼저 정하고 → 부족하면 상세(L1/L2)를 개선하거나 새로 만듭니다.</div>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <a class="act-btn lime" href="./detail_guide.html" style="text-decoration:none;">📘 제작·사용 가이드 보기</a>
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px;">
+                <div class="cp-item" style="border-color:rgba(163,230,53,0.45);">
+                    <div style="font-weight:800; color:var(--lime); font-size:13.5px;">① QR에 연결할 페이지 정하기</div>
+                    <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">아래 <b>이벤트별 QR 페이지 현황</b>에서 지난·진행 이벤트가 어떤 상세(L2)를 썼는지 보고 재활용합니다. 또는 <b>🧩 제작·버전 현황판</b>에서 기존 상세를 찾습니다.</div>
+                </div>
+                <div class="cp-item">
+                    <div style="font-weight:800; color:#93c5fd; font-size:13.5px;">② 부족하면 개선 (L1/L2)</div>
+                    <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">이미지 교체·문구·이모지 다듬기는 <b>같은 페이지를 수정</b>합니다. 수정하면 이 상세를 쓰는 <b>QR 페이지(진행 중 이벤트 포함)에 자동 반영</b>됩니다.</div>
+                </div>
+                <div class="cp-item">
+                    <div style="font-weight:800; color:#f9a8d4; font-size:13.5px;">③ 새 목적이면 복제·신규</div>
+                    <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">컨셉이 다르면 <b>복제 후 수정</b>(🧩 현황판의 파생 버튼) 또는 새 구성으로 제작합니다. 개선 후 옛 페이지는 <b>먼저 ⛔ 중단(보관)</b>, 어디에도 안 쓰일 때 정리합니다.</div>
+                </div>
+                <div class="cp-item">
+                    <div style="font-weight:800; color:#fde68a; font-size:13.5px;">← 고객 화면 규칙 (공통)</div>
+                    <div style="font-size:12px; color:#cbd5e1; margin-top:4px;">QR → 랜딩 → 가이드 → 상세 어디서든 <b>← 는 항상 직전 페이지</b>. 직접 열었을 때만 ✕ 닫기. 하단엔 <b>[레벨·제품명·기준일]</b> 작은 태그.</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-box">
+            <div class="toolbar" style="margin-bottom:8px;">
+                <div>
+                    <h2 style="margin:0 0 3px; font-size:16px;">📲 이벤트별 QR 페이지 현황 (고객이 실제 보는 화면)</h2>
+                    <div style="font-size:12px; color:var(--muted);">진행 중 이벤트는 위, 종료된 이벤트(과거 활용 이력)는 아래 접이식에 있습니다. 링크를 눌러 고객 화면을 그대로 확인하세요.</div>
+                </div>
+            </div>
+            <div id="plan-events-mount"></div>
+        </div>
+    </div>
+
+    <!-- 탭: 대표님 소통용 시각적 정책·연결 요약 카드 -->
+    <div id="tab-cards" class="tab-panel">
         <div class="panel-box">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                 <div>
@@ -1237,6 +1281,7 @@ async function loadAllData() {
     });
 
     renderKpiAndAudit();
+    renderPlanTab();
     renderSummaryCards();
     initTriplePolicySelectors();
     renderTriplePolicy();
@@ -1244,6 +1289,49 @@ async function loadAllData() {
     renderPricingTables();
     renderVersions();
     initCompareSelectors();
+}
+
+// 🧭 이벤트 기획 시작 탭: 이벤트별 QR 페이지 현황 (읽기 전용 · 기존 데이터에서 자동 파생)
+function renderPlanTab() {
+    const mount = document.getElementById('plan-events-mount');
+    if (!mount) return;
+    const nameOf = (id) => {
+        const p = allProducts.find(x => String(x.id) === String(id));
+        return p ? (p.name || id) : id;
+    };
+    const fmt = (n) => (n && Number(n) > 0) ? Number(n).toLocaleString() + '원' : '-';
+    const cardOf = (ev) => {
+        const evId = encodeURIComponent(ev.id);
+        const items = [
+            ...(ev.mainProducts || []).map(it => ({ it, role: '메인' })),
+            ...(ev.addonProducts || []).map(it => ({ it, role: '추가' }))
+        ];
+        const rows = items.map(({ it, role }) => {
+            let link = String(it.customLink || it.detailLink || '') || `./product.html?id=${encodeURIComponent(it.id)}`;
+            if (/product\.html/.test(link) && !/[?&]event=/.test(link)) link += (link.includes('?') ? '&' : '?') + 'event=' + evId;
+            const price = it.salePrice || it.customPrice || it.price;
+            return `<tr>
+                <td style="white-space:nowrap;"><span class="badge b-ev">${role}</span></td>
+                <td>${escapeHtml(nameOf(it.id))}</td>
+                <td>${fmt(price)}</td>
+                <td><span class="badge b-base">L2 (L1 원본 + 행사가)</span></td>
+                <td><a class="act-btn" style="text-decoration:none; padding:3px 8px; font-size:11.5px;" href="${escapeHtml(link)}" target="_blank" rel="noopener">고객 화면 ↗</a></td>
+            </tr>`;
+        }).join('');
+        const statusBadge = ev.status === 'ended' ? '<span class="badge b-leg">종료</span>' : '<span class="badge b-std">🟢 진행 중</span>';
+        return `<div class="panel-box" style="background:var(--card-2); margin-bottom:10px;">
+            <div class="toolbar" style="margin-bottom:8px;">
+                <div style="font-weight:800; font-size:14px;">${statusBadge} ${escapeHtml(ev.title || ev.id)}
+                    <span style="font-size:11px; color:var(--muted); font-weight:600;"> · ${escapeHtml(ev.periodText || '')}</span></div>
+                <a class="act-btn lime" style="text-decoration:none;" href="./index.html?event=${evId}" target="_blank" rel="noopener">📲 QR 랜딩(고객 첫 화면) 열기 ↗</a>
+            </div>
+            <div class="table-wrap"><table class="hub-table"><thead><tr><th>구분</th><th>상품</th><th>행사가</th><th>페이지 레벨</th><th>확인</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="color:var(--muted);">연결된 상품 없음</td></tr>'}</tbody></table></div>
+        </div>`;
+    };
+    const live = allEvents.filter(e => e.status !== 'ended');
+    const ended = allEvents.filter(e => e.status === 'ended');
+    mount.innerHTML = (live.length ? live.map(cardOf).join('') : '<div style="color:var(--muted); font-size:13px;">진행 중 이벤트가 없습니다.</div>')
+        + (ended.length ? `<details style="margin-top:6px;"><summary style="cursor:pointer; font-weight:700; font-size:13px; color:var(--muted);">📁 종료된 이벤트 — 과거 활용 이력 (${ended.length}건)</summary><div style="margin-top:10px;">${ended.map(cardOf).join('')}</div></details>` : '');
 }
 
 function renderSummaryCards() {
@@ -1661,6 +1749,7 @@ async function saveVerModal() {
     prod.detail_pages = nextPages;
     closeVerModal();
     renderKpiAndAudit();
+    renderPlanTab();
     renderSummaryCards();
     initTriplePolicySelectors();
     renderTriplePolicy();
@@ -1689,6 +1778,7 @@ async function quickSetType(prodId, verId, newType) {
     if (error) { alert('유형 변경 오류: ' + error.message); return; }
     prod.detail_pages = nextPages;
     renderKpiAndAudit();
+    renderPlanTab();
     renderSummaryCards();
     initTriplePolicySelectors();
     renderTriplePolicy();

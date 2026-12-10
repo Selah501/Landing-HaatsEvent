@@ -81,7 +81,12 @@
    - **`Range Hood` (허리케인·테라 공용, 6단계 20항목)**, **`욕실 환풍기` (힘펠·하츠 공용, 6단계 19항목)**, **`빨래 건조대` (전동·수동 공용, 6단계 19항목)** 신설 및 품목 키워드 기반 자동 탭 선택, 제품별 완료안내 문자·테스트 연습 생성 연동.
 2. **작업지시서 통합 연동 (`landing/public/admin_v2.html`):**
    - 작업 카드 버튼에 제품별 진행 요약(`📋 체크리스트 (싱크볼 X/26 · 환풍기 Y/19 등)`) 표시 및 보고서 모달 오픈 시 작성된 모든 제품 시트의 메모·사진을 제품별 구분 헤더로 자동 합산 반영 (구버전 단일 포맷 100% 호환).
-3. **작업 이력:**
+3. **작업지시서 연동 보완 · 심플모드 `해당없음` · 완료보고서 뷰어 · 자동 테스트 작업 (`checklist.html`, `admin_v2.html`):**
+   - `customerInfo.items`와 `items` 통합 인식, 작업지시서 품목 최상단 배너(`#task-items-banner`) 및 해당 제품 탭 맨 앞줄(`🎯 현장 품목`) 우선 배치.
+   - 심플모드(`.mode-simple`)에서 `.na-btn`(`해당없음/복구`) 숨김 해제.
+   - `📋 작업지시서` 완료 보고서 카드 및 보고서 모달에 **`📋 체크리스트 보기`** 상세 뷰어 모달(`#checklist-viewer-modal`) 신설.
+   - `🧪 테스트 모드(Sandbox)` ON 상태에서 해당 날짜 작업 0건 시 복합 테스트 작업(`싱크볼·Range Hood·환풍기`) 자동 생성.
+4. **작업 이력:**
    - Git Commit Message: `feat: add bath fan and drying rack templates to multi-product checklist`
    - [상세 워크스루](.agents/work_logs/20261211_체크리스트_다중제품_확장_및_RangeHood_추가.md)
    - **매뉴얼 업데이트:** [FIELD_CHECKLIST_GUIDE.md](file:///c:/dev/전단지이벤트/.agents/manuals/FIELD_CHECKLIST_GUIDE.md)

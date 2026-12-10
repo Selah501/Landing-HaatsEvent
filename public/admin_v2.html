@@ -1175,6 +1175,97 @@
             });
         }
 
+        const CHECKLIST_SHEET_ORDER = ['sinkbowl', 'range_hood'];
+
+        function summarizeSingleChecklistSheet(rawSheet, fallbackKey, fallbackLabel) {
+            const phases = Array.isArray(rawSheet && rawSheet.phases) ? rawSheet.phases : [];
+            const memoLines = [];
+            const priUrls = [];
+            const normalUrls = [];
+            let doneCnt = 0;
+            let totalCnt = 0;
+            let hasActivity = false;
+
+            phases.forEach(ph => {
+                if (ph.memo && String(ph.memo).trim()) {
+                    hasActivity = true;
+                    memoLines.push(`[${ph.phase || '단계'}] ${String(ph.memo).trim()}`);
+                }
+                const phMedia = Array.isArray(ph.media) ? ph.media : (ph.media ? Object.values(ph.media) : []);
+                phMedia.forEach(m => {
+                    if (m && m.url) {
+                        hasActivity = true;
+                        if (m.isPrimary) priUrls.push(m.url);
+                        else normalUrls.push(m.url);
+                    }
+                });
+                (ph.items || []).forEach(it => {
+                    if (!it.na) totalCnt++;
+                    else hasActivity = true;
+                    if (it.done && !it.na) { doneCnt++; hasActivity = true; }
+                    if (String(it.id || '').indexOf('custom_') === 0) hasActivity = true;
+                    if (it.memo && it.memo.trim()) {
+                        hasActivity = true;
+                        memoLines.push(`- ${it.title}: ${it.memo.trim()}`);
+                    }
+                    const mList = Array.isArray(it.media) ? it.media : (it.media ? Object.values(it.media) : []);
+                    mList.forEach(m => {
+                        if (m && m.url) {
+                            hasActivity = true;
+                            if (m.isPrimary) priUrls.push(m.url);
+                            else normalUrls.push(m.url);
+                        }
+                    });
+                });
+            });
+
+            const key = (rawSheet && rawSheet.templateKey) || fallbackKey || 'sinkbowl';
+            const label = (rawSheet && rawSheet.label) || fallbackLabel || (key === 'range_hood' ? 'Range Hood' : '사각 싱크볼');
+            const shortLabel = (rawSheet && rawSheet.shortLabel) || (key === 'range_hood' ? 'Range Hood' : '싱크볼');
+            return {
+                key,
+                label,
+                shortLabel,
+                title: (rawSheet && rawSheet.title) || '',
+                completeTime: (rawSheet && rawSheet.completeTime) || '',
+                doneCnt,
+                totalCnt,
+                hasActivity,
+                memoLines,
+                priUrls,
+                normalUrls
+            };
+        }
+
+        window.extractChecklistEntries = function(chk) {
+            if (!chk || typeof chk !== 'object') return [];
+            if (chk.checklists && typeof chk.checklists === 'object') {
+                const keys = Object.keys(chk.checklists);
+                keys.sort((a, b) => {
+                    const ia = CHECKLIST_SHEET_ORDER.indexOf(a);
+                    const ib = CHECKLIST_SHEET_ORDER.indexOf(b);
+                    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+                });
+                const allEntries = keys
+                    .map(k => summarizeSingleChecklistSheet(chk.checklists[k], k))
+                    .filter(e => e.totalCnt > 0 || e.hasActivity);
+                const activeEntries = allEntries.filter(e => e.hasActivity);
+                if (activeEntries.length > 0) return activeEntries;
+                if (allEntries.length > 0) return [allEntries[0]];
+            }
+            if (Array.isArray(chk.phases)) {
+                return [summarizeSingleChecklistSheet(chk, chk.templateKey || 'sinkbowl', chk.templateLabel)];
+            }
+            return [];
+        };
+
+        window.formatChecklistButtonText = function(chk) {
+            const entries = window.extractChecklistEntries(chk);
+            if (!entries.length) return '📋 체크리스트';
+            const parts = entries.map(e => `${e.shortLabel} ${e.doneCnt}/${e.totalCnt}`);
+            return `📋 체크리스트 (${parts.join(' · ')})`;
+        };
+
         function renderGrid() {
             const grid = document.getElementById('schedule-grid');
             const cancelledContainer = document.getElementById('cancelled-container');
@@ -1335,7 +1426,7 @@
                             ${isCancelled ? 
                                 `<button class="btn" style="background:#ef4444; color:#fff; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px; flex:1;" onclick="openEditCustomerModal('${task.rId}')">🔄 예약 복구 / 재조정</button>` :
                                 `<button class="btn" style="background:#3b82f6; color:#fff; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px; flex:1;" onclick="openEditCustomerModal('${task.rId}')">✏️ 고객정보 / 예약변경</button>
-                                 <button class="btn" style="background:#14b8a6; color:#0f172a; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px; flex:1;" onclick="(function(){ var u = './checklist.html?date='+document.getElementById('date-picker').value+'&rid='+encodeURIComponent('${task.rId}'); window.location.href = (window.sbUrl ? window.sbUrl(u) : u); })()">📋 체크리스트${task.data.checklist ? ' (작성중)' : ''}</button>
+                                 <button class="btn" style="background:#14b8a6; color:#0f172a; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px; flex:1;" onclick="(function(){ var u = './checklist.html?date='+document.getElementById('date-picker').value+'&rid='+encodeURIComponent('${task.rId}'); window.location.href = (window.sbUrl ? window.sbUrl(u) : u); })()">${window.formatChecklistButtonText(task.data.checklist)}</button>
                                 ${(task.data.isTest || String(task.rId || '').startsWith('TEST_')) ? `<button class="btn" style="background:#ef4444; color:#fff; border:none; cursor:pointer; font-weight:bold; padding:8px 12px; border-radius:6px;" onclick="deleteTestTask('${task.rId}')">🧹 테스트삭제</button>` : ''}
                                 ${isCompleted ? 
                                     `<button class="btn btn-secondary" style="flex:1;" onclick="openModal('${task.rId}')">📝 보고서 수정</button>` :
@@ -1607,43 +1698,24 @@
             if (aptInput) aptInput.value = cInfo.apt || '';
             if (phoneInput) phoneInput.value = cInfo.phone || cInfo.contact || '';
 
-            // 체크리스트 디폴트 초안 자동 생성 (기존 보고서 메모가 비어있을 때)
+            // 체크리스트 디폴트 초안 자동 생성 (기존 보고서 메모가 비어있을 때, 다중 제품 체크리스트 통합 지원)
             let defaultNotes = report.notes || '';
             let chkMediaUrls = [];
-            if (chk && Array.isArray(chk.phases)) {
-                const memoLines = [];
-                let doneCnt = 0;
-                let totalCnt = 0;
+            const chkEntries = window.extractChecklistEntries ? window.extractChecklistEntries(chk) : [];
+            if (chkEntries.length > 0) {
                 const priUrls = [];
                 const normalUrls = [];
-                chk.phases.forEach(ph => {
-                    if (ph.memo && String(ph.memo).trim()) {
-                        memoLines.push(`[${ph.phase || '단계'}] ${String(ph.memo).trim()}`);
-                    }
-                    const phMedia = Array.isArray(ph.media) ? ph.media : (ph.media ? Object.values(ph.media) : []);
-                    phMedia.forEach(m => {
-                        if (m && m.url) {
-                            if (m.isPrimary) priUrls.push(m.url);
-                            else normalUrls.push(m.url);
-                        }
-                    });
-                    (ph.items || []).forEach(it => {
-                        if (!it.na) totalCnt++;
-                        if (it.done && !it.na) doneCnt++;
-                        if (it.memo && it.memo.trim()) memoLines.push(`- ${it.title}: ${it.memo.trim()}`);
-                        const mList = Array.isArray(it.media) ? it.media : (it.media ? Object.values(it.media) : []);
-                        mList.forEach(m => {
-                            if (m && m.url) {
-                                if (m.isPrimary) priUrls.push(m.url);
-                                else normalUrls.push(m.url);
-                            }
-                        });
-                    });
+                const sectionBlocks = [];
+                chkEntries.forEach(entry => {
+                    entry.priUrls.forEach(u => priUrls.push(u));
+                    entry.normalUrls.forEach(u => normalUrls.push(u));
+                    const cTime = entry.completeTime || (chk && chk.completeTime) || '';
+                    const headerLine = `[체크리스트 연동 · ${entry.label}] ${entry.doneCnt}/${entry.totalCnt} 완료${cTime ? ` (완료: ${cTime})` : ''}`;
+                    sectionBlocks.push(entry.memoLines.length > 0 ? `${headerLine}\n${entry.memoLines.join('\n')}` : headerLine);
                 });
                 chkMediaUrls = priUrls.concat(normalUrls);
                 if (!defaultNotes) {
-                    const headerLine = `[체크리스트 연동] ${doneCnt}/${totalCnt} 완료${chk.completeTime ? ` (완료: ${chk.completeTime})` : ''}`;
-                    defaultNotes = memoLines.length > 0 ? `${headerLine}\n${memoLines.join('\n')}` : headerLine;
+                    defaultNotes = sectionBlocks.join('\n\n');
                 }
             }
 

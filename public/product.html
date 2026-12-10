@@ -701,6 +701,18 @@
             border: 2px solid #334155;
             box-shadow: 0 4px 14px rgba(15, 23, 42, 0.35);
         }
+        /* 미니 식별 태그 (L1/L2 표준 규격: 고객 시선 방해 없는 작은 회색 글씨) */
+        .dp-mini-tag {
+            text-align: center;
+            font-size: 10.5px;
+            line-height: 1.4;
+            color: #8a8f98;
+            opacity: 0.75;
+            padding: 10px 12px 14px;
+            letter-spacing: 0.1px;
+            word-break: keep-all;
+            user-select: text;
+        }
     </style>
 </head>
 <body>
@@ -763,7 +775,38 @@
             }
         }
 
+        // ── 직전 페이지 복귀 표준 규칙 (L1/L2 공통) ──
+        // 1) 같은 사이트 안에서 넘어왔으면(다단계 진입 포함) 항상 직전 페이지로 복귀
+        // 2) 이력이 없고 이벤트 파라미터가 있으면 이벤트 랜딩으로, 아무것도 없으면 ✕ 닫기
+        // 3) 가이드 등의 팝업(iframe) 안에서는 상위 팝업의 ✕ 닫기를 쓰므로 여기 버튼은 숨김
+        const inIframe = (window.self !== window.top);
+        const hasInSiteHistory = (() => {
+            try {
+                return !!document.referrer && new URL(document.referrer).origin === location.origin && window.history.length > 1;
+            } catch (e) { return false; }
+        })();
+        if (inIframe) {
+            if (headerBackBtn) headerBackBtn.style.display = 'none';
+            const fabBox = document.querySelector('.fab-container');
+            if (fabBox) fabBox.style.display = 'none';
+        } else if (hasInSiteHistory) {
+            if (headerBackBtn) headerBackBtn.style.display = '';
+            if (fabBackBtn) {
+                fabBackBtn.textContent = '← 돌아가기';
+                fabBackBtn.classList.remove('fab-close-mode');
+            }
+        }
+
         function goBack() {
+            if (inIframe) return;
+            if (hasInSiteHistory) {
+                window.history.back();
+                return;
+            }
+            return goBackLegacy();
+        }
+
+        function goBackLegacy() {
             if (returnEventId) {
                 window.location.href = `./index.html?event=${encodeURIComponent(returnEventId)}`;
                 return;
@@ -800,7 +843,7 @@
                 if (urlParams.get('mode')) p.set('mode', urlParams.get('mode'));
                 return `./product.html?${p.toString()}`;
             };
-            return `<nav class="dp-sibling-bar" aria-label="동일 레벨 제품 이동"><span class="dp-sib-lbl">${barTitle}</span>${items.map(it => `<a class="dp-sib-btn ${it.id === currentId ? 'active' : ''}" href="${makeUrl(it.id)}">${it.label}</a>`).join('')}</nav>`;
+            return `<nav class="dp-sibling-bar" aria-label="동일 레벨 제품 이동"><span class="dp-sib-lbl">${barTitle}</span>${items.map(it => `<a class="dp-sib-btn ${it.id === currentId ? 'active' : ''}" href="${makeUrl(it.id)}" onclick="location.replace(this.href); return false;">${it.label}</a>`).join('')}</nav>`;
         }
 
         async function loadProductDetails() {
@@ -1002,7 +1045,16 @@
                 } else if (videoHtml) {
                     htmlContent += videoHtml;
                 }
-                return overlayHtml + htmlContent;
+                // 미니 식별 태그: L1(가격 없는 원본) / L2(가격·행사 조합, 기준일 명시)
+                const _esc = (s) => String(s || '').replace(/[&<>"']/g, (m) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+                const _now = new Date();
+                const _ymd = `${_now.getFullYear()}.${String(_now.getMonth() + 1).padStart(2, '0')}.${String(_now.getDate()).padStart(2, '0')}`;
+                const _pName = _esc((data.name || '').trim());
+                const _vName = _esc(((targetPage && (targetPage.title || targetPage.name)) || '').toString().trim().slice(0, 30));
+                const _tagText = overlayHtml
+                    ? `L2 · ${_pName} · ${_ymd} 기준`
+                    : `L1 · ${_pName} · 원본`;
+                return overlayHtml + htmlContent + `<div class="dp-mini-tag">${_tagText}</div>`;
             };
 
             let finalHtml = '';

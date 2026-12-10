@@ -768,6 +768,15 @@
   </section>
 </div>
 
+<!-- 미니 식별 태그 (L2 조합·비교 상세 / 가격은 실시간 반영) -->
+<div id="miniTag" style="text-align:center; font-size:10.5px; color:#8a8f98; opacity:0.75; padding:10px 12px 22px; line-height:1.4;"></div>
+<script>
+(function(){
+  var d = new Date(), p = function(n){ return String(n).padStart(2,'0'); };
+  document.getElementById('miniTag').textContent = 'L2 · 허리케인 4종 비교 가이드 · ' + d.getFullYear() + '.' + p(d.getMonth()+1) + '.' + p(d.getDate()) + ' 기준';
+})();
+</script>
+
 <!-- Before/After 비교 슬라이더 팝업 모달 -->
 <div class="modal-bg hidden" id="afterModal" onclick="if(event.target===this) closeModal()">
   <div class="modal-card">

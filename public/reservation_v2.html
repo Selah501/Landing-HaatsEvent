@@ -95,6 +95,34 @@
             margin-bottom: 2px;
             opacity: 0.8;
         }
+        .cal-avail-badge {
+            font-size: 10px;
+            margin-top: 3px;
+            padding: 1px 5px;
+            border-radius: 999px;
+            background: rgba(220, 255, 0, 0.16);
+            color: var(--color-interactive-lime);
+            font-weight: 700;
+        }
+        .cal-day.selected .cal-avail-badge {
+            background: rgba(0, 0, 0, 0.2);
+            color: #000;
+        }
+        .cal-avail-badge.full {
+            background: rgba(255, 255, 255, 0.08);
+            color: #9ca3af;
+        }
+        .selected-time-banner {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            background: rgba(220, 255, 0, 0.1);
+            border: 1px solid rgba(220, 255, 0, 0.45);
+            color: #f3f4f6;
+            font-size: 13.5px;
+            line-height: 1.55;
+            display: none;
+        }
 
         /* Time Slots */
         .time-section {
@@ -218,9 +246,10 @@
 
         <div class="content-area">
             
-            <div id="customer-notice" style="background-color: #222; padding: 15px; border-radius: 8px; border: 1px solid #444; color: #ddd; font-size: 14px; margin-bottom: 20px; line-height: 1.5;">
-                <strong>📢 안내</strong><br>
-                희망일 시간을 선택해 주세요. 확정되면 확정문자를 보내드립니다.<br>조정 필요시 조정요청 문자를 보내드립니다.
+            <div id="customer-notice" style="background-color: #222; padding: 15px; border-radius: 8px; border: 1px solid #444; color: #ddd; font-size: 14px; margin-bottom: 20px; line-height: 1.55;">
+                <strong>📢 예약 진행 안내</strong><br>
+                <strong>1. 시공 제품 선택 → 2. 희망 날짜 → 3. 희망 시간 → 4. 연락처 입력</strong> 순서로 진행해 주세요.<br>
+                접수 후 담당자 확인을 거쳐 확정 문자를 보내드리며, 일정 조정이 필요하면 별도 안내드립니다.
                 <div id="customer-custom-notice" style="margin-top: 10px; padding-top: 10px; border-top: 1px dashed #555; color: var(--color-interactive-lime); font-weight: bold; display: none;"></div>
             </div>
             <div id="admin-panel" class="admin-panel">
@@ -247,7 +276,7 @@
                     <!-- JS로 동적 렌더링 됩니다 -->
                 </div>
                 <div id="duration-info" style="color: var(--color-interactive-lime); font-size: 14px; font-weight: bold; margin-top: 12px; display: none;">
-                    ⏱️ 예상 작업 시간: 총 <span id="duration-hours">0</span>시간 <span id="duration-detail" style="font-size:12px; color:#9ca3af; font-weight:normal;"></span>
+                    ⏱️ 예상 시공 소요시간: <span id="duration-hours">0분</span> <span id="duration-detail" style="font-size:12px; color:#9ca3af; font-weight:normal;"></span>
                 </div>
                 <div id="v2-price-summary" style="display:none; margin-top:10px; padding:10px 12px; background:rgba(220,255,0,0.08); border:1px solid rgba(220,255,0,0.35); border-radius:8px; font-size:13px; color:#e5e7eb; line-height:1.5;"></div>
             </div>
@@ -276,13 +305,15 @@
 
             <!-- 3. 시간 선택 -->
             <div class="time-section" id="time-section">
-                <div class="section-title">⏰ 3. 시간을 선택해 주세요 (1시간 단위)</div>
+                <div class="section-title">⏰ 3. 희망 시작 시간을 선택해 주세요</div>
+                <div id="op-hours-notice" style="display:none; font-size:12.5px; color:#93c5fd; background:rgba(37,99,235,0.12); border:1px solid rgba(59,130,246,0.35); border-radius:6px; padding:8px 10px; margin-bottom:8px;"></div>
                 <div style="font-size: 12px; color: var(--color-silver-mist); margin-bottom: 8px;">
-                    <span style="color:var(--color-highlight-gold)">■ 대기중</span> | <span style="color:#555">■ 확정/예약불가</span>
+                    <span style="color:var(--color-highlight-gold)">■ 예약대기</span> | <span style="color:#555">■ 확정/예약불가</span> | <span style="color:#9ca3af">점심시간 12:00~13:00</span>
                 </div>
                 <div class="time-grid" id="time-grid">
                     <!-- 시간 슬롯 렌더링 -->
                 </div>
+                <div id="selected-time-preview" class="selected-time-banner"></div>
             </div>
 
             <!-- 4. 연락처 및 동·호수 입력 폼 -->
@@ -387,11 +418,195 @@
         }
         window.addStepToTimeString = addStepToTimeString;
 
-        // 1시간 단위 마스터 슬롯 (09:00 ~ 18:00)
+        // 1시간 단위 마스터 슬롯 (09:00 ~ 18:00 화면 고정)
         window.MASTER_TIME_SLOTS = [
             "09:00", "10:00", "11:00", "12:00", "13:00", 
             "14:00", "15:00", "16:00", "17:00", "18:00"
         ];
+        window.operatingHoursConfig = null;
+        window.TRAVEL_BUFFER_MINS = 30;
+
+        function timeToMins(str) {
+            if (!str || !str.includes(':')) return 0;
+            const [h, m] = str.split(':').map(Number);
+            return h * 60 + (m || 0);
+        }
+
+        function minsToTime(mins) {
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function formatDurationKo(mins) {
+            if (!mins || mins <= 0) return '0분';
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            if (h > 0 && m > 0) return `약 ${h}시간 ${m}분`;
+            if (h > 0) return `약 ${h}시간`;
+            return `약 ${m}분`;
+        }
+
+        function isAcrylicFinishName(name) {
+            const s = String(name || '');
+            return s.includes('아크릴') && s.includes('마감판');
+        }
+
+        function getOperatingHoursForDate(dateStr) {
+            const def = { start: '09:00', end: '18:00', isCustomPeriod: false, startDate: '', endDate: '' };
+            const cfg = window.operatingHoursConfig;
+            if (!cfg || !dateStr) return def;
+
+            const inStart = !cfg.startDate || dateStr >= cfg.startDate;
+            const inEnd = !cfg.endDate || dateStr <= cfg.endDate;
+            if (!inStart || !inEnd) return def;
+
+            const parts = dateStr.split('-').map(Number);
+            const dow = new Date(parts[0], parts[1] - 1, parts[2]).getDay(); // 0=일, 6=토
+            let rule = cfg.weekday;
+            if (dow === 6) rule = cfg.saturday || cfg.weekday;
+            else if (dow === 0) rule = cfg.sunday || cfg.weekday;
+
+            return {
+                start: (rule && rule.start) || '09:00',
+                end: (rule && rule.end) || '18:00',
+                isCustomPeriod: Boolean(cfg.startDate || cfg.endDate || (rule && (rule.start !== '09:00' || rule.end !== '18:00'))),
+                startDate: cfg.startDate || '',
+                endDate: cfg.endDate || ''
+            };
+        }
+
+        function getSelectedWorkMinutes() {
+            let totalDuration = 0;
+            let checkedCount = 0;
+            document.querySelectorAll('input[name="v2-prod"]:checked').forEach(box => {
+                checkedCount++;
+                const pName = box.value || '';
+                if (isAcrylicFinishName(pName)) return; // 아크릴 마감판은 소요시간 영향 없음
+                let duration = parseInt(box.getAttribute('data-time') || '0', 10);
+                const qtySelect = box.closest('label') && box.closest('label').querySelector('.prod-qty');
+                if (qtySelect) duration *= parseInt(qtySelect.value, 10) || 1;
+                totalDuration += duration;
+            });
+            return {
+                workMins: totalDuration > 0 ? totalDuration : 60,
+                rawWorkMins: totalDuration,
+                checkedCount
+            };
+        }
+
+        // V3 분 단위 정밀 스케줄 계산 (작업시간 + 점심시간 12:00~13:00 + 세대간 이동 30분)
+        window.calculateScheduleV3 = function(startStr, workMins, travelBufferMins = window.TRAVEL_BUFFER_MINS) {
+            const startMin = timeToMins(startStr);
+            let workEndMin = startMin + workMins;
+            let crossesLunch = false;
+
+            if (startMin < 720 && workEndMin > 720) {
+                workEndMin += 60;
+                crossesLunch = true;
+            } else if (startMin >= 720 && startMin < 780) {
+                crossesLunch = true;
+            }
+
+            let occupiedEndMin = workEndMin + travelBufferMins;
+            if (!crossesLunch && workEndMin <= 720 && occupiedEndMin > 720 && occupiedEndMin <= 780) {
+                // 순수 작업이 12:00 이하에 끝나고 이동시간이 점심시간에 걸치는 경우 13:00부터 다음 예약 가능
+                occupiedEndMin = 780;
+            } else if (!crossesLunch && workEndMin <= 720 && occupiedEndMin > 780) {
+                occupiedEndMin += 60;
+            }
+
+            const nextAvailHourMin = Math.ceil(occupiedEndMin / 60) * 60;
+            const occupiedSlots = [];
+            for (let m = startMin; m < nextAvailHourMin; m += 60) {
+                const hh = `${String(Math.floor(m / 60)).padStart(2, '0')}:00`;
+                if (window.MASTER_TIME_SLOTS.includes(hh)) {
+                    occupiedSlots.push(hh);
+                }
+            }
+            if (occupiedSlots.length === 0 && window.MASTER_TIME_SLOTS.includes(startStr)) {
+                occupiedSlots.push(startStr);
+            }
+
+            return {
+                startMin,
+                workEndMin,
+                occupiedEndMin,
+                nextAvailHourMin,
+                workEndStr: minsToTime(workEndMin),
+                occupiedEndStr: minsToTime(occupiedEndMin),
+                nextAvailStr: minsToTime(nextAvailHourMin),
+                occupiedSlots,
+                crossesLunch
+            };
+        };
+
+        function evaluateSlotV3(dateStr, startStr, workMins) {
+            const dayReservations = window.reservationsDB[dateStr] || {};
+            const opHours = getOperatingHoursForDate(dateStr);
+            const startMin = timeToMins(startStr);
+            const opStartMin = timeToMins(opHours.start);
+            const opEndMin = timeToMins(opHours.end);
+            const schedule = window.calculateScheduleV3(startStr, workMins);
+
+            // 1) 점심시간 시작 차단
+            if (startStr === '12:00') {
+                return {
+                    available: false,
+                    code: 'lunch',
+                    badge: '점심시간',
+                    reason: '12:00 ~ 13:00은 점심시간으로 예약 시작이 어렵습니다. 13:00 이후 시간을 선택해 주세요.',
+                    schedule,
+                    opHours
+                };
+            }
+
+            // 2) 동적 영업 시작 시간 이전 차단 + 친절 안내
+            if (startMin < opStartMin) {
+                const periodLabel = (opHours.startDate && opHours.endDate)
+                    ? `${opHours.startDate} ~ ${opHours.endDate} 기간에는`
+                    : '해당 요일은';
+                return {
+                    available: false,
+                    code: 'before_open',
+                    badge: `${opHours.start}부터`,
+                    reason: `회사 일정상 ${periodLabel} ${opHours.start}부터 예약이 가능합니다. ${opHours.start} 이후 시간을 선택해 주세요.`,
+                    schedule,
+                    opHours
+                };
+            }
+
+            // 3) 동적 영업 종료 한계 초과 차단 + 친절 안내
+            if (schedule.workEndMin > opEndMin) {
+                return {
+                    available: false,
+                    code: 'after_close',
+                    badge: '종료시간 초과',
+                    reason: `선택하신 품목은 설치가 ${opHours.end}를 초과(예상 종료 ${schedule.workEndStr})하여 진행할 수 없습니다. 더 이른 시간이나 다른 날짜로 예약해 주세요.`,
+                    schedule,
+                    opHours
+                };
+            }
+
+            // 4) 점유될 모든 1시간 슬롯에 기존 예약/일정이 있는지 확인
+            for (const targetTime of schedule.occupiedSlots) {
+                const slot = dayReservations[targetTime];
+                const [hStr] = targetTime.split(':');
+                const slot30 = dayReservations[`${hStr}:30`];
+                if ((slot && slot.status && slot.status !== 'available') || (slot30 && slot30.status && slot30.status !== 'available')) {
+                    return {
+                        available: false,
+                        code: 'conflict',
+                        badge: '연속예약불가',
+                        reason: `${targetTime}에 이미 다른 예약이나 일정이 있어 선택하신 품목(${formatDurationKo(workMins)})을 연속으로 진행할 수 없습니다. 다른 시간을 선택해 주세요.`,
+                        schedule,
+                        opHours
+                    };
+                }
+            }
+
+            return { available: true, code: 'ok', badge: '예약가능', reason: '', schedule, opHours };
+        }
         
         window.renderCalendar = function() {
             const calBody = document.getElementById('calendar-body');
@@ -432,6 +647,9 @@
                 calBody.innerHTML += `<div></div>`;
             }
 
+            const isCustomerView = !window.isAdmin || window.adminCustomerFlow;
+            const { workMins } = getSelectedWorkMinutes();
+
             for(let i=0; i<totalDays; i++) {
                 let d = new Date(startDate);
                 d.setDate(startDate.getDate() + i);
@@ -443,20 +661,33 @@
                 
                 let classNames = "cal-day";
                 if(dateStr === todayStr) classNames += " today";
+                if(dateStr === window.selectedDate) classNames += " selected";
                 
                 // 고객 모드일 때 오늘 이전 날짜는 비활성화
                 const isPast = dateStr < todayStr;
                 let clickAttr = `onclick="selectDate('${dateStr}')"`;
+                let availBadgeHtml = '';
 
                 if (!window.isAdmin && isPast) {
                     classNames += " disabled";
                     clickAttr = `onclick="alert('⚠️ 오늘 이전 날짜는 예약할 수 없습니다.')"`;
+                } else if (isCustomerView && !isPast) {
+                    let availCount = 0;
+                    window.MASTER_TIME_SLOTS.forEach(t => {
+                        if (evaluateSlotV3(dateStr, t, workMins).available) availCount++;
+                    });
+                    if (availCount > 0) {
+                        availBadgeHtml = `<div class="cal-avail-badge">가능 ${availCount}</div>`;
+                    } else {
+                        availBadgeHtml = `<div class="cal-avail-badge full">마감</div>`;
+                    }
                 }
 
                 calBody.innerHTML += `
                     <div class="${classNames}" id="cal-${dateStr}" ${clickAttr}>
                         <div class="cal-month-badge">${d.getMonth() + 1}월</div>
                         <div class="cal-date-num">${d.getDate()}</div>
+                        ${availBadgeHtml}
                     </div>
                 `;
             }
@@ -475,35 +706,21 @@
             window.selectedDate = dateStr;
             window.selectedTime = null;
             
+            const previewEl = document.getElementById('selected-time-preview');
+            if (previewEl) { previewEl.style.display = 'none'; previewEl.innerHTML = ''; }
             document.getElementById('form-section').style.display = 'none';
             renderTimeSlots(dateStr);
             document.getElementById('time-section').style.display = 'block';
         };
 
         function getSelectedSlotsNeeded() {
-            let totalDuration = 0;
-            document.querySelectorAll('input[name="v2-prod"]:checked').forEach(box => {
-                let duration = parseInt(box.getAttribute('data-time') || '0');
-                const qtySelect = box.closest('label') && box.closest('label').querySelector('.prod-qty');
-                if (qtySelect) duration *= parseInt(qtySelect.value, 10) || 1;
-                totalDuration += duration;
-            });
-            return totalDuration > 0 ? Math.max(1, Math.ceil(totalDuration / 60)) : 1;
+            const { workMins } = getSelectedWorkMinutes();
+            return Math.max(1, Math.ceil((workMins + window.TRAVEL_BUFFER_MINS) / 60));
         }
 
-        function canBookConsecutiveSlots(dateStr, startTime, slotsNeeded) {
-            const dayReservations = window.reservationsDB[dateStr] || {};
-            for (let i = 0; i < slotsNeeded; i++) {
-                const targetTime = addStepToTimeString(startTime, i);
-                if (targetTime > "18:00") return false;
-                const slot = dayReservations[targetTime];
-                const [hStr] = targetTime.split(':');
-                const slot30 = dayReservations[`${hStr}:30`];
-                if ((slot && slot.status && slot.status !== 'available') || (slot30 && slot30.status && slot30.status !== 'available')) {
-                    return false;
-                }
-            }
-            return true;
+        function canBookConsecutiveSlots(dateStr, startTime) {
+            const { workMins } = getSelectedWorkMinutes();
+            return evaluateSlotV3(dateStr, startTime, workMins).available;
         }
 
         function renderTimeSlots(dateStr) {
@@ -513,12 +730,24 @@
             const times = window.MASTER_TIME_SLOTS;
             const dayReservations = window.reservationsDB[dateStr] || {};
             const isAdminSlotMode = window.isAdmin && !window.adminCustomerFlow;
-            const slotsNeeded = !isAdminSlotMode ? getSelectedSlotsNeeded() : 1;
+            const { workMins } = getSelectedWorkMinutes();
+            const opHours = getOperatingHoursForDate(dateStr);
+
+            // 동적 영업시간 안내 바 표시
+            const opNoticeEl = document.getElementById('op-hours-notice');
+            if (opNoticeEl) {
+                if (!isAdminSlotMode && (opHours.start !== '09:00' || opHours.end !== '18:00')) {
+                    opNoticeEl.innerHTML = `📌 <strong>${dateStr} 운영 안내:</strong> 예약 시작 <strong>${opHours.start}</strong>부터 · 작업 완료 한계 <strong>${opHours.end}</strong>까지`;
+                    opNoticeEl.style.display = 'block';
+                } else {
+                    opNoticeEl.style.display = 'none';
+                }
+            }
 
             times.forEach(time => {
                 // 1시간 슬롯 (:00) 및 기존 30분 슬롯 (:30) 병합 처리
                 const res00 = dayReservations[time];
-                const [hStr, mStr] = time.split(':');
+                const [hStr] = time.split(':');
                 const time30 = `${hStr}:30`;
                 const res30 = dayReservations[time30];
 
@@ -539,6 +768,7 @@
                 let classNames = "time-slot";
                 let statusText = "예약가능";
                 let isDisabled = false;
+                let blockReason = "";
 
                 if (status === "confirmed") {
                     classNames += " disabled confirmed";
@@ -558,10 +788,14 @@
                     classNames += " disabled blocked";
                     statusText = "차단/관리일정";
                     isDisabled = true;
-                } else if (!isAdminSlotMode && slotsNeeded > 1 && !canBookConsecutiveSlots(dateStr, time, slotsNeeded)) {
-                    classNames += " disabled confirmed";
-                    statusText = `연속예약불가 (${slotsNeeded}시간)`;
-                    isDisabled = true;
+                } else if (!isAdminSlotMode) {
+                    const evalRes = evaluateSlotV3(dateStr, time, workMins);
+                    if (!evalRes.available) {
+                        classNames += " disabled confirmed";
+                        statusText = evalRes.badge;
+                        isDisabled = true;
+                        blockReason = evalRes.reason;
+                    }
                 }
 
                 if (hasExtra) {
@@ -574,8 +808,10 @@
 
                 let onClickStr = `onclick="selectTime('${time}', '${status}')"`;
                 if (isAdminSlotMode) {
-                    // 관리자는 빈 슬롯, 예약 슬롯 모두 클릭하여 관리
                     onClickStr = `onclick="adminHandleTimeClick('${time}', '${status}')"`;
+                } else if (isDisabled && blockReason) {
+                    const safeReason = blockReason.replace(/'/g, "\\'");
+                    onClickStr = `onclick="alert('📢 안내\\n\\n${safeReason}')"`;
                 } else if (isDisabled) {
                     onClickStr = "";
                 }
@@ -601,11 +837,26 @@
 
             if (currentStatus !== "available") return;
 
+            const { workMins } = getSelectedWorkMinutes();
+            const evalRes = evaluateSlotV3(window.selectedDate, time, workMins);
+            if (!evalRes.available) {
+                alert(`📢 안내\n\n${evalRes.reason}`);
+                return;
+            }
+
             document.querySelectorAll('.time-slot').forEach(el => el.classList.remove('selected'));
             const slotEl = document.getElementById(`time-${time.replace(':','')}`);
             if (slotEl) slotEl.classList.add('selected');
             
             window.selectedTime = time;
+
+            const previewEl = document.getElementById('selected-time-preview');
+            if (previewEl) {
+                const lunchNote = evalRes.schedule.crossesLunch ? ' <span style="color:#fbbf24;">(점심시간 12:00~13:00 포함)</span>' : '';
+                previewEl.innerHTML = `✅ 선택하신 품목 기준 <strong style="color:var(--color-interactive-lime); font-size:15px;">${time} ~ ${evalRes.schedule.workEndStr}</strong> 작업이 진행될 예정입니다.${lunchNote}`;
+                previewEl.style.display = 'block';
+            }
+
             document.getElementById('form-section').style.display = 'block';
             document.getElementById('form-section').scrollIntoView({ behavior: 'smooth' });
         };
@@ -762,30 +1013,15 @@
                 return;
             }
 
-            // 1시간 단위 슬롯 계산
-            const slotsNeeded = Math.max(1, Math.ceil(totalDuration / 60));
-            const dayReservations = window.reservationsDB[window.selectedDate] || {};
-            
-            const slotsToBook = [];
-            for (let i = 0; i < slotsNeeded; i++) {
-                const targetTime = addStepToTimeString(window.selectedTime, i);
-                
-                if (targetTime > "18:00") {
-                    alert(`시공 소요 시간이 길어 18:00 영업 종료 시간을 초과합니다. 더 이른 시간을 선택해주세요.`);
-                    return;
-                }
-                
-                const slot = dayReservations[targetTime];
-                const [hStr] = targetTime.split(':');
-                const slot30 = dayReservations[`${hStr}:30`];
-
-                if ((slot && slot.status && slot.status !== 'available') || (slot30 && slot30.status && slot30.status !== 'available')) {
-                    alert(`${targetTime}에 이미 다른 예약이나 일정이 있어 해당 시간에 연속으로 예약할 수 없습니다. 다른 시간을 선택해주세요.`);
-                    return;
-                }
-                
-                slotsToBook.push(targetTime);
+            // V3 분 단위 스케줄 최종 검증 및 점유 슬롯 전체 즉시 pending 잠금
+            const effectiveWorkMins = totalDuration > 0 ? totalDuration : 60;
+            const evalRes = evaluateSlotV3(window.selectedDate, window.selectedTime, effectiveWorkMins);
+            if (!evalRes.available) {
+                alert(`📢 안내\n\n${evalRes.reason}`);
+                return;
             }
+            const slotsToBook = evalRes.schedule.occupiedSlots;
+            const slotsNeeded = slotsToBook.length;
 
             const btn = document.getElementById('btn-submit');
             btn.innerText = "처리 중...";
@@ -794,18 +1030,25 @@
             const reservationId = 'res_' + Date.now();
             let updates = {};
 
-            slotsToBook.forEach(timeStr => {
+            slotsToBook.forEach((timeStr, idx) => {
                 updates[`reservations/${window.selectedDate}/${timeStr}`] = {
                     status: "pending",
                     reservationId: reservationId,
                     type: "customer",
                     timestamp: Date.now(),
+                    isContinuation: idx > 0,
+                    parentSlot: window.selectedTime,
                     customerInfo: {
                         phone: phone,
                         apt: apt,
                         notes: notes,
                         items: selectedProducts,
-                        totalDuration: totalDuration,
+                        totalDuration: effectiveWorkMins,
+                        workMins: effectiveWorkMins,
+                        travelBufferMins: window.TRAVEL_BUFFER_MINS,
+                        workEndTime: evalRes.schedule.workEndStr,
+                        occupiedEndTime: evalRes.schedule.occupiedEndStr,
+                        crossesLunch: evalRes.schedule.crossesLunch,
                         hoursNeeded: slotsNeeded,
                         slotsNeeded: slotsNeeded,
                         parentTime: window.selectedTime
@@ -984,9 +1227,6 @@
                 return;
             }
             
-            const evTitle = (window.currentEvent && window.currentEvent.title) || '';
-            const evApt = (window.currentEvent && window.currentEvent.aptName) || '';
-            const isHyosung = evTitle.includes('효성') || evApt.includes('효성');
             const eventProdMap = {};
             if (window.currentEvent) {
                 [...(window.currentEvent.mainProducts || []), ...(window.currentEvent.addonProducts || [])].forEach(ep => {
@@ -994,9 +1234,26 @@
                 });
             }
 
-            productsToRender.forEach(prod => {
-                const duration = prod.duration || 60;
-                const isFan = prod.name.includes('환풍기') || prod.name.includes('티오람') || prod.name.includes('댐퍼') || prod.name.includes('제로크');
+            // 싱크볼(씽크볼)은 세트로 상세페이지 등록된 상품만 예약 대상에 노출
+            const filteredProducts = productsToRender.filter(prod => {
+                const pName = String(prod.name || '');
+                if (pName.includes('싱크볼') || pName.includes('씽크볼')) {
+                    const hasDetail = Boolean(
+                        (eventProdMap[prod.id] && eventProdMap[prod.id].customLink) ||
+                        prod.detailLink ||
+                        (prod.details && prod.details.detailLink) ||
+                        (prod.detail_urls && Object.keys(prod.detail_urls).length > 0)
+                    );
+                    return hasDetail;
+                }
+                return true;
+            });
+
+            filteredProducts.forEach(prod => {
+                const pName = prod.name || '';
+                const rawDur = parseInt(prod.duration || (prod.details && prod.details.duration) || 0, 10);
+                const duration = isAcrylicFinishName(pName) ? 0 : (rawDur > 0 ? rawDur : 60);
+                const isFan = pName.includes('환풍기') || pName.includes('티오람') || pName.includes('댐퍼') || pName.includes('제로크');
                 const evProd = eventProdMap[prod.id];
                 let unitPrice = Number((evProd && evProd.salePrice) || (prod.prices && prod.prices.sale_price) || 0);
                 if (!unitPrice && prod.defaultPriceText) {
@@ -1013,26 +1270,26 @@
                     `;
                 }
                 let optHtml = '';
-                const pName = prod.name || '';
                 if (pName.includes('후드') || pName.includes('허리케인') || pName.includes('테라')) {
                     optHtml = `
                         <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:#d1d5db; cursor:pointer; padding:4px 0;">
                             <input type="checkbox" class="v2-opt" data-prod="${prod.id}" data-price="88000" value="전동댐퍼(+88,000원)" onchange="updateV2Summary()">
                             <span>전동댐퍼 추가 <strong style="color:var(--color-interactive-lime);">+88,000원</strong></span>
                         </label>`;
-                } else if ((pName.includes('환풍기') || pName.includes('티오람') || pName.includes('제로크')) && isHyosung) {
+                } else if (pName.includes('환풍기') || pName.includes('티오람') || pName.includes('제로크')) {
                     optHtml = `
                         <label style="display:flex; align-items:center; gap:8px; font-size:13px; color:#d1d5db; cursor:pointer; padding:4px 0;">
-                            <input type="checkbox" class="v2-opt" data-prod="${prod.id}" data-price="30000" value="안방욕실 아크릴마감판(+30,000원)" onchange="updateV2Summary()">
-                            <span>안방욕실 아크릴마감판 <strong style="color:var(--color-interactive-lime);">+30,000원</strong></span>
+                            <input type="checkbox" class="v2-opt" data-prod="${prod.id}" data-price="30000" value="아크릴마감판(+30,000원)" onchange="updateV2Summary()">
+                            <span>아크릴마감판 옵션 <strong style="color:var(--color-interactive-lime);">+30,000원</strong> <span style="font-size:11px; color:#9ca3af;">(추가 시간 없음)</span></span>
                         </label>`;
                 }
                 const priceTag = unitPrice > 0 ? `<span style="color:var(--color-interactive-lime); font-size:13px; margin-left:6px;">${unitPrice.toLocaleString()}원</span>` : '';
+                const durBadge = duration > 0 ? `<span style="font-size: 11px; margin-left: 4px; color:#aaa;">(${formatDurationKo(duration)})</span>` : `<span style="font-size: 11px; margin-left: 4px; color:#aaa;">(옵션)</span>`;
                 listDiv.innerHTML += `
                     <div style="margin-bottom: 10px;">
                         <label class="checkbox-label" style="margin-bottom: 0;" onclick="toggleProdStyle(this)">
                             <input type="checkbox" name="v2-prod" value="${prod.name}" data-id="${prod.id}" data-time="${duration}" data-price="${unitPrice}">
-                            <span>${prod.name}${priceTag} <span style="font-size: 11px; margin-left: 4px; color:#aaa;">(${duration}분)</span></span>
+                            <span>${prod.name}${priceTag} ${durBadge}</span>
                             ${qtyHtml}
                         </label>
                         ${optHtml ? `<div id="v2-opt-box-${prod.id}" style="display:none; margin: 4px 0 4px 26px; padding: 8px 10px; background:#18191d; border-left:2px solid var(--color-interactive-lime); border-radius:0 6px 6px 0;">${optHtml}</div>` : ''}
@@ -1045,6 +1302,7 @@
         onValue(ref(db, '/'), (snapshot) => {
             const data = snapshot.val() || {};
             window.reservationsDB = data.reservations || {};
+            window.operatingHoursConfig = (data.settings && data.settings.operatingHours) || null;
             window.globalProducts = data.products || [];
             
             // --- 누락 상품 폴백 삽입 ---
@@ -1071,6 +1329,7 @@
                 renderProducts();
             }
             
+            renderCalendar();
             if (window.selectedDate) {
                 renderTimeSlots(window.selectedDate);
             }
@@ -1086,7 +1345,8 @@
             let hasMissingPrice = false;
             document.querySelectorAll('input[name="v2-prod"]:checked').forEach(box => {
                 const prodId = box.getAttribute('data-id');
-                let duration = parseInt(box.getAttribute('data-time') || '0');
+                const pName = box.value || '';
+                let duration = isAcrylicFinishName(pName) ? 0 : parseInt(box.getAttribute('data-time') || '0', 10);
                 const unitPrice = Number(box.getAttribute('data-price') || 0);
                 const qtySelect = box.closest('label').querySelector('.prod-qty');
                 const qty = qtySelect ? parseInt(qtySelect.value, 10) || 1 : 1;
@@ -1103,11 +1363,11 @@
 
             const durationInfo = document.getElementById('duration-info');
             const summaryEl = document.getElementById('v2-price-summary');
-            if (totalDuration > 0) {
-                const hoursNeeded = Math.max(1, Math.ceil(totalDuration / 60));
-                document.getElementById('duration-hours').innerText = hoursNeeded;
+            if (totalUnitCount > 0) {
+                const displayDur = totalDuration > 0 ? totalDuration : 60;
+                document.getElementById('duration-hours').innerText = formatDurationKo(displayDur);
                 const detailEl = document.getElementById('duration-detail');
-                if (detailEl) detailEl.innerText = `(선택 합계 ${totalDuration}분 · 60분 단위 올림)`;
+                if (detailEl) detailEl.innerText = `(현장 상황에 따라 다소 달라질 수 있습니다)`;
                 durationInfo.style.display = 'block';
 
                 const discount = totalUnitCount >= 2 ? (totalUnitCount - 1) * 20000 : 0;
@@ -1127,13 +1387,28 @@
                 summaryEl.innerHTML = '';
             }
 
-            if (window.selectedDate && (!window.isAdmin || window.adminCustomerFlow)) {
-                const needed = getSelectedSlotsNeeded();
-                if (window.selectedTime && !canBookConsecutiveSlots(window.selectedDate, window.selectedTime, needed)) {
-                    window.selectedTime = null;
-                    document.getElementById('form-section').style.display = 'none';
+            if (!window.isAdmin || window.adminCustomerFlow) {
+                renderCalendar();
+                if (window.selectedDate) {
+                    const { workMins } = getSelectedWorkMinutes();
+                    if (window.selectedTime) {
+                        const evalRes = evaluateSlotV3(window.selectedDate, window.selectedTime, workMins);
+                        if (!evalRes.available) {
+                            window.selectedTime = null;
+                            document.getElementById('form-section').style.display = 'none';
+                            const previewEl = document.getElementById('selected-time-preview');
+                            if (previewEl) { previewEl.style.display = 'none'; previewEl.innerHTML = ''; }
+                        } else {
+                            const previewEl = document.getElementById('selected-time-preview');
+                            if (previewEl) {
+                                const lunchNote = evalRes.schedule.crossesLunch ? ' <span style="color:#fbbf24;">(점심시간 12:00~13:00 포함)</span>' : '';
+                                previewEl.innerHTML = `✅ 선택하신 품목 기준 <strong style="color:var(--color-interactive-lime); font-size:15px;">${window.selectedTime} ~ ${evalRes.schedule.workEndStr}</strong> 작업이 진행될 예정입니다.${lunchNote}`;
+                                previewEl.style.display = 'block';
+                            }
+                        }
+                    }
+                    renderTimeSlots(window.selectedDate);
                 }
-                renderTimeSlots(window.selectedDate);
             }
         };
 

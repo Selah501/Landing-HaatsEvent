@@ -548,9 +548,28 @@
                 <input type="number" id="modal-pay-amount" class="form-control" placeholder="예: 150000" oninput="this.dataset.autoFilled='false'; window.calculateMargin();">
             </div>
 
-            <div style="display: flex; gap: 12px; margin-top: 24px;">
+            <div style="display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap;">
                 <button class="btn btn-secondary" onclick="closeModal()">취소</button>
+                <button type="button" id="btn-modal-view-checklist" class="btn" style="display:none; background:#0f766e; color:#fff; border:none; cursor:pointer; font-weight:bold;" onclick="openChecklistViewerModal(document.getElementById('modal-res-id').value)">📋 체크리스트 보기</button>
                 <button class="btn btn-primary" onclick="saveReport()">보고서 저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 저장된 체크리스트 상세 보기 (읽기 전용 뷰어 모달) -->
+    <div id="checklist-viewer-modal" class="modal-overlay" style="display: none; z-index: 10050;">
+        <div class="modal-content" style="max-width: 680px; width: 95%; max-height: 88vh; overflow-y: auto;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid #334155; padding-bottom:10px; margin-bottom:12px;">
+                <div>
+                    <h3 style="margin:0; font-size:17px; color:#2dd4bf;">📋 저장된 시공 체크리스트 상세 보기</h3>
+                    <div id="checklist-viewer-subtitle" style="font-size:12px; color:#94a3b8; margin-top:4px;"></div>
+                </div>
+                <button type="button" class="btn btn-secondary" style="padding:6px 12px;" onclick="closeChecklistViewerModal()">✕ 닫기</button>
+            </div>
+            <div id="checklist-viewer-body"></div>
+            <div style="display:flex; gap:10px; margin-top:16px; justify-content:flex-end;">
+                <button type="button" id="checklist-viewer-open-edit" class="btn" style="background:#14b8a6; color:#0f172a; font-weight:bold; border:none; cursor:pointer;">✏️ 체크리스트 페이지로 열기</button>
+                <button type="button" class="btn btn-secondary" onclick="closeChecklistViewerModal()">닫기</button>
             </div>
         </div>
     </div>
@@ -1175,6 +1194,112 @@
             });
         }
 
+        window.getTaskItemsText = function(task) {
+            if (!task || !task.data) return '';
+            const cInfo = task.data.customerInfo || {};
+            const list = [];
+            const pushVal = (v) => {
+                if (!v) return;
+                if (Array.isArray(v)) {
+                    v.forEach(item => {
+                        const s = String(item || '').trim();
+                        if (s && !list.includes(s)) list.push(s);
+                    });
+                } else {
+                    const s = String(v).trim();
+                    if (s && !list.includes(s)) list.push(s);
+                }
+            };
+            pushVal(cInfo.items);
+            pushVal(task.data.items);
+            return list.join(', ');
+        };
+
+        window.openChecklistViewerModal = function(rId) {
+            const modal = document.getElementById('checklist-viewer-modal');
+            const body = document.getElementById('checklist-viewer-body');
+            const sub = document.getElementById('checklist-viewer-subtitle');
+            const editBtn = document.getElementById('checklist-viewer-open-edit');
+            if (!modal || !body) return;
+
+            const task = (window.groupedTasks || []).find(t => t.rId === rId);
+            const cInfo = (task && task.data && task.data.customerInfo) ? task.data.customerInfo : {};
+            const itemsTxt = window.getTaskItemsText(task) || '-';
+            if (sub) sub.textContent = `${cInfo.apt || '미지정 현장'} · 품목: ${itemsTxt}`;
+
+            if (editBtn) {
+                editBtn.onclick = function() {
+                    const u = './checklist.html?date=' + document.getElementById('date-picker').value + '&rid=' + encodeURIComponent(rId);
+                    window.location.href = (window.sbUrl ? window.sbUrl(u) : u);
+                };
+            }
+
+            const chk = task && task.data && task.data.checklist ? task.data.checklist : null;
+            const entries = window.extractChecklistEntries ? window.extractChecklistEntries(chk) : [];
+            if (!chk || entries.length === 0) {
+                body.innerHTML = `<div style="padding:24px; text-align:center; color:#94a3b8; background:#0f172a; border-radius:8px;">아직 이 작업에 저장된 체크리스트 내역이 없습니다.<br>하단의 [체크리스트 페이지로 열기] 버튼으로 바로 작성할 수 있습니다.</div>`;
+                modal.style.display = 'flex';
+                return;
+            }
+
+            const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            let html = '';
+            entries.forEach(entry => {
+                const rawPhases = Array.isArray(entry.rawPhases) ? entry.rawPhases : [];
+                const pct = entry.totalCnt > 0 ? Math.round((entry.doneCnt / entry.totalCnt) * 100) : 0;
+                const cTime = entry.completeTime || chk.completeTime || '';
+                html += `<div style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:12px; margin-bottom:14px;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px; border-bottom:1px solid #1e293b; padding-bottom:8px;">
+                        <div style="font-weight:bold; font-size:15px; color:#5eead4;">✅ ${esc(entry.label)}</div>
+                        <div style="font-size:12px; font-weight:bold; color:#f8fafc; background:#0f766e; padding:4px 10px; border-radius:999px;">완료 ${entry.doneCnt} / ${entry.totalCnt} (${pct}%)${cTime ? ` · 완료 ${esc(cTime)}` : ''}</div>
+                    </div>`;
+
+                rawPhases.forEach(ph => {
+                    const items = Array.isArray(ph.items) ? ph.items : [];
+                    const phMedia = Array.isArray(ph.media) ? ph.media : (ph.media ? Object.values(ph.media) : []);
+                    const hasPhMemo = ph.memo && String(ph.memo).trim();
+                    html += `<div style="margin-bottom:10px; background:#1e293b; border-radius:8px; padding:10px;">
+                        <div style="font-size:13px; font-weight:bold; color:#93c5fd; margin-bottom:6px;">${esc(ph.phase)}</div>`;
+                    items.forEach(it => {
+                        const isDone = Boolean(it.done) && !it.na;
+                        const isNa = Boolean(it.na);
+                        const mark = isNa ? '➖' : (isDone ? '☑️' : '⬜');
+                        const rowColor = isNa ? '#64748b' : (isDone ? '#a7f3d0' : '#cbd5e1');
+                        const strike = isNa ? 'text-decoration:line-through;' : '';
+                        const badge = isNa
+                            ? `<span style="font-size:11px; background:#334155; color:#cbd5e1; padding:1px 6px; border-radius:4px; margin-left:6px;">해당없음</span>`
+                            : (it.doneAt ? `<span style="font-size:11px; background:#064e3b; color:#6ee7b7; padding:1px 6px; border-radius:4px; margin-left:6px;">${esc(it.doneAt)}</span>` : '');
+                        html += `<div style="font-size:12.5px; color:${rowColor}; ${strike} padding:3px 0; display:flex; align-items:flex-start; gap:6px;">
+                            <span>${mark}</span><span>${esc(it.title)}${badge}</span>
+                        </div>`;
+                    });
+                    if (hasPhMemo) {
+                        html += `<div style="margin-top:6px; padding:6px 8px; background:#0f172a; border-left:3px solid #f59e0b; font-size:12px; color:#fde68a; white-space:pre-wrap;">💬 ${esc(ph.memo)}</div>`;
+                    }
+                    const urls = phMedia.filter(m => m && m.url);
+                    if (urls.length > 0) {
+                        html += `<div style="margin-top:6px; display:flex; gap:6px; flex-wrap:wrap;">`;
+                        urls.forEach(m => {
+                            html += `<a href="${esc(m.url)}" target="_blank" style="position:relative; display:inline-block; border:1px solid ${m.isPrimary ? '#f59e0b' : '#475569'}; border-radius:4px; overflow:hidden;">
+                                <img src="${esc(m.url)}" style="width:54px; height:54px; object-fit:cover; display:block;">
+                                ${m.isPrimary ? '<span style="position:absolute; top:1px; left:1px; background:#f59e0b; color:#000; font-size:9px; font-weight:bold; padding:0 3px; border-radius:2px;">대표</span>' : ''}
+                            </a>`;
+                        });
+                        html += `</div>`;
+                    }
+                    html += `</div>`;
+                });
+                html += `</div>`;
+            });
+            body.innerHTML = html;
+            modal.style.display = 'flex';
+        };
+
+        window.closeChecklistViewerModal = function() {
+            const modal = document.getElementById('checklist-viewer-modal');
+            if (modal) modal.style.display = 'none';
+        };
+
         const CHECKLIST_SHEET_ORDER = ['sinkbowl', 'range_hood', 'bath_fan', 'drying_rack'];
         const CHECKLIST_FALLBACK_META = {
             sinkbowl: { label: '사각 싱크볼', shortLabel: '싱크볼' },
@@ -1240,7 +1365,8 @@
                 hasActivity,
                 memoLines,
                 priUrls,
-                normalUrls
+                normalUrls,
+                rawPhases: phases
             };
         }
 
@@ -1307,12 +1433,7 @@
                 }
 
                 const cInfo = task.data.customerInfo || {};
-                let itemsStr = "-";
-                if (Array.isArray(cInfo.items)) {
-                    itemsStr = cInfo.items.join(', ');
-                } else if (cInfo.items) {
-                    itemsStr = String(cInfo.items);
-                }
+                const itemsStr = window.getTaskItemsText ? (window.getTaskItemsText(task) || '-') : '-';
                 
                 const isCompleted = !!task.data.report;
                 const isConfirmed = task.data.status === 'confirmed';
@@ -1360,7 +1481,10 @@
 
                     reportHtml = `
                         <div style="margin-top: 12px; padding: 12px; background: #111; border-radius: 6px; font-size: 13px; color: #ccc;">
-                            <div style="font-weight:bold; color:var(--color-pure-white); margin-bottom:4px;">[작업완료 보고서]</div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+                                <div style="font-weight:bold; color:var(--color-pure-white);">[작업완료 보고서]</div>
+                                ${task.data.checklist ? `<button type="button" class="btn" style="padding:4px 10px; font-size:11.5px; background:#0f766e; color:#fff; border:none; border-radius:4px; cursor:pointer; font-weight:bold;" onclick="openChecklistViewerModal('${task.rId}')">📋 체크리스트 보기</button>` : ''}
+                            </div>
                             <div>💰 결제: ${r.payMethod} / ${parseInt(r.payAmount || 0).toLocaleString()}원</div>
                             ${marginHtml}
                             ${r.notes ? `<div style="margin-top:4px;">📝 메모: ${r.notes.replace(/\n/g, '<br>')}</div>` : ''}
@@ -1709,6 +1833,10 @@
             let defaultNotes = report.notes || '';
             let chkMediaUrls = [];
             const chkEntries = window.extractChecklistEntries ? window.extractChecklistEntries(chk) : [];
+            const viewChkBtn = document.getElementById('btn-modal-view-checklist');
+            if (viewChkBtn) {
+                viewChkBtn.style.display = chkEntries.length > 0 ? 'inline-block' : 'none';
+            }
             if (chkEntries.length > 0) {
                 const priUrls = [];
                 const normalUrls = [];
@@ -1727,7 +1855,7 @@
             }
 
             // 품목명 끝 숫자(예: 사각 씽크볼 세트56 -> 560000) 자동 추출 Fallback
-            const rawItemsStr = task && task.data && task.data.items ? (Array.isArray(task.data.items) ? task.data.items.join(', ') : String(task.data.items)) : '';
+            const rawItemsStr = window.getTaskItemsText ? window.getTaskItemsText(task) : '';
             const priceMatch = rawItemsStr.trim().match(/(\d{1,4})\s*$/);
             const autoItemPrice = priceMatch ? (parseInt(priceMatch[1], 10) < 1000 ? String(parseInt(priceMatch[1], 10) * 10000) : priceMatch[1]) : '';
             const defaultPayMethod = report.payMethod || (chk && chk.payMethod) || '이체(우리 개인)';

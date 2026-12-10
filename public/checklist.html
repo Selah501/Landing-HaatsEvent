@@ -108,11 +108,43 @@
 
         body.mode-simple .top-panel,
         body.mode-simple .add-item-bar,
-        body.mode-simple .na-btn,
         body.mode-simple .closing-card,
         body.mode-simple .bottom-bar,
         body.mode-simple #unified-header {
             display: none !important;
+        }
+        body.mode-simple .na-btn {
+            min-height: 36px;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .task-items-banner {
+            background: #ecfeff;
+            border: 1.5px solid #06b6d4;
+            color: #0e7490;
+            border-radius: 10px;
+            padding: 9px 12px;
+            margin-bottom: 10px;
+            font-size: 13.5px;
+            font-weight: 800;
+            line-height: 1.4;
+            box-shadow: 0 1px 2px rgba(6, 182, 212, 0.08);
+        }
+        .tpl-tab-btn.is-matched:not(.active):not(.has-work) {
+            border-color: #06b6d4;
+            background: #f0f9ff;
+        }
+        .tpl-match-tag {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: #cffafe;
+            color: #0e7490;
+            margin-left: 5px;
+            vertical-align: middle;
         }
 
         .top-panel {
@@ -644,6 +676,9 @@
             </div>
         </div>
 
+        <!-- 작업지시서 현장 품목 안내 (심플·상세 공통 최상단 노출) -->
+        <div id="task-items-banner" class="task-items-banner" style="display:none;"></div>
+
         <!-- 제품별 체크리스트 전환 바 (다중 제품 운영) -->
         <div id="tpl-tabs-bar" class="tpl-tabs-bar"></div>
 
@@ -1162,15 +1197,72 @@
         function cloneTemplate() {
             return cloneTemplateByKey("sinkbowl");
         }
-        function detectTemplateKeyFromTask(task) {
-            if (!task || !task.data) return "sinkbowl";
-            var itemsTxt = Array.isArray(task.data.items) ? task.data.items.join(" ") : String(task.data.items || "");
+        function getTaskItemsArray(task) {
+            if (!task || !task.data) return [];
+            var rawList = [];
+            var pushVal = function(v) {
+                if (!v) return;
+                if (Array.isArray(v)) {
+                    v.forEach(function(item) {
+                        var s = String(item || "").trim();
+                        if (s && rawList.indexOf(s) < 0) rawList.push(s);
+                    });
+                } else {
+                    var s = String(v).trim();
+                    if (s && rawList.indexOf(s) < 0) rawList.push(s);
+                }
+            };
+            if (task.data.customerInfo) pushVal(task.data.customerInfo.items);
+            pushVal(task.data.items);
+            return rawList;
+        }
+        function getTaskItemsText(task) {
+            return getTaskItemsArray(task).join(", ");
+        }
+        function detectMatchedTemplateKeys(task) {
+            if (!task || !task.data) return [];
+            var itemsTxt = getTaskItemsText(task);
             var memoTxt = String(task.data.memo || "") + " " + String((task.data.customerInfo && task.data.customerInfo.notes) || "");
             var combined = (itemsTxt + " " + memoTxt).toLowerCase();
-            var matched = CHECKLIST_TEMPLATES.filter(function(tpl) {
-                return tpl.keywords.some(function(kw) { return combined.indexOf(kw.toLowerCase()) >= 0; });
+            var matched = [];
+            CHECKLIST_TEMPLATES.forEach(function(tpl) {
+                if (tpl.keywords.some(function(kw) { return combined.indexOf(kw.toLowerCase()) >= 0; })) {
+                    matched.push(tpl.key);
+                }
             });
-            return matched.length > 0 ? matched[0].key : "sinkbowl";
+            return matched;
+        }
+        function detectTemplateKeyFromTask(task) {
+            var keys = detectMatchedTemplateKeys(task);
+            return keys.length > 0 ? keys[0] : "sinkbowl";
+        }
+        function getOrderedTemplatesForTask(task) {
+            var matchedKeys = detectMatchedTemplateKeys(task);
+            if (matchedKeys.length === 0) return CHECKLIST_TEMPLATES.slice();
+            var prioritized = [];
+            var others = [];
+            CHECKLIST_TEMPLATES.forEach(function(tpl) {
+                if (matchedKeys.indexOf(tpl.key) >= 0) prioritized.push(tpl);
+                else others.push(tpl);
+            });
+            return prioritized.concat(others);
+        }
+        function renderTaskItemsBanner(task) {
+            var banner = document.getElementById("task-items-banner");
+            if (!banner) return;
+            if (!task || !task.data) {
+                banner.style.display = "none";
+                banner.innerHTML = "";
+                return;
+            }
+            var cInfo = task.data.customerInfo || {};
+            var apt = (cInfo.apt || "미지정 현장").trim();
+            var itemsTxt = getTaskItemsText(task);
+            var timeInfo = (task.times && task.times.length > 0) ? (task.times[0] + "~" + calcEndTime(task.times)) : "";
+            banner.innerHTML = "📌 <span>" + apt + "</span>" +
+                (timeInfo ? (" (" + timeInfo + ")") : "") +
+                " · 작업지시 품목: <span style='color:#0f172a; text-decoration:underline;'>" + (itemsTxt || "품목 미지정") + "</span>";
+            banner.style.display = "block";
         }
         function getSheetStats(sheet) {
             var done = 0, active = 0, hasActivity = false;
@@ -1221,16 +1313,24 @@
             var bar = document.getElementById("tpl-tabs-bar");
             if (!bar) return;
             syncActiveSheetToStateMap();
-            var html = '<div class="tpl-tabs-label">📋 제품별 체크리스트 (제품별 단독 또는 동시 작성 · 작업지시서 자동 통합)</div>';
-            CHECKLIST_TEMPLATES.forEach(function(tpl) {
+            renderTaskItemsBanner(activeTask);
+            var matchedKeys = detectMatchedTemplateKeys(activeTask);
+            var orderedTemplates = getOrderedTemplatesForTask(activeTask);
+            var labelText = matchedKeys.length > 0
+                ? "📋 현장 작업지시서 품목이 맨 앞줄에 우선 배치되었습니다 (단독/동시 작성 · 보고서 자동 통합)"
+                : "📋 제품별 체크리스트 (단독 또는 동시 작성 · 작업지시서 자동 통합)";
+            var html = '<div class="tpl-tabs-label">' + labelText + '</div>';
+            orderedTemplates.forEach(function(tpl) {
                 var sheet = state.checklists ? state.checklists[tpl.key] : null;
                 var isActive = (state.activeTemplateKey === tpl.key);
+                var isMatched = matchedKeys.indexOf(tpl.key) >= 0;
                 var stats = sheet ? getSheetStats(sheet) : { done: 0, active: tpl.phases.reduce(function(acc, p) { return acc + p.items.length; }, 0), hasActivity: false };
-                var cls = "tpl-tab-btn" + (isActive ? " active" : "") + (stats.hasActivity ? " has-work" : "");
+                var cls = "tpl-tab-btn" + (isActive ? " active" : "") + (stats.hasActivity ? " has-work" : "") + (isMatched ? " is-matched" : "");
                 var badgeText = stats.done + " / " + stats.active;
-                html += '<button type="button" class="' + cls + '" onclick="switchChecklistTemplate(\'' + tpl.key + '\')">' +
+                var matchTag = isMatched ? '<span class="tpl-match-tag">🎯 현장 품목</span>' : '';
+                html += '<button type="button" data-tpl-key="' + tpl.key + '" class="' + cls + '" onclick="switchChecklistTemplate(\'' + tpl.key + '\')">' +
                     '<div class="tpl-tab-main">' +
-                        '<div class="tpl-tab-title">' + tpl.icon + ' ' + tpl.label + '</div>' +
+                        '<div class="tpl-tab-title">' + tpl.icon + ' ' + tpl.label + matchTag + '</div>' +
                         '<div class="tpl-tab-sub">' + tpl.subLabel + '</div>' +
                     '</div>' +
                     '<span class="tpl-tab-badge">' + badgeText + '</span>' +
@@ -1340,7 +1440,7 @@
             }
             var cInfo = (task.data && task.data.customerInfo) ? task.data.customerInfo : {};
             var apt = (cInfo.apt || "현장").trim();
-            var items = Array.isArray(task.data.items) ? task.data.items.join(", ") : (task.data.items || meta.label);
+            var items = getTaskItemsText(task) || meta.label;
             var cleanItem = stripTrailingPrice(items) || meta.label;
             return "체크리스트 [" + meta.shortLabel + "] " + apt + " " + cleanItem + " · " + dFmt + " " + (task.times[0] || "") + " ~ " + calcEndTime(task.times);
         }
@@ -1375,7 +1475,7 @@
             selectEl.innerHTML = '<option value="">-- ' + prefix + '작업 대상 선택 (' + dayTasks.length + '건) --</option>';
             dayTasks.forEach(function(t) {
                 var cInfo = (t.data && t.data.customerInfo) ? t.data.customerInfo : {};
-                var items = (t.data && t.data.items) ? (Array.isArray(t.data.items) ? t.data.items.join(", ") : t.data.items) : "";
+                var items = getTaskItemsText(t);
                 var opt = document.createElement("option");
                 opt.value = t.rId;
                 opt.textContent = t.times[0] + "~" + calcEndTime(t.times) + " | " + (cInfo.apt || "미지정") + " | " + items;
@@ -1424,6 +1524,14 @@
                 });
                 var list = Object.keys(map).map(function(k) { return map[k]; })
                     .sort(function(a, b) { return a.times[0].localeCompare(b.times[0]); });
+
+                // 테스트 모드(Sandbox)에서 해당 날짜 작업이 0건이면 바로 테스트를 시작할 수 있게 기본 복합 샘플 1건 자동 생성
+                if (list.length === 0 && window.isSandboxMode && window.isSandboxMode() && window._autoSeededSandboxDate !== dateStr) {
+                    window._autoSeededSandboxDate = dateStr;
+                    ensureDefaultSandboxTask(dateStr);
+                    return;
+                }
+
                 saveDayCache(dateStr, list);
                 applyDayTasksToUI(dateStr, list, false);
             }).catch(function() {
@@ -1446,7 +1554,7 @@
             var serverSaved = (task && task.data) ? task.data.checklist : null;
             var source = localDraft || serverSaved;
 
-            var itemsRaw = task ? (Array.isArray(task.data.items) ? task.data.items.join(", ") : (task.data.items || "")) : "";
+            var itemsRaw = getTaskItemsText(task);
             var autoPrice = parsePriceFromItemName(itemsRaw);
 
             var params = new URLSearchParams(window.location.search);
@@ -1640,9 +1748,8 @@
                 var bar = document.getElementById("tpl-tabs-bar");
                 if (bar) {
                     syncActiveSheetToStateMap();
-                    var btns = bar.querySelectorAll(".tpl-tab-btn");
-                    CHECKLIST_TEMPLATES.forEach(function(tpl, idx) {
-                        var btn = btns[idx];
+                    CHECKLIST_TEMPLATES.forEach(function(tpl) {
+                        var btn = bar.querySelector('.tpl-tab-btn[data-tpl-key="' + tpl.key + '"]');
                         if (!btn) return;
                         var sh = state.checklists ? state.checklists[tpl.key] : null;
                         var st = sh ? getSheetStats(sh) : null;
@@ -2287,8 +2394,9 @@
                 });
             }
             var defaultTplFallback = activeMeta.key === "sinkbowl" ? "사각 씽크볼" : (activeMeta.label + " (" + activeMeta.subLabel + ")");
-            var itemRaw = (activeTask && activeTask.data && activeTask.data.items)
-                ? stripTrailingPrice(Array.isArray(activeTask.data.items) ? activeTask.data.items.join(", ") : activeTask.data.items)
+            var taskItemsStr = getTaskItemsText(activeTask);
+            var itemRaw = taskItemsStr
+                ? stripTrailingPrice(taskItemsStr)
                 : (activeItems.length > 0 ? activeItems.join(" · ") : defaultTplFallback);
             var hasSinkWork = activeItems.indexOf("사각 싱크볼") >= 0 || itemRaw.indexOf("싱크") >= 0 || itemRaw.indexOf("씽크") >= 0;
             var cautionLine = "- 안내: 실리콘 양생을 위해 24시간 동안 물 사용을 자제해 주세요.";
@@ -2481,6 +2589,36 @@
             });
         }
 
+        function ensureDefaultSandboxTask(dateStr) {
+            if (!ensureFirebase() || !(window.isSandboxMode && window.isSandboxMode())) return;
+            var testRid = "TEST_AUTO_" + dateStr.replace(/-/g, "");
+            var sampleItems = ["사각 씽크볼 세트56", "허리케인 (Range Hood)", "욕실 환풍기 (휴젠뜨)"];
+            var testSlot = {
+                reservationId: testRid,
+                isTest: true,
+                status: "confirmed",
+                sourceType: "test",
+                type: "test",
+                customerInfo: {
+                    apt: "[테스트] 샘플아파트 101-101",
+                    phone: "010-0000-0000",
+                    items: sampleItems,
+                    notes: "🧪 테스트 모드 자동 생성 샘플 작업 (싱크볼 + Range Hood + 환풍기)"
+                },
+                items: sampleItems,
+                memo: "🧪 테스트 모드 기본 작업 (sandbox 자동 격리)"
+            };
+            var updates = {};
+            updates["reservations/" + dateStr + "/09:00"] = testSlot;
+            var sbUpdates = window.sbFilterUpdates ? window.sbFilterUpdates(updates) : updates;
+            db.ref().update(sbUpdates).then(function() {
+                showToast("🧪 테스트 모드 기본 작업(복합 품목) 자동 생성됨", 2200);
+                loadDayReservations();
+            }).catch(function() {
+                applyDayTasksToUI(dateStr, [], false);
+            });
+        }
+
         function createTestReservation() {
             if (!ensureFirebase()) {
                 alert("테스트 데이터 생성은 인터넷 연결 시 가능합니다.");
@@ -2508,7 +2646,8 @@
                 isTest: true,
                 status: "confirmed",
                 sourceType: "test",
-                customerInfo: { apt: "[테스트] 샘플아파트 101-101", phone: "010-0000-0000" },
+                type: "test",
+                customerInfo: { apt: "[테스트] 샘플아파트 101-101", phone: "010-0000-0000", items: [testItemName] },
                 items: [testItemName],
                 memo: "🧪 [" + curTpl.label + "] 체크리스트 및 스냅샷·보고서 연동 리허설용 테스트 건 (sandbox 격리)"
             };

@@ -117,7 +117,9 @@
 
 <div class="container" id="main-container">
     <div id="unified-header"></div>
-    <div style="display: flex; justify-content: flex-end; margin-bottom: 16px;">
+    <div style="display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;">
+        <a href="duration_setup.html" target="_blank" style="background-color:#059669; color:white; border:none; padding:8px 14px; cursor:pointer; font-size:13px; font-weight:bold; border-radius:6px; text-decoration:none; display:inline-flex; align-items:center;">⏱️ 시공 소요시간 입력</a>
+        <button onclick="openOperatingHoursModal()" style="background-color:#2563eb; color:white; border:none; padding:8px 14px; cursor:pointer; font-size:13px; font-weight:bold; border-radius:6px;">⏰ 영업시간 설정</button>
         <button onclick="window.triggerInjectTestData()" style="background-color:#8b5cf6; color:white; border:none; padding:8px 16px; cursor:pointer; font-size:13px; font-weight:bold; border-radius:6px;">🧪 가상 테스트 데이터 생성</button>
     </div>
 
@@ -169,7 +171,7 @@
             </h3>
             <div style="display:flex; gap:8px;">
                 <a href="duration_setup.html" target="_blank" class="btn" style="background:#059669; color:#fff; padding:6px 12px; border-radius:4px; font-weight:bold; border:none; text-decoration:none;">⏱️ 시공 소요시간 입력</a>
-                <a href="reservation_v2.html?admin=true" target="_blank" class="btn" style="background:#8b5cf6; color:#fff; padding:6px 12px; border-radius:4px; font-weight:bold; border:none; text-decoration:none;">⚙️ 달력 관리 (관리자 모드)</a>
+                <a href="reservation_v2.html?admin=true" target="_blank" class="btn" style="background:#8b5cf6; color:#fff; padding:6px 12px; border-radius:4px; font-weight:bold; border:none; text-decoration:none;">📅 예약시스템 (관리자 모드)</a>
             </div>
         </div>
         
@@ -435,6 +437,83 @@
         <div style="margin-top: 24px; display: flex; gap: 12px; justify-content: flex-end;">
             <button class="btn-secondary" onclick="closeEventModal()">취소</button>
             <button class="btn-success" onclick="saveEvent()">서버에 저장</button>
+        </div>
+    </div>
+</div>
+
+<!-- 동적 영업시간 설정 모달 (예약 V3) -->
+<div id="operating-hours-modal" class="modal-overlay">
+    <div class="modal" style="max-width: 560px;">
+        <h2 style="margin-top:0;">⏰ 예약 영업시간 동적 설정</h2>
+        <p style="font-size:13px; color:#4b5563; line-height:1.5; margin-bottom:16px;">
+            고객 예약 화면에는 항상 <strong>09:00 ~ 18:00</strong> 버튼이 표시되며, 아래 설정한 기간 동안 요일별 <strong>시작 가능 시간</strong>과 <strong>작업 종료 한계(최대 20:00)</strong>가 자동 적용됩니다.
+        </p>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px; margin-bottom:14px;">
+            <div style="font-weight:bold; font-size:13px; margin-bottom:8px; color:#1e293b;">📅 적용 기간 (비워두면 전체 날짜 기본 적용)</div>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <input type="date" id="op-startDate" style="flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+                <span style="color:#64748b; font-weight:bold;">~</span>
+                <input type="date" id="op-endDate" style="flex:1; padding:8px; border:1px solid #cbd5e1; border-radius:6px;">
+            </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:14px;">
+            <div style="display:grid; grid-template-columns: 90px 1fr 1fr; gap:8px; align-items:center; background:#fff; border:1px solid #e5e7eb; padding:10px; border-radius:8px;">
+                <strong style="font-size:13px; color:#111827;">평일 (월~금)</strong>
+                <div>
+                    <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:3px;">시작 시간</label>
+                    <select id="op-weekday-start" style="width:100%; padding:6px; border:1px solid #d1d5db; border-radius:5px;">
+                        <option value="09:00">09:00</option><option value="10:00">10:00</option><option value="11:00">11:00</option><option value="12:00">12:00</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; color:#6b7280; margin-bottom:3px;">종료 한계 (작업완료)</label>
+                    <select id="op-weekday-end" style="width:100%; padding:6px; border:1px solid #d1d5db; border-radius:5px;">
+                        <option value="17:00">17:00</option><option value="18:00">18:00 (기본)</option><option value="19:00">19:00</option><option value="20:00">20:00 (최대)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 90px 1fr 1fr; gap:8px; align-items:center; background:#eff6ff; border:1px solid #bfdbfe; padding:10px; border-radius:8px;">
+                <strong style="font-size:13px; color:#1d4ed8;">토요일</strong>
+                <div>
+                    <label style="display:block; font-size:11px; color:#3b82f6; margin-bottom:3px;">시작 시간</label>
+                    <select id="op-sat-start" style="width:100%; padding:6px; border:1px solid #93c5fd; border-radius:5px;">
+                        <option value="09:00">09:00</option><option value="10:00">10:00</option><option value="11:00">11:00</option><option value="12:00">12:00</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; color:#3b82f6; margin-bottom:3px;">종료 한계 (작업완료)</label>
+                    <select id="op-sat-end" style="width:100%; padding:6px; border:1px solid #93c5fd; border-radius:5px;">
+                        <option value="17:00">17:00</option><option value="18:00">18:00 (기본)</option><option value="19:00">19:00</option><option value="20:00">20:00 (최대)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 90px 1fr 1fr; gap:8px; align-items:center; background:#fef2f2; border:1px solid #fecaca; padding:10px; border-radius:8px;">
+                <strong style="font-size:13px; color:#b91c1c;">일요일</strong>
+                <div>
+                    <label style="display:block; font-size:11px; color:#ef4444; margin-bottom:3px;">시작 시간</label>
+                    <select id="op-sun-start" style="width:100%; padding:6px; border:1px solid #fca5a5; border-radius:5px;">
+                        <option value="09:00">09:00</option><option value="10:00">10:00</option><option value="11:00">11:00</option><option value="12:00">12:00</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; color:#ef4444; margin-bottom:3px;">종료 한계 (작업완료)</label>
+                    <select id="op-sun-end" style="width:100%; padding:6px; border:1px solid #fca5a5; border-radius:5px;">
+                        <option value="17:00">17:00</option><option value="18:00">18:00 (기본)</option><option value="19:00">19:00</option><option value="20:00">20:00 (최대)</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-top: 18px; display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap;">
+            <button class="btn-secondary" onclick="resetOperatingHoursDefault()" style="background:#f1f5f9; color:#334155;">기본값(09~18시) 초기화</button>
+            <div style="display:flex; gap:8px;">
+                <button class="btn-secondary" onclick="closeOperatingHoursModal()">취소</button>
+                <button class="btn-success" onclick="saveOperatingHours()">설정 저장</button>
+            </div>
         </div>
     </div>
 </div>
@@ -996,6 +1075,20 @@
         const managerId = document.getElementById('ev-manager').value || '';
         const priceText = document.getElementById('ev-price').value || '';
         const periodText = document.getElementById('ev-period').value || '';
+        const eventStartDate = (document.getElementById('ev-eventStartDate').value || '').trim();
+        const displayDays = parseInt(document.getElementById('ev-displayDays').value, 10) || 0;
+
+        // [기획 게이트 1] 이벤트 시작일 및 노출 일수 누락 차단
+        if (!eventStartDate) {
+            alert('🚫 [이벤트 기획 게이트]\n이벤트 시작일(예약 기준일)을 반드시 입력해 주세요.');
+            document.getElementById('ev-eventStartDate').focus();
+            return;
+        }
+        if (displayDays <= 0) {
+            alert('🚫 [이벤트 기획 게이트]\n예약 노출 일수(displayDays)는 1일 이상이어야 합니다.');
+            document.getElementById('ev-displayDays').focus();
+            return;
+        }
 
         window._editMainProds.forEach(p => {
             const prEl = document.getElementById('price-main-'+p.id); if(prEl) p.customText = prEl.value;
@@ -1006,15 +1099,51 @@
             const lkEl = document.getElementById('link-addon-'+p.id); if(lkEl) p.customLink = lkEl.value;
         });
 
+        // [기획 게이트 2] 선택된 상품의 상세페이지(detailLink) 및 시공 소요시간(duration) 검증
+        const selectedProds = [...(window._editMainProds || []), ...(window._editAddonProds || [])];
+        const missingDetail = [];
+        const missingDuration = [];
+        selectedProds.forEach(p => {
+            const master = (window.currentProducts || []).find(m => m.id === p.id);
+            const pName = (master && master.name) ? master.name : (p.name || p.id);
+            const isAcrylicFinish = /아크릴/.test(pName) && /마감판/.test(pName);
+            const hasDetail = Boolean(
+                (p.customLink && p.customLink.trim()) ||
+                (master && (
+                    (master.detailLink && master.detailLink.trim()) ||
+                    (master.detail_urls && Object.keys(master.detail_urls).length > 0) ||
+                    (Array.isArray(master.detail_pages) && master.detail_pages.length > 0)
+                ))
+            );
+            if (!hasDetail) missingDetail.push(pName);
+
+            const dur = master ? parseInt(master.duration || (master.details && master.details.duration) || 0, 10) : 0;
+            if (!isAcrylicFinish && (!dur || dur <= 0)) {
+                missingDuration.push(pName);
+            }
+        });
+
+        if (missingDetail.length > 0 || missingDuration.length > 0) {
+            let msg = '🚫 [이벤트 기획 게이트] 아래 항목이 준비되지 않아 이벤트를 저장할 수 없습니다.\n\n';
+            if (missingDetail.length > 0) {
+                msg += `1. 상세페이지 링크(detailLink) 누락:\n - ${missingDetail.join('\n - ')}\n→ 상세스튜디오에서 제작하거나 개별 링크를 입력해 주세요.\n\n`;
+            }
+            if (missingDuration.length > 0) {
+                msg += `2. 시공 소요시간(분) 미입력:\n - ${missingDuration.join('\n - ')}\n→ 상단 [⏱️ 시공 소요시간 입력] 버튼에서 시간을 먼저 입력해 주세요.`;
+            }
+            alert(msg);
+            return;
+        }
+
         const evObj = {
             id: index >= 0 ? window.currentData[index].id : 'site_' + Date.now(),
             title: title,
             targetApt: document.getElementById('ev-targetApt').value.trim(),
             priceText: priceText,
-            eventStartDate: document.getElementById('ev-eventStartDate').value || '',
+            eventStartDate: eventStartDate,
             reservationDateRange: document.getElementById('ev-reservationDateRange').value || '',
             reservationNotice: document.getElementById('ev-reservationNotice').value || '',
-            displayDays: parseInt(document.getElementById('ev-displayDays').value) || 14,
+            displayDays: displayDays,
             periodText: periodText,
             heroTitle: document.getElementById('ev-heroTitle').value || '',
             managerId: managerId,
@@ -1034,6 +1163,76 @@
         window.syncToServer();
         alert('서버에 반영되었습니다.');
     }
+
+    // [예약 V3] 동적 영업시간 설정 모달 제어
+    window.openOperatingHoursModal = async function() {
+        const modal = document.getElementById('operating-hours-modal');
+        if (!modal) return;
+        modal.style.display = 'flex';
+        try {
+            const snap = await window.firebaseGet(window.firebaseRef(window.firebaseDb, 'settings/operatingHours'));
+            const cfg = snap.exists() ? snap.val() : {};
+            document.getElementById('op-startDate').value = cfg.startDate || '';
+            document.getElementById('op-endDate').value = cfg.endDate || '';
+            document.getElementById('op-weekday-start').value = (cfg.weekday && cfg.weekday.start) || '09:00';
+            document.getElementById('op-weekday-end').value = (cfg.weekday && cfg.weekday.end) || '18:00';
+            document.getElementById('op-sat-start').value = (cfg.saturday && cfg.saturday.start) || '09:00';
+            document.getElementById('op-sat-end').value = (cfg.saturday && cfg.saturday.end) || '18:00';
+            document.getElementById('op-sun-start').value = (cfg.sunday && cfg.sunday.start) || '09:00';
+            document.getElementById('op-sun-end').value = (cfg.sunday && cfg.sunday.end) || '18:00';
+        } catch (e) {
+            console.error('영업시간 설정 로드 실패:', e);
+        }
+    };
+
+    window.closeOperatingHoursModal = function() {
+        const modal = document.getElementById('operating-hours-modal');
+        if (modal) modal.style.display = 'none';
+    };
+
+    window.resetOperatingHoursDefault = function() {
+        document.getElementById('op-startDate').value = '';
+        document.getElementById('op-endDate').value = '';
+        document.getElementById('op-weekday-start').value = '09:00';
+        document.getElementById('op-weekday-end').value = '18:00';
+        document.getElementById('op-sat-start').value = '09:00';
+        document.getElementById('op-sat-end').value = '18:00';
+        document.getElementById('op-sun-start').value = '09:00';
+        document.getElementById('op-sun-end').value = '18:00';
+    };
+
+    window.saveOperatingHours = async function() {
+        const startDate = document.getElementById('op-startDate').value || '';
+        const endDate = document.getElementById('op-endDate').value || '';
+        if (startDate && endDate && startDate > endDate) {
+            alert('적용 시작일이 종료일보다 늦을 수 없습니다.');
+            return;
+        }
+        const payload = {
+            startDate,
+            endDate,
+            weekday: {
+                start: document.getElementById('op-weekday-start').value,
+                end: document.getElementById('op-weekday-end').value
+            },
+            saturday: {
+                start: document.getElementById('op-sat-start').value,
+                end: document.getElementById('op-sat-end').value
+            },
+            sunday: {
+                start: document.getElementById('op-sun-start').value,
+                end: document.getElementById('op-sun-end').value
+            },
+            updatedAt: new Date().toISOString()
+        };
+        try {
+            await window.firebaseSet(window.firebaseRef(window.firebaseDb, 'settings/operatingHours'), payload);
+            window.closeOperatingHoursModal();
+            alert('✅ 영업시간 설정이 저장되었습니다.');
+        } catch (e) {
+            alert('저장 실패: ' + e.message);
+        }
+    };
 
         window.openEventModal = function(index = -1) {
         document.getElementById('event-modal').style.display = 'flex';

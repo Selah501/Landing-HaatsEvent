@@ -74,6 +74,20 @@
   - [작업 요약본 보기 (Work Logs)](file:///c:/dev/전단지이벤트/.agents/work_logs/20260915_이벤트_도입문구_동적노출_및_워크플로우세팅.md)
 
 
+## [2026-12-11] 🧪 테스트 모드(Sandbox) 1차 핵심 동선 구축 & 고객/관리자 예약 가이드 분리 완료
+### 주요 변경 사항
+1. **테스트 모드(Sandbox) 1차 핵심 동선 구현 & 라이브 E2E 검증 완료:**
+   - **공통 엔진 (`landing/public/auth.js?v=4`):** GNB `🧪 테스트 OFF/ON` 토글, 상단 고정 배너, 원클릭 `🧹 테스트 전체 초기화`, `sandbox/` 물리적 경로 격리(`sbPath`/`sbStoragePath`/`sbFilterUpdates`), `ensureSandboxSeed()` 읽기전용 시드, `👤 순수 고객 동선 체험(?test=1&view=customer)` 구현.
+   - **격리 적용:** `🏠 랜딩(index.html)` · `📅 예약시스템(reservation_v2.html)` · `📋 작업지시(admin_v2.html)` · `✅ 체크리스트(checklist.html)`의 RTDB/Storage 경로 격리 및 구글 시트 웹훅·`sms:` 문자·Supabase 재고 차감 차단 시뮬레이션 적용.
+2. **예약 가이드 고객/관리자 분리 (`reservation_v2.html`, `reservation_guide.html`):**
+   - 고객 진입 및 관리자 내 `📱 고객·전화예약 플로우` 전환 시 관리자용 `📘 예약 가이드` 버튼 자동 숨김.
+   - 고객 전용 **`❓ 예약 이용 안내` 팝업 모달** 신설 (4단계 순서·예약대기/확정·점심시간/이동시간 반영·동시할인·변경/취소 안내).
+3. **[Pending / Future Work - 테스트 모드 2차 확장]:** `⚙️ 관리자메인(admin.html)` · `📊 재무장부(erp.html)` · 문자 발송 탭까지 `sandbox/` 격리 확장.
+4. **작업 이력:**
+   - Git Commit Message: `feat: implement Sandbox test mode Phase 1 and separate customer/admin reservation guides`
+   - **상세 워크로그:** [20261211_테스트모드_샌드박스_및_고객가이드_분리.md](file:///c:/dev/전단지이벤트/.agents/work_logs/20261211_%ED%85%8C%EC%8A%A4%ED%8A%B8%EB%AA%A8%EB%93%9C_%EC%83%8C%EB%93%9C%EB%B0%95%EC%8A%A4_%EB%B0%8F_%EA%B3%A0%EA%B0%9D%EA%B0%80%EC%9D%B4%EB%93%9C_%EB%B6%84%EB%A6%AC.md)
+   - **매뉴얼:** [SANDBOX_TEST_MODE.md](file:///c:/dev/전단지이벤트/.agents/manuals/SANDBOX_TEST_MODE.md)
+
 ## [2026-12-11] ⏱️ 예약 시스템 V3 전면 개편 완료 (Phase 1~4) · 예약 가이드 신설 · 핵심 DB 팬딩 등록
 ### 주요 변경 사항
 1. **예약 시스템 V3 4단계 개편 전체 배포 & 에고라이트 실브라우저 검증 완료:**

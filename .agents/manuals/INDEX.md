@@ -28,4 +28,7 @@
 8. [✅ 전업용 시공 체크리스트 페이지 매뉴얼](file:///c:/dev/전단지이벤트/.agents/manuals/FIELD_CHECKLIST_GUIDE.md)
    - *구형 태블릿/모바일 기반 현장 체크리스트, 인앱 촬영, 계좌안내, 스냅샷 및 작업보고서 자동 연동 가이드*
 
+9. [🧪 테스트 모드(Sandbox) 운영 매뉴얼](file:///c:/dev/전단지이벤트/.agents/manuals/SANDBOX_TEST_MODE.md)
+   - *실 운영 DB·노션·문자·재고 차감을 완전 차단한 채 고객 체험/관리자 E2E 반복 검증하는 샌드박스 사용 가이드*
+
 - WORKFLOW_GUIDE.md: CRM 및 팔로업 보드 업무 흐름과 버튼별 역할 설명서

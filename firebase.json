@@ -6,6 +6,12 @@
       "**/.*",
       "**/node_modules/**"
     ],
+    "rewrites": [
+      {
+        "source": "/e/**",
+        "destination": "/index.html"
+      }
+    ],
     "headers": [
       {
         "source": "**/*.html",

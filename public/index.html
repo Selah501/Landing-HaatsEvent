@@ -2,6 +2,7 @@
 <html lang="ko">
 
 <head>
+    <base href="/">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>하츠 충남대리점 공식 캠페인</title>
@@ -267,7 +268,7 @@
             }
         };
         window.copyEventShareLink = function(eventId) {
-            const url = `${window.location.origin}/?event=${encodeURIComponent(eventId)}`;
+            const url = `https://haatz.shop/e/${encodeURIComponent(eventId)}`;
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(url).then(() => {
                     alert(`고객 공유 링크가 복사되었습니다!\n${url}`);
@@ -288,7 +289,9 @@
         });
 
         const urlParams = new URLSearchParams(window.location.search);
-        const targetEventId = urlParams.get('e') || urlParams.get('event');
+        const pathEvMatch = window.location.pathname.match(/^\/e\/([^/?#]+)/);
+        const targetEventId = urlParams.get('e') || urlParams.get('event') || (pathEvMatch ? decodeURIComponent(pathEvMatch[1]) : '');
+        const isListMode = urlParams.get('list') === '1' || urlParams.get('admin') === '1';
         if (targetEventId) {
             window._targetEventIdToExpand = targetEventId;
         }
@@ -337,6 +340,59 @@
         window.renderEvents = function() {
             if (!window.eventsData || !window.globalProducts) return;
             const adminMode = window.isAdminPreview();
+            const globalHero = document.getElementById('global-hero');
+
+            // 1) 루트 접속 (이벤트 지정 없음 & 목록/관리자 모드 아님) → 임시 홈페이지 안내 + 기존 전단지 고객 구제 링크
+            if (!targetEventId && !isListMode && !adminMode) {
+                if (globalHero) globalHero.style.display = 'none';
+                container.innerHTML = `
+                    <div style="background:#16171c; border:1px solid #2e323d; border-radius:14px; padding:34px 20px; text-align:center; margin:16px 0 24px;">
+                        <div style="display:inline-block; background:rgba(201,255,0,0.12); color:var(--color-interactive-lime); border:1px solid rgba(201,255,0,0.35); font-size:12px; font-weight:700; padding:4px 12px; border-radius:999px; margin-bottom:14px;">HAATZ 충남대리점 · 올바른집</div>
+                        <h1 style="margin:0 0 10px; font-size:22px; color:#fff; word-break:keep-all;">🚧 공식 홈페이지 준비 중입니다</h1>
+                        <p style="margin:0 0 22px; font-size:14px; color:#9ca3af; line-height:1.6; word-break:keep-all;">
+                            더 편리한 제품 안내와 시공 예약 서비스를 위해<br>홈페이지를 새롭게 단장하고 있습니다.
+                        </p>
+                        <div style="border-top:1px dashed #2e323d; padding-top:18px; margin-top:6px;">
+                            <div style="font-size:12.5px; color:#d1d5db; margin-bottom:10px;">📩 이미 받으신 전단지 QR·문자로 방문하셨나요?</div>
+                            <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                                <a href="./index.html?list=1" style="background:var(--color-interactive-lime); color:#000; font-weight:700; font-size:13px; padding:10px 16px; border-radius:999px; text-decoration:none;">📋 진행 중인 아파트 이벤트 찾기 →</a>
+                                <a href="./catalog.html" style="background:#1c1d22; border:1px solid #3a3b42; color:#e5e7eb; font-weight:600; font-size:13px; padding:10px 16px; border-radius:999px; text-decoration:none;">🛍️ 상시 제품·가격 안내</a>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            // 2) 이벤트 전용 QR/문자 직행 모드 (다른 이벤트 숨김, 단독 직행)
+            const isDirectEvent = !!targetEventId && !isListMode;
+            if (isDirectEvent) {
+                if (globalHero) globalHero.style.display = 'none';
+                const matchedEv = eventsData.find(e => String(e.id) === String(targetEventId));
+                const canViewDirect = matchedEv && (matchedEv.status === 'active' || adminMode);
+                if (!canViewDirect) {
+                    const isEnded = matchedEv && matchedEv.status === 'ended';
+                    container.innerHTML = `
+                        <div style="background:#16171c; border:1px solid #2e323d; border-radius:14px; padding:30px 20px; text-align:center; margin:16px 0 24px;">
+                            <div style="font-size:28px; margin-bottom:10px;">📢</div>
+                            <h2 style="margin:0 0 8px; font-size:19px; color:#fff; word-break:keep-all;">
+                                ${isEnded ? '이 아파트 공동구매 이벤트는 종료되었습니다' : '진행 중인 이벤트 정보를 찾을 수 없습니다'}
+                            </h2>
+                            <p style="margin:0 0 20px; font-size:13.5px; color:#9ca3af; line-height:1.55; word-break:keep-all;">
+                                ${matchedEv ? `<b>${matchedEv.title}</b> (${matchedEv.periodText || '기간 종료'})<br>` : ''}현재 진행 중인 다른 단지 이벤트나 상시 제품 안내를 확인해 주세요.
+                            </p>
+                            <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                                <a href="./index.html?list=1" style="background:var(--color-interactive-lime); color:#000; font-weight:700; font-size:13px; padding:10px 16px; border-radius:999px; text-decoration:none;">📋 진행 중인 이벤트 보기</a>
+                                <a href="./catalog.html" style="background:#1c1d22; border:1px solid #3a3b42; color:#e5e7eb; font-weight:600; font-size:13px; padding:10px 16px; border-radius:999px; text-decoration:none;">🛍️ 상시 제품·가격 안내</a>
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+            } else {
+                if (globalHero) globalHero.style.display = 'block';
+            }
+
             let html = '';
             if (adminMode) {
                 html += `<div style="background: rgba(16,185,129,0.14); border: 1px solid #10b981; color: #a7f3d0; padding: 10px 12px; border-radius: 8px; font-size: 12px; margin-bottom: 12px; text-align: center;">
@@ -349,8 +405,9 @@
                 hold: { label: '보류(비공개)', color: '#f59e0b' },
                 ended: { label: '종료(참고용)', color: '#6b7280' }
             };
-            // 진행중 (또는 관리자 모드일 때 전체 상태) 이벤트 렌더링
+            // 진행중 (또는 관리자 모드일 때 전체 상태, 단독 직행 시 해당 1건만) 이벤트 렌더링
             eventsData.forEach(ev => {
+                if (isDirectEvent && String(ev.id) !== String(targetEventId)) return;
                 const st = ev.status || 'active';
                 if (st === 'active' || adminMode) {
                     const meta = statusMeta[st] || statusMeta.active;
@@ -586,8 +643,8 @@
                     </div>
 
                     <div id="content-${ev.id}" class="expanded-content">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid #26272b; flex-wrap:wrap;">
-                            <button type="button" onclick="toggleCampaign('${ev.id}', '')" style="background:#1c1d22; border:1px solid #3a3b42; color:#d1d5db; font-size:12px; padding:6px 10px; border-radius:6px; cursor:pointer;">← 전체 현장 목록</button>
+                        <div style="display:flex; justify-content:${isDirectEvent ? 'flex-end' : 'space-between'}; align-items:center; gap:8px; margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid #26272b; flex-wrap:wrap;">
+                            ${isDirectEvent ? '' : `<button type="button" onclick="toggleCampaign('${ev.id}', '')" style="background:#1c1d22; border:1px solid #3a3b42; color:#d1d5db; font-size:12px; padding:6px 10px; border-radius:6px; cursor:pointer;">← 전체 현장 목록</button>`}
                             <button type="button" onclick="openCardInstallmentPopup()" style="background:rgba(220,255,0,0.1); border:1px solid rgba(220,255,0,0.35); color:var(--color-interactive-lime); font-size:12px; font-weight:600; padding:6px 10px; border-radius:6px; cursor:pointer;">💳 카드 무이자 안내</button>
                         </div>
                         ${adminMode ? `
@@ -652,13 +709,13 @@
                             <button class="btn btn-ghost" style="margin-top: 8px;" onclick="hideForm('${ev.id}')">입력 취소</button>
                         </div>
                         
-                        <button class="btn btn-ghost" style="margin-top: 8px;" onclick="toggleCampaign('${ev.id}', '')">▲ 이벤트 접기 (목록으로)</button>
+                        ${isDirectEvent ? '' : `<button class="btn btn-ghost" style="margin-top: 8px;" onclick="toggleCampaign('${ev.id}', '')">▲ 이벤트 접기 (목록으로)</button>`}
                     </div>`;
                 }
             });
 
-            // 종료된 이벤트 렌더링 (일반 고객용: 비활성 카드 / 관리자 모드에서는 위에서 이미 클릭 가능 카드로 렌더됨)
-            if (!adminMode) {
+            // 종료된 이벤트 렌더링 (일반 고객용: 비활성 카드 / 관리자 모드·단독 직행 시에는 생략)
+            if (!adminMode && !isDirectEvent) {
                 let endedHtml = '<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">';
                 eventsData.forEach(ev => {
                     if (ev.status === 'ended') {

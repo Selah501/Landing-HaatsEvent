@@ -1323,7 +1323,10 @@ function renderPlanTab() {
             <div class="toolbar" style="margin-bottom:8px;">
                 <div style="font-weight:800; font-size:14px;">${statusBadge} ${escapeHtml(ev.title || ev.id)}
                     <span style="font-size:11px; color:var(--muted); font-weight:600;"> · ${escapeHtml(ev.periodText || '')}</span></div>
-                <a class="act-btn lime" style="text-decoration:none;" href="./index.html?event=${evId}" target="_blank" rel="noopener">📲 QR 랜딩(고객 첫 화면) 열기 ↗</a>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="act-btn" onclick="navigator.clipboard && navigator.clipboard.writeText('https://haatz.shop/e/' + encodeURIComponent('${escapeHtml(ev.id)}')).then(() => alert('복사됨: https://haatz.shop/e/${escapeHtml(ev.id)}'))">📋 짧은 QR주소 복사</button>
+                    <a class="act-btn lime" style="text-decoration:none;" href="./e/${evId}" target="_blank" rel="noopener">📲 QR 단독화면 열기 ↗</a>
+                </div>
             </div>
             <div class="table-wrap"><table class="hub-table"><thead><tr><th>구분</th><th>상품</th><th>행사가</th><th>페이지 레벨</th><th>확인</th></tr></thead><tbody>${rows || '<tr><td colspan="5" style="color:var(--muted);">연결된 상품 없음</td></tr>'}</tbody></table></div>
         </div>`;

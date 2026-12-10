@@ -118,6 +118,7 @@ function renderUnifiedHeader(activePageId, pageTitle) {
                 { id: 'admin_v2', name: '📋 작업지시', url: './admin_v2.html', color: '#8b5cf6' },
                 { id: 'checklist', name: '✅ 체크리스트', url: './checklist.html', color: '#14b8a6' },
                 { id: 'reservation', name: '📅 예약시스템', url: './reservation_v2.html?admin=true', color: '#6366f1' },
+                { id: 'reservation_guide', name: '📘 예약가이드', url: './reservation_guide.html', color: '#0ea5e9' },
                 { id: 'search', name: '🔎 시공 검색', url: './admin_v2.html?tab=search', color: '#f59e0b' },
                 { id: 'erp', name: '📊 재무장부', url: './erp.html', color: '#10b981' }
             ]

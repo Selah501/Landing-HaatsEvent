@@ -1470,31 +1470,62 @@
                     updates[`reservations/${originalDate}/${t}/customerInfo`] = updatedCustomerInfo;
                 });
             } else {
-                // 시간 변경됨 (Shift)
-                const slotCount = task.times.length;
-                function getSlots(startStr, count) {
+                // 시간 변경됨 (Shift - V3 1시간 단위 + 분 단위 종료시각 동기화)
+                const slotCount = Math.max(1, task.times.length);
+                function getSlotsV3(startStr, count, workMins) {
+                    const [sh, sm] = startStr.split(':').map(Number);
+                    const startMin = sh * 60 + (sm || 0);
+                    if (workMins && workMins > 0) {
+                        let workEndMin = startMin + workMins;
+                        let crossesLunch = false;
+                        if (startMin < 720 && workEndMin > 720) {
+                            workEndMin += 60;
+                            crossesLunch = true;
+                        } else if (startMin >= 720 && startMin < 780) {
+                            crossesLunch = true;
+                        }
+                        let occupiedEndMin = workEndMin + 30;
+                        if (!crossesLunch && workEndMin <= 720 && occupiedEndMin > 720 && occupiedEndMin <= 780) {
+                            occupiedEndMin = 780;
+                        } else if (!crossesLunch && workEndMin <= 720 && occupiedEndMin > 780) {
+                            occupiedEndMin += 60;
+                        }
+                        const nextAvailMin = Math.ceil(occupiedEndMin / 60) * 60;
+                        const slots = [];
+                        for (let m = startMin; m < nextAvailMin; m += 60) {
+                            slots.push(`${String(Math.floor(m / 60)).padStart(2, '0')}:00`);
+                        }
+                        return slots.length > 0 ? slots : [startStr];
+                    }
                     let slots = [];
-                    let [h, m] = startStr.split(':').map(Number);
-                    for(let i=0; i<count; i++) {
-                        let hh = String(h).padStart(2, '0');
-                        let mm = String(m).padStart(2, '0');
-                        slots.push(`${hh}:${mm}`);
-                        m += 30;
-                        if(m >= 60) { m -= 60; h += 1; }
+                    let h = sh;
+                    for (let i = 0; i < count; i++) {
+                        slots.push(`${String(h).padStart(2, '0')}:${String(sm || 0).padStart(2, '0')}`);
+                        h += 1;
                     }
                     return slots;
                 }
-                const newSlots = getSlots(newTime, slotCount);
+                const savedWorkMins = Number((task.data.customerInfo && (task.data.customerInfo.workMins || task.data.customerInfo.totalDuration)) || 0);
+                const newSlots = getSlotsV3(newTime, slotCount, savedWorkMins);
                 
                 const baseData = {
                     ...task.data,
-                    customerInfo: updatedCustomerInfo,
+                    customerInfo: {
+                        ...updatedCustomerInfo,
+                        hoursNeeded: newSlots.length,
+                        slotsNeeded: newSlots.length,
+                        parentTime: newSlots[0]
+                    },
                     status: 'confirmed',
                     reservationId: rId
                 };
                 
-                newSlots.forEach(t => {
-                    updates[`reservations/${newDate}/${t}`] = baseData;
+                newSlots.forEach((t, idx) => {
+                    updates[`reservations/${newDate}/${t}`] = {
+                        ...baseData,
+                        isContinuation: idx > 0,
+                        parentSlot: newSlots[0]
+                    };
                 });
                 
                 task.times.forEach(t => {

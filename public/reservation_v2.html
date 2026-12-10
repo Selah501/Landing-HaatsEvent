@@ -238,7 +238,8 @@
         <nav class="header-actions">
             <a id="btn-back" href="./index.html" class="btn btn-ghost" style="width: auto; padding: 8px 12px;">← 뒤로</a>
             <div id="page-title" style="font-weight: bold;">설치예약시스템 (고객)</div>
-            <div style="display: flex; gap: 4px;">
+            <div style="display: flex; gap: 4px; flex-wrap: wrap;">
+                <a id="btn-reservation-guide" href="./reservation_guide.html" target="_blank" class="btn btn-secondary" style="display: none; text-decoration: none; padding: 8px 12px; background-color: #0ea5e9; border-color: #0ea5e9; color: white;">📘 예약 가이드</a>
                 <a id="btn-admin-v2" href="./admin_v2.html" class="btn btn-secondary" style="display: none; text-decoration: none; padding: 8px 12px; background-color: #3b82f6; border-color: #3b82f6; color: white;">📋 작업지시서</a>
                 <a id="btn-admin-return" href="./admin.html" class="btn btn-secondary" style="display: none; text-decoration: none; padding: 8px 12px; background-color: #6366f1; border-color: #6366f1; color: white;">⚙️ 관리자 메인페이지</a>
             </div>
@@ -920,6 +921,8 @@
                 if(btnAdminReturn) btnAdminReturn.style.display = "inline-block";
                 const btnAdminV2 = document.getElementById('btn-admin-v2');
                 if(btnAdminV2) btnAdminV2.style.display = "inline-block";
+                const btnResGuide = document.getElementById('btn-reservation-guide');
+                if(btnResGuide) btnResGuide.style.display = "inline-block";
                 
                 const adminStartInput = document.getElementById('admin-cal-start');
                 if (adminStartInput) adminStartInput.value = todayStr;
@@ -1432,11 +1435,13 @@
             }, 10);
         };
 
-        // 관리자 일정 / 예약 제어 모달
+        // 관리자 일정 / 예약 제어 모달 (V3 분 단위 정밀 조정)
         window.currentAdjSlots = [];
         window.currentAdjData = null;
         window.currentAdjDate = "";
         window.isNewAdminBooking = false;
+        window.currentAdjWorkMins = 30;
+        window.currentAdjSchedule = null;
 
         window.openAdminAdjustModal = function(slots, data, dateStr, isNew = false) {
             window.currentAdjSlots = [...(slots || [])].sort();
@@ -1445,6 +1450,15 @@
             window.isNewAdminBooking = isNew;
 
             const cInfo = (data && data.customerInfo) ? data.customerInfo : {};
+            const savedWorkMins = Number(cInfo.workMins || cInfo.totalDuration || 0);
+            if (savedWorkMins > 0) {
+                window.currentAdjWorkMins = savedWorkMins;
+            } else if (isNew) {
+                window.currentAdjWorkMins = 30; // 기본 30분+이동30분 = 1칸
+            } else {
+                window.currentAdjWorkMins = Math.max(30, window.currentAdjSlots.length * 60 - window.TRAVEL_BUFFER_MINS);
+            }
+
             const setVal = (id, val) => {
                 const el = document.getElementById(id);
                 if (el) {
@@ -1495,54 +1509,49 @@
 
         window.renderAdjustSlots = function() {
             window.currentAdjSlots.sort();
-            document.getElementById('adj-slots-display').innerText = window.currentAdjSlots.join(', ');
-            
+            const startTimeStr = window.currentAdjSlots[0] || '09:00';
+            const sched = window.calculateScheduleV3(startTimeStr, window.currentAdjWorkMins, window.TRAVEL_BUFFER_MINS);
+            window.currentAdjSchedule = sched;
+            window.currentAdjSlots = sched.occupiedSlots.length > 0 ? [...sched.occupiedSlots] : [startTimeStr];
+
             const hours = window.currentAdjSlots.length;
-            document.getElementById('adj-duration-text').innerText = `총 ${hours}시간 (${hours}칸)`;
+            const lunchTag = sched.crossesLunch ? ' · 점심포함' : '';
+            document.getElementById('adj-duration-text').innerText = `작업 ${window.currentAdjWorkMins}분 (예상 종료 ${sched.workEndStr}${lunchTag})`;
+            document.getElementById('adj-slots-display').innerHTML = `
+                <div>점유 슬롯: <span style="color:var(--color-interactive-lime);">${window.currentAdjSlots.join(', ')}</span> (${hours}칸)</div>
+                <div style="font-size:12px; color:#9ca3af; font-weight:normal; margin-top:4px;">이동 30분 포함 ${sched.occupiedEndStr} 종료 → <strong style="color:#6ee7b7;">${sched.nextAvailStr}부터 다음 예약 가능</strong></div>
+            `;
+        };
+
+        window.adjustSlotMinutes = function(deltaMins) {
+            const startTimeStr = (window.currentAdjSlots && window.currentAdjSlots[0]) || '09:00';
+            const nextWorkMins = window.currentAdjWorkMins + deltaMins;
+            if (nextWorkMins < 30) {
+                alert("최소 작업 시간(30분, 1칸) 이하로 줄일 수 없습니다.");
+                return;
+            }
+            const nextSched = window.calculateScheduleV3(startTimeStr, nextWorkMins, window.TRAVEL_BUFFER_MINS);
+            if (nextSched.workEndMin > timeToMins('20:00')) {
+                alert("최대 종료 한계(20:00)를 초과하여 늘릴 수 없습니다.");
+                return;
+            }
+
+            const dayReservations = window.reservationsDB[window.currentAdjDate] || {};
+            const currentRId = (window.currentAdjData && window.currentAdjData.reservationId) || '';
+            for (const targetTime of nextSched.occupiedSlots) {
+                const targetSlot = dayReservations[targetTime];
+                if (targetSlot && targetSlot.status && targetSlot.reservationId !== currentRId) {
+                    alert(`⚠️ ${targetTime} 슬롯에 이미 다른 예약이나 일정이 있어 연장이 불가합니다.`);
+                    return;
+                }
+            }
+
+            window.currentAdjWorkMins = nextWorkMins;
+            renderAdjustSlots();
         };
 
         window.adjustSlotHours = function(delta) {
-            // delta: -1 이면 1시간 줄이기, 1 이면 1시간 늘리기
-            if (delta === -1) {
-                if (window.currentAdjSlots.length <= 1) {
-                    alert("최소 1시간(1칸) 이상은 유지되어야 합니다.");
-                    return;
-                }
-                window.currentAdjSlots.pop();
-                renderAdjustSlots();
-            } else if (delta === 1) {
-                window.currentAdjSlots.sort();
-                const lastTime = window.currentAdjSlots[window.currentAdjSlots.length - 1];
-                const idx = window.MASTER_TIME_SLOTS.indexOf(lastTime);
-                
-                let nextTimeStr = "";
-                if (idx !== -1 && idx + 1 < window.MASTER_TIME_SLOTS.length) {
-                    nextTimeStr = window.MASTER_TIME_SLOTS[idx + 1];
-                } else {
-                    let [h, m] = lastTime.split(':').map(Number);
-                    h += 1;
-                    if (h > 18) {
-                        alert("18:00 영업 종료 시간을 초과하여 늘릴 수 없습니다.");
-                        return;
-                    }
-                    nextTimeStr = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
-                }
-
-                if (nextTimeStr > "18:00") {
-                    alert("18:00 영업 종료 시간을 초과하여 늘릴 수 없습니다.");
-                    return;
-                }
-                
-                const dayReservations = window.reservationsDB[window.currentAdjDate] || {};
-                const targetSlot = dayReservations[nextTimeStr];
-                
-                if (targetSlot && targetSlot.status && targetSlot.reservationId !== (window.currentAdjData.reservationId || '')) {
-                    alert(`⚠️ ${nextTimeStr} 슬롯에 이미 다른 예약이나 일정이 있어 연장이 불가합니다.`);
-                    return;
-                }
-                window.currentAdjSlots.push(nextTimeStr);
-                renderAdjustSlots();
-            }
+            window.adjustSlotMinutes(delta * 60);
         };
 
         window.validateReservationContact = function(newApt, newPhone, selectedType, excludeResId) {
@@ -1612,12 +1621,19 @@
                 }
             });
             
+            const sched = window.currentAdjSchedule || window.calculateScheduleV3(window.currentAdjSlots[0] || '09:00', window.currentAdjWorkMins, window.TRAVEL_BUFFER_MINS);
             const autoUpdatedCustomerInfo = {
                 ...(window.currentAdjData.customerInfo || {}),
                 apt: newApt || "관리자 등록 일정",
                 phone: newPhone,
                 items: newItems.length > 0 ? newItems : (newItemsStr ? [newItemsStr] : ["관리자 지정 품목"]),
                 notes: newNotes,
+                totalDuration: window.currentAdjWorkMins,
+                workMins: window.currentAdjWorkMins,
+                travelBufferMins: window.TRAVEL_BUFFER_MINS,
+                workEndTime: sched.workEndStr,
+                occupiedEndTime: sched.occupiedEndStr,
+                crossesLunch: sched.crossesLunch,
                 hoursNeeded: window.currentAdjSlots.length,
                 slotsNeeded: window.currentAdjSlots.length,
                 parentTime: window.currentAdjSlots[0]
@@ -1821,17 +1837,19 @@
 
             <!-- 시간 배정 및 확정 -->
             <div style="background:#2a2a2c; padding:16px; border-radius:8px; margin-bottom:16px; border:1px solid #444;">
-                <div style="color:#c9ff00; font-weight:bold; font-size:14px; margin-bottom:8px;">【 1단계: 배정 시간 확인 및 1시간 단위 조정 】</div>
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                    <span style="font-weight:bold; font-size:14px;">⏰ 소요 시간 (1시간 단위)</span>
-                    <span style="color:#eed37f; font-weight:bold; font-size:14px;" id="adj-duration-text">총 1시간</span>
+                <div style="color:#c9ff00; font-weight:bold; font-size:14px; margin-bottom:8px;">【 1단계: 배정 시간 확인 및 분/시간 정밀 조정 】</div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:4px;">
+                    <span style="font-weight:bold; font-size:14px;">⏰ 소요 시간 (이동 30분 포함)</span>
+                    <span style="color:#eed37f; font-weight:bold; font-size:13px;" id="adj-duration-text">작업 30분</span>
                 </div>
-                <div style="font-size:15px; font-weight:bold; color:#fff; background:#111; padding:10px 14px; border-radius:6px; margin-bottom:12px; text-align:center; border:1px dashed #555;" id="adj-slots-display">
+                <div style="font-size:14px; font-weight:bold; color:#fff; background:#111; padding:10px 14px; border-radius:6px; margin-bottom:12px; text-align:center; border:1px dashed #555;" id="adj-slots-display">
                     -
                 </div>
-                <div style="display:flex; gap:8px; margin-bottom:12px;">
-                    <button class="btn" style="flex:1; background:#ef4444; color:white; padding:10px; font-weight:bold; border-radius:6px; border:none; cursor:pointer;" onclick="adjustSlotHours(-1)">➖ 1시간 줄이기</button>
-                    <button class="btn" style="flex:1; background:#3b82f6; color:white; padding:10px; font-weight:bold; border-radius:6px; border:none; cursor:pointer;" onclick="adjustSlotHours(1)">➕ 1시간 늘리기</button>
+                <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:12px;">
+                    <button class="btn" style="background:#991b1b; color:white; padding:9px 4px; font-weight:bold; font-size:12px; border-radius:6px; border:none; cursor:pointer;" onclick="adjustSlotMinutes(-60)">➖ 1시간</button>
+                    <button class="btn" style="background:#ef4444; color:white; padding:9px 4px; font-weight:bold; font-size:12px; border-radius:6px; border:none; cursor:pointer;" onclick="adjustSlotMinutes(-30)">➖ 30분</button>
+                    <button class="btn" style="background:#3b82f6; color:white; padding:9px 4px; font-weight:bold; font-size:12px; border-radius:6px; border:none; cursor:pointer;" onclick="adjustSlotMinutes(30)">➕ 30분</button>
+                    <button class="btn" style="background:#1d4ed8; color:white; padding:9px 4px; font-weight:bold; font-size:12px; border-radius:6px; border:none; cursor:pointer;" onclick="adjustSlotMinutes(60)">➕ 1시간</button>
                 </div>
                 <button class="btn" style="width:100%; background:#c9ff00; color:#000; font-weight:bold; padding:12px; border-radius:6px; border:none; cursor:pointer; font-size:15px;" onclick="saveAdjustedSlots()">🟢 일정 저장 / 확정 (달력 & 작업지시서 반영)</button>
             </div>

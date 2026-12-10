@@ -1175,7 +1175,13 @@
             });
         }
 
-        const CHECKLIST_SHEET_ORDER = ['sinkbowl', 'range_hood'];
+        const CHECKLIST_SHEET_ORDER = ['sinkbowl', 'range_hood', 'bath_fan', 'drying_rack'];
+        const CHECKLIST_FALLBACK_META = {
+            sinkbowl: { label: '사각 싱크볼', shortLabel: '싱크볼' },
+            range_hood: { label: 'Range Hood', shortLabel: 'Range Hood' },
+            bath_fan: { label: '욕실 환풍기', shortLabel: '환풍기' },
+            drying_rack: { label: '빨래 건조대', shortLabel: '건조대' }
+        };
 
         function summarizeSingleChecklistSheet(rawSheet, fallbackKey, fallbackLabel) {
             const phases = Array.isArray(rawSheet && rawSheet.phases) ? rawSheet.phases : [];
@@ -1220,8 +1226,9 @@
             });
 
             const key = (rawSheet && rawSheet.templateKey) || fallbackKey || 'sinkbowl';
-            const label = (rawSheet && rawSheet.label) || fallbackLabel || (key === 'range_hood' ? 'Range Hood' : '사각 싱크볼');
-            const shortLabel = (rawSheet && rawSheet.shortLabel) || (key === 'range_hood' ? 'Range Hood' : '싱크볼');
+            const fb = CHECKLIST_FALLBACK_META[key] || CHECKLIST_FALLBACK_META.sinkbowl;
+            const label = (rawSheet && rawSheet.label) || fallbackLabel || fb.label;
+            const shortLabel = (rawSheet && rawSheet.shortLabel) || fb.shortLabel;
             return {
                 key,
                 label,

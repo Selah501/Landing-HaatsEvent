@@ -42,3 +42,10 @@
 - **안전 배포:** `pwsh -ExecutionPolicy Bypass -File "landing/deploy_safe.ps1"` -> `Deploy complete!`.
 - **실서버 `ego-browser` Sandbox(`?test=1`) E2E 검증:**
   - `Range Hood` 탭 진입(`0 / 20`) → 테스트 연습 예약(`Range Hood (허리케인/테라)`) 생성 → `Range Hood` 2항목 체크·메모 + `사각 싱크볼` 1항목 체크·메모 동시 작성 → 탭 전환 시 상태 보존 확인 → `/sandbox/reservations/.../checklist` RTDB 저장 및 실 운영 DB 미오염(`liveSlotClean: true`) 확인 → `📋 작업지시서` 카드 버튼(`📋 체크리스트 (싱크볼 1/26 · Range Hood 2/20)`) 및 보고서 모달(`#modal-notes`) 자동 통합 반영 확인 후 Sandbox 초기화 완료.
+
+### 4) 추가 UX 보완 & 2차 검증 (작업지시서 연동·해당없음·뷰어·자동 테스트)
+- **품목 연동 & 맨 앞줄 배치:** `customerInfo.items`와 `items`를 통합 읽기로 통일, 심플/상세 공통 최상단 `#task-items-banner` 및 매칭 제품 탭 맨 앞줄(`🎯 현장 품목`) 우선 배치.
+- **심플모드 `해당없음` 노출:** `body.mode-simple .na-btn` 숨김 해제로 공용 양식 예외 항목 즉시 생략 가능.
+- **완료 보고서 상세 뷰어 (`admin_v2.html`):** `[작업완료 보고서]` 카드 및 보고서 모달 내 **`📋 체크리스트 보기`** 버튼 → `#checklist-viewer-modal`에서 저장된 체크·해당없음·시각·단계 메모·사진 열람.
+- **테스트 모드 자동 샘플:** `🧪 테스트 모드`에서 작업 0건 시 복합 샘플(`싱크볼·Range Hood·환풍기`) 자동 생성.
+- **2차 E2E 검증 PASS:** 심플모드 자동 샘플·배너·맨 앞줄 정렬·`해당없음` 클릭 → 작업지시서 보고서 모달 내 `📋 체크리스트 보기` 상세 뷰어 렌더링 확인 완료.

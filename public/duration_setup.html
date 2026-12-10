@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⏱️ 품목별 시공 소요시간 일괄 입력 (임시 폼)</title>
+    <link rel="stylesheet" href="./style.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body {
+            background: #0f1115;
+            color: #f3f4f6;
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+        .wrap {
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 16px 16px 80px;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            background: #181b22;
+            border: 1px solid #2b303b;
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 16px;
+        }
+        .topbar h1 {
+            margin: 0;
+            font-size: 18px;
+            color: #fff;
+        }
+        .nav-links {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .btn-link {
+            text-decoration: none;
+            background: #272c37;
+            color: #e5e7eb;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            border: 1px solid #3a4150;
+        }
+        .summary-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .stat-card {
+            background: #181b22;
+            border: 1px solid #2b303b;
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+        .stat-label { font-size: 12px; color: #9ca3af; }
+        .stat-val { font-size: 20px; font-weight: 800; color: #c9ff00; margin-top: 4px; }
+        .tabs {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .tab-btn {
+            background: #181b22;
+            color: #9ca3af;
+            border: 1px solid #2b303b;
+            padding: 9px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: #c9ff00;
+            color: #111;
+            border-color: #c9ff00;
+        }
+        .search-box {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .search-box input {
+            flex: 1;
+            background: #181b22;
+            border: 1px solid #3a4150;
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .prod-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .prod-row {
+            background: #181b22;
+            border: 1px solid #2b303b;
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .prod-row.dirty {
+            border-color: #c9ff00;
+            background: #1d2216;
+        }
+        .prod-row.has-val {
+            border-left: 4px solid #10b981;
+        }
+        .prod-info {
+            flex: 1;
+            min-width: 240px;
+        }
+        .prod-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: #fff;
+        }
+        .prod-meta {
+            font-size: 12px;
+            color: #9ca3af;
+            margin-top: 4px;
+        }
+        .badge-hit {
+            display: inline-block;
+            background: rgba(249, 115, 22, 0.2);
+            color: #fb923c;
+            border: 1px solid rgba(249, 115, 22, 0.45);
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-left: 6px;
+        }
+        .badge-ev {
+            display: inline-block;
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.45);
+            padding: 2px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            margin-left: 6px;
+        }
+        .dur-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .quick-btn {
+            background: #272c37;
+            color: #e5e7eb;
+            border: 1px solid #3a4150;
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .quick-btn.selected {
+            background: #c9ff00;
+            color: #111;
+            border-color: #c9ff00;
+            font-weight: 800;
+        }
+        .dur-input {
+            width: 72px;
+            background: #0f1115;
+            border: 1px solid #4b5563;
+            color: #c9ff00;
+            font-weight: 800;
+            font-size: 15px;
+            text-align: center;
+            padding: 6px;
+            border-radius: 6px;
+        }
+        .floating-save {
+            position: fixed;
+            bottom: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: calc(100% - 32px);
+            max-width: 1048px;
+            background: #181b22;
+            border: 1px solid #c9ff00;
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            z-index: 100;
+        }
+        .btn-save {
+            background: #c9ff00;
+            color: #111;
+            border: none;
+            padding: 11px 22px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+        .btn-save:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .raw-logs-box {
+            margin-top: 20px;
+            background: #181b22;
+            border: 1px solid #2b303b;
+            border-radius: 10px;
+            padding: 14px;
+            font-size: 12px;
+            color: #9ca3af;
+        }
+    </style>
+</head>
+<body>
+    <div id="main-container" class="wrap" style="display:none;">
+        <div class="topbar">
+            <div>
+                <h1>⏱️ 품목별 시공 소요시간 일괄 입력 (순수 시공시간 기준)</h1>
+                <div style="font-size:12px; color:#9ca3af; margin-top:4px;">
+                    ※ 세대 간 이동시간(30분)은 예약 V3가 자동 합산하므로 여기서는 <strong>순수 작업시간(분)</strong>만 입력해 주세요. (Supabase + RTDB 동시 저장)
+                </div>
+            </div>
+            <div class="nav-links">
+                <a href="./admin.html" class="btn-link">⚙️ 관리자메인</a>
+                <a href="./admin_v2.html" class="btn-link">📋 작업지시서</a>
+                <a href="./reservation_v2.html?admin=true" class="btn-link">📅 예약달력</a>
+            </div>
+        </div>
+
+        <div class="summary-bar">
+            <div class="stat-card">
+                <div class="stat-label">6개월 시공 매칭 상품</div>
+                <div class="stat-val" id="stat-matched">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">소요시간 입력 완료</div>
+                <div class="stat-val" id="stat-filled" style="color:#10b981;">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">전체 상품 마스터</div>
+                <div class="stat-val" id="stat-total" style="color:#60a5fa;">-</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">현재 변경 대기</div>
+                <div class="stat-val" id="stat-dirty" style="color:#fbbf24;">0건</div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('matched', this)">🔥 6개월 시공 매칭 상품</button>
+            <button class="tab-btn" onclick="switchTab('events', this)">📌 이벤트 등록 상품</button>
+            <button class="tab-btn" onclick="switchTab('all', this)">📦 전체 상품 마스터</button>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="search-input" placeholder="상품명 또는 모델명 검색 (예: 허리케인, 제로크, 싱크볼, 티오람...)" oninput="renderList()">
+        </div>
+
+        <div id="prod-list" class="prod-list">
+            <div style="padding:30px; text-align:center; color:#9ca3af;">데이터를 불러오는 중입니다...</div>
+        </div>
+
+        <div class="raw-logs-box">
+            <strong>📊 참고: 최근 6개월 시공 기록 원본 키워드 Top 25</strong>
+            <div id="raw-keywords" style="margin-top:8px; line-height:1.7;"></div>
+        </div>
+    </div>
+
+    <div class="floating-save">
+        <div style="font-size:13px; color:#d1d5db;">
+            변경된 항목 <strong id="dirty-count-text" style="color:#c9ff00;">0건</strong> · 저장 시 Supabase와 Firebase RTDB에 즉시 동시 반영됩니다.
+        </div>
+        <button id="btn-save-all" class="btn-save" onclick="saveAllChanges()" disabled>💾 변경사항 일괄 저장</button>
+    </div>
+
+    <script src="./auth.js?v=3"></script>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+        const app = initializeApp({
+            databaseURL: "https://flyer-event-page-2026-default-rtdb.firebaseio.com",
+            projectId: "flyer-event-page-2026"
+        });
+        const db = getDatabase(app);
+
+        const SUPABASE_URL = 'https://belchthacupzpgxevecx.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_weMvIv-69PgtXwzGlgweLg_NEJfOACN';
+        const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        let rtdbProducts = [];
+        let supaProductsMap = {};
+        let eventProductIds = new Set();
+        let matchedMap = {}; // prodId -> hitCount
+        let dirtyMap = {};   // prodId -> newDuration
+        let currentTab = 'matched';
+
+        const KEYWORD_RULES = [
+            { kw: ['허리케인', '스노우', 'hsh'], match: ['허리케인', '스노우'] },
+            { kw: ['허리케인', '도어', 'hdh'], match: ['허리케인', '도어'] },
+            { kw: ['허리케인', 'hrh', '올스텐', '일반'], match: ['허리케인'] },
+            { kw: ['테라'], match: ['테라'] },
+            { kw: ['뉴빌트인', 'nbh'], match: ['뉴빌트인'] },
+            { kw: ['로빈'], match: ['로빈'] },
+            { kw: ['시크릿'], match: ['시크릿'] },
+            { kw: ['뉴침니', '침니'], match: ['침니'] },
+            { kw: ['미니', '티오람'], match: ['티오람', '미니', '소형', '플렉스'] },
+            { kw: ['제로크', '엠디엔', 'md-n', 'md'], match: ['제로크', '휴젠트', '복합기'] },
+            { kw: ['휴젠트', '복합기', '복합'], match: ['복합기', '휴젠트', '노바'] },
+            { kw: ['플렉스', '747', '터보'], match: ['플렉스', '터보'] },
+            { kw: ['전동댐퍼', '댐퍼'], match: ['댐퍼'] },
+            { kw: ['싱크볼', '씽크볼', '사각', '폰테'], match: ['싱크볼', '폰테'] },
+            { kw: ['건조대'], match: ['건조대'] },
+            { kw: ['인덕션', '하이라이트', '가스', '쿡탑'], match: ['인덕션', '하이라이트', '가스'] },
+            { kw: ['수전', '거위목'], match: ['수전'] }
+        ];
+
+        async function loadData() {
+            const [resSnap, prodSnap, evSnap, supaRes] = await Promise.all([
+                get(ref(db, 'reservations')),
+                get(ref(db, 'products')),
+                get(ref(db, 'events')),
+                supabaseClient.from('products').select('id, name, model, details')
+            ]);
+
+            const rawProds = prodSnap.val() || [];
+            rtdbProducts = Array.isArray(rawProds)
+                ? rawProds.map((p, idx) => ({ ...p, _rtdbIdx: idx })).filter(Boolean)
+                : Object.entries(rawProds).map(([idx, p]) => ({ ...p, _rtdbIdx: idx })).filter(Boolean);
+
+            if (supaRes.data) {
+                supaRes.data.forEach(sp => { supaProductsMap[sp.id] = sp; });
+            }
+
+            // 이벤트 등록 상품 ID 수집
+            const evRaw = evSnap.val() || [];
+            const evList = Array.isArray(evRaw) ? evRaw : Object.values(evRaw);
+            evList.forEach(ev => {
+                if (!ev) return;
+                [...(ev.mainProducts || []), ...(ev.addonProducts || [])].forEach(ep => {
+                    if (ep && ep.id) eventProductIds.add(ep.id);
+                });
+            });
+
+            // 최근 6개월 시공 기록 분석
+            const cutoffDate = new Date();
+            cutoffDate.setMonth(cutoffDate.getMonth() - 6);
+            const cutoffStr = cutoffDate.toISOString().slice(0, 10);
+
+            const resObj = resSnap.val() || {};
+            const rawFreq = {};
+            const itemTexts = [];
+
+            Object.entries(resObj).forEach(([dateStr, dayObj]) => {
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr) || dateStr < cutoffStr) return;
+                Object.values(dayObj || {}).forEach(slot => {
+                    if (!slot || (slot.status !== 'completed' && slot.status !== 'confirmed')) return;
+                    if (slot.type === 'admin_task') return;
+                    const items = (slot.customerInfo && slot.customerInfo.items) || [];
+                    const arr = Array.isArray(items) ? items : [String(items)];
+                    arr.forEach(it => {
+                        const txt = String(it || '').trim();
+                        if (!txt) return;
+                        itemTexts.push(txt);
+                        rawFreq[txt] = (rawFreq[txt] || 0) + 1;
+                    });
+                });
+            });
+
+            // 상품 마스터와 매칭
+            rtdbProducts.forEach(p => {
+                const pText = `${p.name || ''} ${p.model || ''}`.toLowerCase();
+                let score = 0;
+                itemTexts.forEach(raw => {
+                    const low = raw.toLowerCase();
+                    if (p.name && low.includes(p.name.toLowerCase())) {
+                        score += 1;
+                        return;
+                    }
+                    for (const rule of KEYWORD_RULES) {
+                        const hasRaw = rule.kw.some(k => low.includes(k));
+                        const hasProd = rule.match.some(m => pText.includes(m));
+                        if (hasRaw && hasProd) {
+                            score += 1;
+                            break;
+                        }
+                    }
+                });
+                if (score > 0) matchedMap[p.id] = score;
+            });
+
+            // 참고 키워드 Top 25
+            const topRaw = Object.entries(rawFreq).sort((a, b) => b[1] - a[1]).slice(0, 25);
+            document.getElementById('raw-keywords').innerHTML = topRaw
+                .map(([k, cnt]) => `<span style="display:inline-block; background:#232732; padding:3px 8px; border-radius:6px; margin:2px;">${k} <strong style="color:#fb923c;">(${cnt})</strong></span>`)
+                .join(' ');
+
+            updateStats();
+            renderList();
+        }
+
+        function getCurrentDuration(p) {
+            if (dirtyMap[p.id] !== undefined) return dirtyMap[p.id];
+            const supa = supaProductsMap[p.id];
+            const d1 = Number(p.duration || (p.details && p.details.duration) || 0);
+            const d2 = Number((supa && supa.details && supa.details.duration) || 0);
+            return d1 || d2 || '';
+        }
+
+        function updateStats() {
+            const matchedCount = rtdbProducts.filter(p => matchedMap[p.id]).length;
+            const filledCount = rtdbProducts.filter(p => Number(getCurrentDuration(p)) > 0).length;
+            document.getElementById('stat-matched').innerText = `${matchedCount}종`;
+            document.getElementById('stat-filled').innerText = `${filledCount} / ${rtdbProducts.length}`;
+            document.getElementById('stat-total').innerText = `${rtdbProducts.length}종`;
+
+            const dirtyCnt = Object.keys(dirtyMap).length;
+            document.getElementById('stat-dirty').innerText = `${dirtyCnt}건`;
+            document.getElementById('dirty-count-text').innerText = `${dirtyCnt}건`;
+            document.getElementById('btn-save-all').disabled = dirtyCnt === 0;
+        }
+
+        window.switchTab = function(tab, btn) {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            renderList();
+        };
+
+        window.setQuickDuration = function(prodId, mins) {
+            dirtyMap[prodId] = mins;
+            updateStats();
+            renderList();
+        };
+
+        window.onInputDuration = function(prodId, val) {
+            const num = parseInt(val, 10);
+            if (!isNaN(num) && num > 0) {
+                dirtyMap[prodId] = num;
+            } else {
+                delete dirtyMap[prodId];
+            }
+            updateStats();
+        };
+
+        window.renderList = function() {
+            const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+            let list = [...rtdbProducts];
+
+            if (currentTab === 'matched') {
+                list = list.filter(p => matchedMap[p.id]).sort((a, b) => (matchedMap[b.id] || 0) - (matchedMap[a.id] || 0));
+            } else if (currentTab === 'events') {
+                list = list.filter(p => eventProductIds.has(p.id));
+            }
+
+            if (q) {
+                list = list.filter(p => `${p.name || ''} ${p.model || ''}`.toLowerCase().includes(q));
+            }
+
+            const container = document.getElementById('prod-list');
+            if (list.length === 0) {
+                container.innerHTML = '<div style="padding:30px; text-align:center; color:#9ca3af;">조건에 맞는 상품이 없습니다.</div>';
+                return;
+            }
+
+            const quickPresets = [30, 40, 60, 90, 120];
+            container.innerHTML = list.map(p => {
+                const dur = getCurrentDuration(p);
+                const isDirty = dirtyMap[p.id] !== undefined;
+                const hit = matchedMap[p.id] || 0;
+                const inEvent = eventProductIds.has(p.id);
+                const rowCls = `prod-row ${isDirty ? 'dirty' : ''} ${dur ? 'has-val' : ''}`;
+
+                return `
+                    <div class="${rowCls}">
+                        <div class="prod-info">
+                            <div class="prod-name">
+                                ${p.name || '이름없음'}
+                                ${hit > 0 ? `<span class="badge-hit">시공매칭 ${hit}회</span>` : ''}
+                                ${inEvent ? `<span class="badge-ev">이벤트 등록됨</span>` : ''}
+                            </div>
+                            <div class="prod-meta">${p.model || '-'} · ${p.defaultPriceText || '가격미정'}</div>
+                        </div>
+                        <div class="dur-controls">
+                            ${quickPresets.map(m => `<button type="button" class="quick-btn ${Number(dur) === m ? 'selected' : ''}" onclick="setQuickDuration('${p.id}', ${m})">${m}분</button>`).join('')}
+                            <input type="number" min="10" max="480" step="10" class="dur-input" value="${dur}" placeholder="분" oninput="onInputDuration('${p.id}', this.value)">
+                            <span style="font-size:12px; color:#9ca3af;">분</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.saveAllChanges = async function() {
+            const entries = Object.entries(dirtyMap);
+            if (entries.length === 0) return;
+
+            const btn = document.getElementById('btn-save-all');
+            btn.disabled = true;
+            btn.innerText = '저장 중...';
+
+            const rtdbUpdates = {};
+            const supaPromises = [];
+
+            entries.forEach(([prodId, mins]) => {
+                const prod = rtdbProducts.find(p => p.id === prodId);
+                if (!prod) return;
+
+                rtdbUpdates[`products/${prod._rtdbIdx}/duration`] = mins;
+                rtdbUpdates[`products/${prod._rtdbIdx}/details/duration`] = mins;
+
+                const sp = supaProductsMap[prodId];
+                if (sp) {
+                    const nextDetails = { ...(sp.details || {}), duration: mins };
+                    supaPromises.push(
+                        supabaseClient.from('products').update({ details: nextDetails }).eq('id', prodId)
+                    );
+                }
+            });
+
+            try {
+                await update(ref(db), rtdbUpdates);
+                const supaResults = await Promise.allSettled(supaPromises);
+                const supaErrors = supaResults.filter(r => r.status === 'rejected' || (r.value && r.value.error));
+
+                // 로컬 상태 동기화
+                entries.forEach(([prodId, mins]) => {
+                    const prod = rtdbProducts.find(p => p.id === prodId);
+                    if (prod) {
+                        prod.duration = mins;
+                        prod.details = { ...(prod.details || {}), duration: mins };
+                    }
+                    if (supaProductsMap[prodId]) {
+                        supaProductsMap[prodId].details = { ...(supaProductsMap[prodId].details || {}), duration: mins };
+                    }
+                });
+
+                dirtyMap = {};
+                updateStats();
+                renderList();
+
+                if (supaErrors.length > 0) {
+                    alert(`✅ RTDB(${entries.length}건) 저장 완료!\n⚠️ Supabase 일부(${supaErrors.length}건)는 권한 제한으로 건너뛰었습니다.`);
+                } else {
+                    alert(`✅ ${entries.length}개 상품의 소요시간이 Supabase와 RTDB에 모두 저장되었습니다!`);
+                }
+            } catch (err) {
+                alert('저장 중 오류가 발생했습니다: ' + err.message);
+            } finally {
+                btn.innerText = '💾 변경사항 일괄 저장';
+                updateStats();
+            }
+        };
+
+        initAdminAuth(() => {
+            document.getElementById('main-container').style.display = 'block';
+            loadData();
+        });
+    </script>
+</body>
+</html>
